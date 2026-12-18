@@ -265,3 +265,52 @@ def course_holes(course_id: CoursePath, session: SessionDep, season: Seasons, pl
     rounds = [r for r in _team_rounds(session, season, None, player_id, entry_type) if r.course_id == course_id]
     return envelope(session, _hole_report(rounds, min_scores), course_id=course_id, season=season, player_id=player_id,
                     entry_type=entry_type, min_scores=min_scores)
+
+
+class HoleScore(BaseModel):
+    hole_number: int
+    par: int
+    yards: int | None
+    strokes: int
+    to_par: int
+    score_type: str
+    play_position: int | None  # 1 = first hole played; None when the starting hole is unknown
+
+
+class Scorecard(BaseModel):
+    player_id: int
+    player_name: str
+    round_number: int
+    course_id: str
+    course_name: str
+    entry_type: str
+    starting_hole: int | None
+    strokes: int
+    par: int
+    to_par: int
+    complete: bool
+    holes: list[HoleScore]  # in hole-number order; play_position gives the order they were played
+
+
+@router.get("/tournaments/{tournament_id}/scorecards", response_model=Envelope[list[Scorecard]], tags=["tournaments"])
+def tournament_scorecards(tournament_id: TournamentPath, session: SessionDep, player_id: PlayerFilter = None,
+                          round_number: Annotated[int | None, Query(ge=1, le=10)] = None) -> Envelope:
+    """Hole-by-hole scorecards of UC Davis players in one tournament."""
+    require_tournament(session, tournament_id)
+    require_player(session, player_id)
+    rounds = load_player_rounds(session, tournament_ids=[tournament_id], player_ids=[player_id] if player_id else None)
+    cards = []
+    for r in sorted(rounds, key=lambda r: (r.round_number, r.player_name)):
+        if round_number is not None and r.round_number != round_number:
+            continue
+        order = r.holes_in_play_order()
+        position = {h.hole_number: i for i, h in enumerate(order, start=1)} if order else {}
+        cards.append(Scorecard(
+            player_id=r.player_id, player_name=r.player_name, round_number=r.round_number, course_id=r.course_id,
+            course_name=r.course_name, entry_type=r.entry_type, starting_hole=r.starting_hole, strokes=r.strokes,
+            par=r.par, to_par=r.to_par, complete=r.is_complete,
+            holes=[HoleScore(hole_number=h.hole_number, par=h.par, yards=h.yards, strokes=h.strokes, to_par=h.to_par,
+                             score_type=h.score_type, play_position=position.get(h.hole_number))
+                   for h in sorted(r.holes, key=lambda h: h.hole_number)],
+        ))
+    return envelope(session, cards, tournament_id=tournament_id, player_id=player_id, round_number=round_number)

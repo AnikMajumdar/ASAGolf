@@ -134,3 +134,14 @@ def test_missing_database_configuration_is_reported_without_details(monkeypatch)
         assert unconfigured.get("/api/v1/health").status_code == 503
         response = unconfigured.get("/api/v1/seasons")
         assert response.status_code == 503 and response.json()["error"]["code"] == "database_not_configured"
+
+
+def test_scorecards_show_holes_in_play_order(client):
+    cards = get(client, "/tournaments/232994/scorecards", round_number=3)["data"]
+    assert len(cards) == 5 and {c["round_number"] for c in cards} == {3}
+    vani = next(c for c in cards if c["player_name"] == "Vani Karimanal")
+    assert (vani["strokes"], vani["to_par"], vani["starting_hole"], vani["complete"]) == (73, 1, 8, True)
+    first_seven = sorted((h for h in vani["holes"] if h["play_position"] <= 7), key=lambda h: h["play_position"])
+    assert [h["hole_number"] for h in first_seven] == [8, 9, 10, 11, 12, 13, 14]
+    assert sum(h["score_type"] == "bogey" for h in first_seven) == 4  # as the official recap describes
+    assert get(client, "/tournaments/232994/scorecards", 404, player_id=999)["error"]["code"] == "player_not_found"
