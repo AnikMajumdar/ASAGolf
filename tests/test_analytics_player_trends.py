@@ -41,6 +41,8 @@ def test_season_filter_and_missing_players():
     assert empty.consistency.to_par_sd.status == "no_data"
     with pytest.raises(ValueError, match="no rounds"):
         player_trend(_rounds(), 99)
+    no_rounds = player_trend(_rounds(), 99, player_name="Synthetic Player 99")
+    assert no_rounds.n_rounds == 0 and no_rounds.scoring_average.status == "no_data"
 
 
 def test_trend_over_three_tournaments():
