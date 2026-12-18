@@ -25,6 +25,7 @@ def test_player_trend_orders_rounds_and_compares_tournaments():
     second = trend.tournaments[1]
     assert (second.n_rounds, second.total_to_par, second.average_to_par.mean) == (2, 6, 3.0)
     assert second.vs_player_average_to_par == 1.0
+    assert (second.vs_other_rounds_to_par.difference, second.vs_other_rounds_to_par.status) == (3.0, "insufficient")
     assert trend.consistency.mean_absolute_change == 3.0  # |4 - 0| and |2 - 4|
     assert (trend.consistency.best_round_to_par, trend.consistency.worst_round_to_par) == (0, 4)
     assert trend.seasons == ("2023-24", "2024-25")
@@ -68,3 +69,13 @@ def test_player_comparison_and_between_player_share():
     assert [p.player_id for p in comparison.players] == [1, 2]
     assert comparison.players[0].average_to_par.mean == 1.0 and comparison.players[0].to_par_sd.sd == 1.0
     assert comparison.between_player_share == pytest.approx(23 / 26)
+
+
+def test_tournament_compared_with_the_players_other_rounds():
+    # SYNTHETIC: two rounds in each of two events; the later event is 4 strokes worse.
+    rounds = ([synthetic_round(1, tournament_id="SYN-A", round_number=n, to_par={1: d}) for n, d in ((1, 0), (2, 2))]
+              + [synthetic_round(1, tournament_id="SYN-B", start=date(2025, 4, 1), round_number=n, to_par={1: d})
+                 for n, d in ((1, 4), (2, 6))])
+    later = player_trend(rounds, 1).tournaments[1].vs_other_rounds_to_par
+    assert (later.difference, later.status) == (4.0, "ok")
+    assert later.se == pytest.approx(2 ** 0.5) and later.df == pytest.approx(2.0)

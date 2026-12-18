@@ -10,6 +10,7 @@ from datetime import date
 from .records import PlayerRoundRecord, filter_rounds
 from .scoring import ScoringBreakdown, scoring_by_par_type
 from .statistics import (
+    Difference,
     Estimate,
     Result,
     SpreadEstimate,
@@ -17,6 +18,7 @@ from .statistics import (
     clustered_mean,
     intraclass_correlation,
     linear_trend,
+    mean_difference,
     sd_with_interval,
 )
 
@@ -50,6 +52,7 @@ class TournamentComparison(Result):
     average_to_par: Estimate
     total_to_par: int
     vs_player_average_to_par: float | None  # this tournament's average to par minus the player's overall average
+    vs_other_rounds_to_par: Difference  # this tournament's rounds minus the player's other rounds (Welch)
     average_strokes_vs_field: float | None
 
 
@@ -136,6 +139,8 @@ def player_trend(
             scoring_average=_per_round((r.round_key, r.strokes) for r in group), average_to_par=t_to_par,
             total_to_par=sum(r.to_par for r in group),
             vs_player_average_to_par=t_to_par.mean - average_to_par.mean if average_to_par.mean is not None else None,
+            vs_other_rounds_to_par=mean_difference([r.to_par for r in group],
+                                                   [r.to_par for r in complete if r.tournament_id != tournament_id]),
             average_strokes_vs_field=sum(vs_field) / len(vs_field) if len(vs_field) == len(group) else None,
         ))
 
