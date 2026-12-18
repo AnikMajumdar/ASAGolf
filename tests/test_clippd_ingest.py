@@ -140,6 +140,10 @@ def test_team_ingest_is_idempotent_and_stores_no_competitor_players(session):
 
     assert session.scalar(select(func.count(TeamResult.id))) == 9
     assert session.scalar(select(func.count()).select_from(TeamRoundResult)) == 27
+    ids_before = sorted(session.scalars(select(TeamResult.id)))
+    ingest_team_results(session, data, teams, source)
+    session.commit()
+    assert sorted(session.scalars(select(TeamResult.id))) == ids_before  # natural-key update keeps ids
     assert session.scalar(select(func.count(SchoolTeam.id))) == 9
     competitors = {p["playerName"] for p in board["playerLeaderboard"]["results"] if p["schoolName"] != "UC Davis"}
     stored_players = set(session.scalars(select(Player.full_name)))

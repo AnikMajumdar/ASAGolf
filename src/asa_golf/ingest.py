@@ -233,27 +233,32 @@ def ingest_team_results(
             raise ValueError(f"{data.name}: {team.school_name} has a score for a round that was not played")
     check_team_scores(data, teams)
 
-    # Re-running replaces this tournament's team rows, so ingestion is idempotent.
+    # Team rows are matched on their natural key (school, team label) and updated in place, so re-running is
+    # idempotent and a team result keeps its id. Round rows are replaced, and teams no longer listed are removed.
+    existing = {
+        (r.school_team_id, r.team_label): r
+        for r in session.scalars(select(TeamResult).where(TeamResult.tournament_id == tournament.id))
+    }
     session.execute(delete(TeamRoundResult).where(TeamRoundResult.tournament_id == tournament.id))
-    session.execute(delete(TeamResult).where(TeamResult.tournament_id == tournament.id))
     session.flush()
 
     counts = {"teams": 0, "team_rounds": 0}
+    seen = set()
     for team in teams.teams:
         school = _get_or_create_school_team(session, team.clippd_school_id, team.school_name)
-        result = TeamResult(
-            tournament_id=tournament.id,
-            school_team_id=school.id,
-            team_label=team.team_label,
-            school_name_reported=team.school_name,
-            position=team.position,
-            is_tied=team.is_tied,
-            rounds_counted=len(team.rounds),
-            total_strokes=team.total_strokes,
-            total_to_par=team.total_to_par,
-            source_document_id=source.id,
-        )
-        session.add(result)
+        key = (school.id, team.team_label)
+        seen.add(key)
+        result = existing.get(key)
+        if result is None:
+            result = TeamResult(tournament_id=tournament.id, school_team_id=school.id, team_label=team.team_label)
+            session.add(result)
+        result.school_name_reported = team.school_name
+        result.position = team.position
+        result.is_tied = team.is_tied
+        result.rounds_counted = len(team.rounds)
+        result.total_strokes = team.total_strokes
+        result.total_to_par = team.total_to_par
+        result.source_document_id = source.id
         session.flush()
         session.add_all(
             TeamRoundResult(
@@ -267,6 +272,9 @@ def ingest_team_results(
         )
         counts["teams"] += 1
         counts["team_rounds"] += len(team.rounds)
+    for key, stale in existing.items():
+        if key not in seen:
+            session.delete(stale)
     session.flush()
     return counts
 
