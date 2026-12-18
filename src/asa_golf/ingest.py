@@ -1,13 +1,14 @@
 import argparse
+import hashlib
 import os
 from datetime import date
 from pathlib import Path
 
-from sqlalchemy import create_engine, delete, select
+from sqlalchemy import create_engine, delete, func, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
-from .clippd import load_tournament
+from .clippd import has_team_results, parse_team_results, parse_tournament, read_board, source_url
 from .models import (
     Course,
     HoleScore,
@@ -15,11 +16,15 @@ from .models import (
     Player,
     RosterMembership,
     RoundScore,
+    SchoolTeam,
     Season,
+    SourceDocument,
+    TeamResult,
+    TeamRoundResult,
     Tournament,
     TournamentRound,
 )
-from .schemas import RosterFile, RosterPlayer, TournamentData
+from .schemas import RosterFile, RosterPlayer, TeamLeaderboard, TournamentData
 
 TEAM_GENDER = "Women"
 TEAM_SCHOOL = "UC Davis"
@@ -60,7 +65,33 @@ def _get_or_create_course(session: Session, course_id: str, name: str) -> Course
     return course
 
 
-def ingest_tournament(session: Session, data: TournamentData, roster: RosterFile) -> dict[str, int]:
+def _get_or_create_school_team(session: Session, clippd_school_id: str, name: str) -> SchoolTeam:
+    school = session.scalar(select(SchoolTeam).where(SchoolTeam.clippd_school_id == clippd_school_id))
+    if school is None:
+        school = SchoolTeam(clippd_school_id=clippd_school_id, name=name)
+        session.add(school)
+        session.flush()
+    return school
+
+
+def register_source(session: Session, path: Path, board: dict) -> SourceDocument:
+    """Record the raw file rows are ingested from. Identical content is registered once."""
+    digest = hashlib.sha256(Path(path).read_bytes()).hexdigest()
+    document = session.scalar(select(SourceDocument).where(SourceDocument.sha256 == digest))
+    if document is None:
+        document = SourceDocument(source="clippd", url=source_url(board), raw_path=Path(path).as_posix(), sha256=digest)
+        session.add(document)
+        session.flush()
+    return document
+
+
+def _find_tournament(session: Session, data: TournamentData) -> Tournament | None:
+    return session.scalar(select(Tournament).where(Tournament.clippd_tournament_id == data.clippd_tournament_id))
+
+
+def ingest_tournament(
+    session: Session, data: TournamentData, roster: RosterFile, source: SourceDocument | None = None
+) -> dict[str, int]:
     if data.gender != TEAM_GENDER:
         raise ValueError(f"{data.name} is '{data.gender}', but only women's events are in scope")
 
@@ -70,9 +101,7 @@ def ingest_tournament(session: Session, data: TournamentData, roster: RosterFile
 
     season = _get_or_create_season(session, start_year, label)
 
-    tournament = session.scalar(
-        select(Tournament).where(Tournament.clippd_tournament_id == data.clippd_tournament_id)
-    )
+    tournament = _find_tournament(session, data)
     if tournament is None:
         tournament = Tournament(clippd_tournament_id=data.clippd_tournament_id, season_id=season.id)
         session.add(tournament)
@@ -81,26 +110,44 @@ def ingest_tournament(session: Session, data: TournamentData, roster: RosterFile
     tournament.venue = data.venue
     tournament.start_date = data.start_date
     tournament.end_date = data.end_date
+    tournament.is_complete = data.is_complete
+    tournament.team_counting_scores = data.team_counting_scores
+    if source is not None:
+        tournament.source_document_id = source.id
     session.flush()
 
     # Re-running a tournament replaces its rows, so ingestion is idempotent.
     # Children are deleted explicitly so this also holds where FK cascades are not enforced (e.g. SQLite).
+    # Rounds are updated in place instead, so team results that reference them are kept.
+    round_numbers = [c.round_number for c in data.courses]
     score_ids = select(RoundScore.id).where(RoundScore.tournament_id == tournament.id)
     session.execute(delete(HoleScore).where(HoleScore.round_score_id.in_(score_ids)))
     session.execute(delete(RoundScore).where(RoundScore.tournament_id == tournament.id))
     session.execute(delete(HolePar).where(HolePar.tournament_id == tournament.id))
-    session.execute(delete(TournamentRound).where(TournamentRound.tournament_id == tournament.id))
+    session.execute(
+        delete(TeamRoundResult).where(
+            TeamRoundResult.tournament_id == tournament.id, TeamRoundResult.round_number.not_in(round_numbers)
+        )
+    )
+    session.execute(
+        delete(TournamentRound).where(
+            TournamentRound.tournament_id == tournament.id, TournamentRound.round_number.not_in(round_numbers)
+        )
+    )
     session.flush()
 
     for course_round in data.courses:
         course = _get_or_create_course(session, course_round.course_id, course_round.course_name)
-        tr = TournamentRound(
-            tournament_id=tournament.id,
-            round_number=course_round.round_number,
-            course_id=course.id,
-            total_par=course_round.total_par,
-            total_yards=course_round.total_yards,
-        )
+        tr = session.get(TournamentRound, (tournament.id, course_round.round_number))
+        if tr is None:
+            tr = TournamentRound(tournament_id=tournament.id, round_number=course_round.round_number)
+            session.add(tr)
+        else:
+            session.expire(tr, ["holes"])  # its hole rows were deleted above
+        tr.course_id = course.id
+        tr.total_par = course_round.total_par
+        tr.total_yards = course_round.total_yards
+        tr.status = course_round.status
         tr.holes = [
             HolePar(
                 round_number=course_round.round_number,
@@ -110,7 +157,6 @@ def ingest_tournament(session: Session, data: TournamentData, roster: RosterFile
             )
             for h in range(len(course_round.pars))
         ]
-        session.add(tr)
     session.flush()
 
     counts = {"players": 0, "rounds": 0, "holes": 0, "excluded": len(data.excluded)}
@@ -139,6 +185,9 @@ def ingest_tournament(session: Session, data: TournamentData, roster: RosterFile
                 player_id=player.id,
                 round_number=rnd.round_number,
                 total_strokes=rnd.total_strokes,
+                entry_type=result.entry_type,
+                team_label=result.team_label,
+                starting_hole=rnd.starting_hole,
             )
             score.holes = [
                 HoleScore(hole_number=h + 1, strokes=strokes) for h, strokes in enumerate(rnd.strokes)
@@ -150,6 +199,124 @@ def ingest_tournament(session: Session, data: TournamentData, roster: RosterFile
     return counts
 
 
+def check_team_scores(data: TournamentData, teams: TeamLeaderboard) -> None:
+    """Each UC Davis team round must equal the sum of the best counting scores of its lineup."""
+    n = teams.counting_scores
+    for team in teams.teams:
+        if team.school_name != TEAM_SCHOOL:
+            continue
+        lineup = [p for p in data.players if p.entry_type == "team" and p.team_label == team.team_label]
+        for team_round in team.rounds:
+            scores = sorted(
+                r.total_strokes for p in lineup for r in p.rounds if r.round_number == team_round.round_number
+            )
+            if len(scores) < n or sum(scores[:n]) != team_round.strokes:
+                raise ValueError(
+                    f"{data.name} round {team_round.round_number}: {TEAM_SCHOOL} team score {team_round.strokes} "
+                    f"does not match the best {n} of its lineup scores {scores}"
+                )
+
+
+def ingest_team_results(
+    session: Session, data: TournamentData, teams: TeamLeaderboard, source: SourceDocument
+) -> dict[str, int]:
+    if teams.clippd_tournament_id != data.clippd_tournament_id:
+        raise ValueError("team leaderboard and tournament data are from different tournaments")
+    if data.is_complete is not True:
+        raise ValueError(f"{data.name} is not complete, so its team results are not final")
+    tournament = _find_tournament(session, data)
+    if tournament is None:
+        raise ValueError(f"{data.name} must be ingested before its team results")
+    played = {c.round_number for c in data.courses if c.status == "ACTIVE"}
+    for team in teams.teams:
+        if any(r.round_number not in played for r in team.rounds):
+            raise ValueError(f"{data.name}: {team.school_name} has a score for a round that was not played")
+    check_team_scores(data, teams)
+
+    # Re-running replaces this tournament's team rows, so ingestion is idempotent.
+    session.execute(delete(TeamRoundResult).where(TeamRoundResult.tournament_id == tournament.id))
+    session.execute(delete(TeamResult).where(TeamResult.tournament_id == tournament.id))
+    session.flush()
+
+    counts = {"teams": 0, "team_rounds": 0}
+    for team in teams.teams:
+        school = _get_or_create_school_team(session, team.clippd_school_id, team.school_name)
+        result = TeamResult(
+            tournament_id=tournament.id,
+            school_team_id=school.id,
+            team_label=team.team_label,
+            school_name_reported=team.school_name,
+            position=team.position,
+            is_tied=team.is_tied,
+            rounds_counted=len(team.rounds),
+            total_strokes=team.total_strokes,
+            total_to_par=team.total_to_par,
+            source_document_id=source.id,
+        )
+        session.add(result)
+        session.flush()
+        session.add_all(
+            TeamRoundResult(
+                team_result_id=result.id,
+                tournament_id=tournament.id,
+                round_number=r.round_number,
+                strokes=r.strokes,
+                to_par=r.to_par,
+            )
+            for r in team.rounds
+        )
+        counts["teams"] += 1
+        counts["team_rounds"] += len(team.rounds)
+    session.flush()
+    return counts
+
+
+def backfill_round_details(
+    session: Session, data: TournamentData, roster: RosterFile, source: SourceDocument
+) -> dict[str, int]:
+    """Fill columns added after a tournament was first loaded. Rows are updated in place; nothing is deleted."""
+    tournament = _find_tournament(session, data)
+    if tournament is None:
+        raise ValueError(f"{data.name} has not been loaded")
+    tournament.is_complete = data.is_complete
+    tournament.team_counting_scores = data.team_counting_scores
+    if tournament.source_document_id is None:
+        tournament.source_document_id = source.id
+    for course_round in data.courses:
+        tr = session.get(TournamentRound, (tournament.id, course_round.round_number))
+        if tr is None:
+            raise ValueError(f"{data.name}: round {course_round.round_number} has not been loaded")
+        tr.status = course_round.status
+
+    updated = 0
+    for result in data.players:
+        roster_player = match_roster(result.player_name, roster)
+        if roster_player is None:
+            raise ValueError(f"{result.player_name} is not on the {roster.season} roster")
+        player = session.scalar(select(Player).where(Player.full_name == roster_player.full_name))
+        for rnd in result.rounds:
+            score = None
+            if player is not None:
+                score = session.scalar(
+                    select(RoundScore).where(
+                        RoundScore.tournament_id == tournament.id,
+                        RoundScore.player_id == player.id,
+                        RoundScore.round_number == rnd.round_number,
+                    )
+                )
+            if score is None or score.total_strokes != rnd.total_strokes:
+                raise ValueError(f"{data.name}: stored round {rnd.round_number} of {result.player_name} differs from the source")
+            score.entry_type = result.entry_type
+            score.team_label = result.team_label
+            score.starting_hole = rnd.starting_hole
+            updated += 1
+    stored = session.scalar(select(func.count(RoundScore.id)).where(RoundScore.tournament_id == tournament.id))
+    if stored != updated:
+        raise ValueError(f"{data.name}: {stored} rounds are stored but the source has {updated}")
+    session.flush()
+    return {"rounds_updated": updated}
+
+
 def make_engine(url: str | None = None) -> Engine:
     return create_engine(url or os.environ["DATABASE_URL"])
 
@@ -157,15 +324,29 @@ def make_engine(url: str | None = None) -> Engine:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Load Clippd women's tournament HTML into the database.")
     parser.add_argument("--roster", type=Path, required=True, help="Roster JSON, e.g. data/roster/*.json")
-    parser.add_argument("files", nargs="+", type=Path, help="Saved Clippd player leaderboard HTML files")
+    parser.add_argument(
+        "--backfill",
+        action="store_true",
+        help="Fill new columns on rounds that are already loaded, and add team results; deletes no rounds",
+    )
+    parser.add_argument(
+        "files", nargs="+", type=Path, help="Saved Clippd tournament pages (the team view also has team results)"
+    )
     args = parser.parse_args()
 
     roster = load_roster(args.roster)
     engine = make_engine()
     with Session(engine) as session, session.begin():
         for path in args.files:
-            data = load_tournament(path)
-            counts = ingest_tournament(session, data, roster)
+            board = read_board(path)
+            data = parse_tournament(board)
+            source = register_source(session, path, board)
+            if args.backfill:
+                counts = backfill_round_details(session, data, roster, source)
+            else:
+                counts = ingest_tournament(session, data, roster, source)
+            if has_team_results(board):
+                counts |= ingest_team_results(session, data, parse_team_results(board), source)
             print(f"{data.name}: {counts}")
 
 
