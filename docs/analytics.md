@@ -99,6 +99,13 @@ What is reported:
 
   A positive value means the later segment was played worse.
 
+  These raw comparisons also contain the difference in difficulty between the holes involved. When every round starts on hole 1, "first three" always means holes 1–3 and "final three" always means holes 16–18.
+- **Within-hole finish vs start** (`finish_minus_start_within_hole`): the same hole played among the final three compared with the same hole played among the first three, after removing hole effects (per tournament, course, hole and par) and player effects. Also reported:
+  - `holes_played_first_and_last`: the number of holes played in both positions;
+  - `scores_on_those_holes`: the scores on those holes, which carry this comparison.
+
+  If no hole was played in both positions, this comparison cannot be made and no estimate is given.
+
 ### Hole by hole (`holes.hole_stats`, `holes.rank_holes`)
 
 Holes are grouped by course id, hole number and par. With `group_by="tournament"`, they are also grouped by tournament. The same hole number on different courses, or a hole whose par changed between set-ups, is never pooled. For each hole:
@@ -125,7 +132,8 @@ These metrics use complete rounds only. Round strokes = Σs; round to par = Σd.
   - **mean absolute change** = mean of |to_par(i) − to_par(i−1)| over consecutive rounds in date order;
   - best and worst round.
 - **Trend** = least-squares slope of each tournament's average to par against tournament order (0, 1, 2, …). Units: strokes to par per round, per tournament played. It needs at least 3 tournaments.
-- **Field-adjusted score** (optional): round strokes minus the field average per counting score for that round (see Team results). This is a team-level proxy for how hard the round played.
+- **Field-adjusted score** (optional): round strokes minus the other schools' average counting score for that round (see Team results; UC Davis is excluded from its own baseline). This is a team-level proxy for how hard the round played.
+- **Warnings:** when a player's rounds come from fewer tournaments than rounds, the result warns that intervals treating rounds as independent may be too narrow.
 - **Season filter:** `seasons=[...]` limits every metric to those seasons.
 - **Player comparison:** each player's scoring average, average to par and SD. The **between-player share** is the ICC of round to par, grouped by player.
 
@@ -144,7 +152,7 @@ The team is UC Davis (Clippd school id 3540), using the A team if the school ent
 | Strokes vs field (total) | Team total − field average total |
 | Round strokes vs field | Team round strokes − mean strokes of the other teams that have a score for that round |
 | Round rank | 1 + number of teams with fewer strokes in that round |
-| Field average per counting score | For each round: the mean, over all teams, of team strokes ÷ counting scores (usually 4) |
+| Field average per counting score | For each round: the mean, over teams, of team strokes ÷ counting scores (usually 4). The report and API leave UC Davis out when comparing UC Davis players |
 
 Across tournaments:
 - wins and top-three finishes;
@@ -189,8 +197,9 @@ Mean (`clustered_mean`): ȳ = Σy / n. The standard error is the CR1 cluster-rob
 
 where k is the number of clusters. The 95% interval is ȳ ± t(0.975, k − 1) · SE.
 - When every cluster holds one value, this equals the usual s / √n.
-- With fewer than 2 clusters there is no interval (`insufficient`).
+- With fewer than 3 clusters there is no interval (`insufficient`). With 2 clusters a t interval has 1 degree of freedom (t = 12.7), so it is too unstable to show.
 - With fewer than 5 clusters the interval is flagged as approximate and wide.
+- Bounded quantities, such as the finish percentile, have their interval clipped to the possible range, with a warning.
 
 Rates (`clustered_proportion`):
 - **Design effect** = cluster-robust variance ÷ p(1 − p)/n, never below 1.
@@ -204,12 +213,15 @@ Rates (`clustered_proportion`):
 - **Effect size:** dz = mean difference ÷ SD of the differences.
 - **Sensitivity check:** `cluster_means` gives each player one value (their mean difference), so players with more rounds do not dominate.
 - **Precision:** with 5 players the test has 4 degrees of freedom. Only large, consistent differences would be detected. A non-significant result is not evidence that start and finish are the same.
+- **Hole difficulty:** the paired design removes player and day effects but **not** hole difficulty. The raw comparison is therefore descriptive. The within-hole estimate removes hole and player effects as fixed effects, using alternating projections (Frisch–Waugh–Lovell), and gives a CR1 interval clustered by player with the small-sample factor (n − 1)/(n − p).
+  - Only holes played both early and late (from varied or shotgun starts) identify it.
+  - In the 2024-25 data only holes 8 and 9 at the Thompson Invitational qualify (30 scores). The estimate is −0.75 strokes per hole, with a 95% CI from −1.61 to +0.11, so the data cannot answer the question yet.
 
 ### Comparing tournaments
 
 - **Within one player:** a tournament's rounds are compared with the player's other rounds using a Welch difference in means (unequal variances, Welch–Satterthwaite df). With 2–3 rounds per tournament, these intervals are wide.
 - **Score to par:** this adjusts for course par but not for course difficulty or weather.
-- **Field-adjusted score:** a team-level proxy for difficulty. It is lower than a true field average because only each team's best scores count.
+- **Field-adjusted score:** a team-level proxy for difficulty, based on the other schools only. It is lower than a true field average because only each team's best scores count. A true field scoring average per round would be a tournament-level aggregate (no player records). Storing it needs a schema change, which is proposed but not approved.
 
 ### Consistency
 
@@ -237,7 +249,7 @@ Revisit it once several seasons are loaded (roughly 10 or more players and 20 or
 - **Crossed effects:** clustering by player does not capture correlation between players in the same round from shared conditions. Mixed models with crossed effects are the planned remedy.
 - **Starting hole:** Clippd's starting hole is taken as correct. Holes are assumed to be played in ascending order from the start, wrapping from 18 to 1.
 - **Course identity:** courses are identified as Clippd reports them. Event 231247's course discrepancy is kept as reported (see data-sources.md), and 2023-24 golfstat events use per-tournament `legacy:` course keys. Holes on differently keyed courses are never pooled.
-- **Identifiers:** team result rows are replaced when a tournament is re-ingested, so their database ids change. Use the natural key (tournament id, school id, team label).
+- **Identifiers:** team results are updated in place on their natural key (tournament, school, team label), so their ids are stable on re-ingest. The API still uses the natural key.
 - **Coverage gap:** 2021-22 and 2022-23 have no hole-level data and are not part of any analysis here.
 
 ## Running the Analytics Locally
@@ -272,5 +284,5 @@ print(team_summary(teams).tournaments[0].finish_label)
 
 - **Team:** T11 of 17 at the Dr. Donnis Thompson Invitational (880, +16; 4.9 strokes worse than the other teams' average). 2nd of 9 at the Big West Championship (881, +17; 18.6 strokes better than the other teams' average).
 - **Par types (540 holes, 5 players):** average to par +0.158 on par 3s, +0.143 on par 4s and +0.008 on par 5s. Birdie rates are 9.2%, 15.3% and 24.2%.
-- **Start versus finish (30 rounds; 15 started on hole 1 and 15 on hole 8, 9 or 10):** the final three holes were played 0.18 strokes per hole better than the first three (95% CI −0.53 to +0.17; p = 0.23; dz = −0.31). The data does not show a reliable difference.
+- **Start versus finish (30 rounds; 15 started on hole 1 and 15 on hole 8, 9 or 10):** the raw comparison shows the final three holes played 0.18 strokes per hole better than the first three (95% CI −0.53 to +0.17). That figure is mostly about which holes were involved: at the Big West it is entirely hole difficulty, holes 16–18 against holes 1–3. Comparing the same holes (only holes 8 and 9 qualify) gives −0.75, with a 95% CI from −1.61 to +0.11. There is no reliable evidence of a start or finish effect.
 - **Players:** scoring averages range from 71.83 to 76.33. About 20% of round-score variance lies between players (ICC 0.20).

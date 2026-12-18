@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from typing import Literal
 
 from .records import ClusterLevel, HoleResult, PlayerRoundRecord, cluster_key, resolve_cluster_level
-from .statistics import Estimate, PairedComparison, Result, clustered_mean, paired_comparison
+from .statistics import Coefficient, Estimate, PairedComparison, Result, absorbed_slope, clustered_mean, paired_comparison
 
 SegmentName = Literal["first_three", "middle_twelve", "final_three"]
 SEGMENTS: tuple[tuple[SegmentName, slice], ...] = (
@@ -39,9 +39,12 @@ class SegmentAnalysis(Result):
     excluded_rounds: dict[str, int]
     starting_holes: dict[int, int]
     segments: tuple[SegmentStats, ...]
-    finish_minus_start: PairedComparison
+    finish_minus_start: PairedComparison  # raw: includes any difference in difficulty between the holes involved
     start_minus_middle: PairedComparison
     finish_minus_middle: PairedComparison
+    finish_minus_start_within_hole: Coefficient  # same hole played last vs first, net of hole and player effects
+    holes_played_first_and_last: int  # holes that were among the first three in some rounds and the final three in others
+    scores_on_those_holes: int  # the scores that carry the within-hole comparison
 
     def segment(self, name: SegmentName) -> SegmentStats:
         return next(s for s in self.segments if s.segment == name)
@@ -58,6 +61,12 @@ def segment_analysis(
 
     Each usable round contributes one value per segment, so segments are compared within the same round.
     Differences are positive when the later segment is played worse (more strokes over par per hole).
+
+    The raw comparisons also contain the difference in difficulty between the holes in each segment: when
+    every round starts on hole 1, "first three" always means holes 1-3 and "final three" holes 16-18.
+    `finish_minus_start_within_hole` compares the same hole played among the final three against the same
+    hole played among the first three, after removing hole and player effects. It is only identified by
+    holes that were played in both positions, which needs varied starting holes such as shotgun starts.
     """
     excluded: Counter[str] = Counter()
     used: list[tuple[PlayerRoundRecord, dict[SegmentName, tuple[HoleResult, ...]]]] = []
@@ -87,6 +96,15 @@ def segment_analysis(
             (cluster_key(r, level), _average(s[later], "to_par") - _average(s[earlier], "to_par")) for r, s in used
         ))
 
+    within_hole_rows = []
+    positions: dict[tuple, set[int]] = {}
+    for r, s in used:
+        for x, segment in ((0, "first_three"), (1, "final_three")):
+            for h in s[segment]:
+                hole = (r.tournament_id, r.course_id, h.hole_number, h.par)
+                positions.setdefault(hole, set()).add(x)
+                within_hole_rows.append((cluster_key(r, level), (hole, r.player_id), x, h.to_par))
+
     return SegmentAnalysis(
         cluster_level=level,
         n_rounds_used=len(used),
@@ -94,7 +112,11 @@ def segment_analysis(
         excluded_rounds=dict(excluded),
         starting_holes=dict(sorted(Counter(r.starting_hole for r, _ in used).items())),
         segments=tuple(segments),
-        finish_minus_start=compare("final_three", "first_three", "final three minus first three holes, to par per hole"),
+        finish_minus_start=compare("final_three", "first_three",
+                                   "final three minus first three holes, to par per hole (raw: includes hole difficulty)"),
         start_minus_middle=compare("first_three", "middle_twelve", "first three minus middle twelve holes, to par per hole"),
         finish_minus_middle=compare("final_three", "middle_twelve", "final three minus middle twelve holes, to par per hole"),
+        finish_minus_start_within_hole=absorbed_slope(within_hole_rows),
+        holes_played_first_and_last=sum(len(x) == 2 for x in positions.values()),
+        scores_on_those_holes=sum(len(positions[row[1][0]]) == 2 for row in within_hole_rows),
     )

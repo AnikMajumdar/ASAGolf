@@ -30,6 +30,7 @@ def test_player_trend_orders_rounds_and_compares_tournaments():
     assert (trend.consistency.best_round_to_par, trend.consistency.worst_round_to_par) == (0, 4)
     assert trend.seasons == ("2023-24", "2024-25")
     assert trend.to_par_trend.status == "insufficient"  # two tournaments are not a trend
+    assert any("share a course" in w for w in trend.warnings)
 
 
 def test_season_filter_and_missing_players():

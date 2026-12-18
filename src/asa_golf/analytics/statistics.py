@@ -15,6 +15,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 CONFIDENCE_LEVEL = 0.95
+MIN_CLUSTERS_FOR_INTERVAL = 3  # with 2 clusters a t interval has 1 df and is too unstable to report
 FEW_CLUSTERS = 5  # intervals from fewer independent clusters than this are flagged as approximate
 
 SampleStatus = Literal["no_data", "insufficient", "ok"]
@@ -257,12 +258,15 @@ def _groups(observations: Iterable[tuple[Hashable, float]]) -> dict[Hashable, li
     return groups
 
 
-def clustered_mean(observations: Iterable[tuple[Hashable, float]]) -> Estimate:
+def clustered_mean(
+    observations: Iterable[tuple[Hashable, float]], *, bounds: tuple[float, float] | None = None
+) -> Estimate:
     """Mean of (cluster, value) observations with a cluster-robust (CR1) standard error.
 
     Var(mean) = k / (k - 1) * sum_c (sum_{i in c} (y_i - mean))^2 / n^2, with a t interval on k - 1 degrees of
     freedom, where k is the number of clusters. When every cluster holds one value this is the ordinary
-    standard error s / sqrt(n).
+    standard error s / sqrt(n). No interval is given with fewer than MIN_CLUSTERS_FOR_INTERVAL clusters.
+    `bounds` clips the interval of a bounded quantity (such as a percentile) and says so in the warnings.
     """
     groups = _groups(observations)
     values = [v for vs in groups.values() for v in vs]
@@ -272,9 +276,9 @@ def clustered_mean(observations: Iterable[tuple[Hashable, float]]) -> Estimate:
                         warnings=("no observations",))
     m = sum(values) / n
     sd = sample_sd(values)
-    if k < 2:
+    if k < MIN_CLUSTERS_FOR_INTERVAL:
         return Estimate(n=n, n_clusters=k, mean=m, sd=sd, se=None, df=None, ci=None, status="insufficient",
-                        warnings=("only one independent cluster, so no interval",))
+                        warnings=(f"fewer than {MIN_CLUSTERS_FOR_INTERVAL} independent clusters ({k}), so no interval",))
     sums = [sum(v - m for v in vs) for vs in groups.values()]
     se = math.sqrt(k / (k - 1) * sum(s * s for s in sums) / (n * n))
     half = t_critical(k - 1) * se
@@ -283,7 +287,11 @@ def clustered_mean(observations: Iterable[tuple[Hashable, float]]) -> Estimate:
         warnings += (f"only {k} independent clusters: the interval is approximate and wide",)
     if se == 0.0:
         warnings += ("no variation between observations: the interval has zero width",)
-    return Estimate(n=n, n_clusters=k, mean=m, sd=sd, se=se, df=k - 1, ci=Interval(low=m - half, high=m + half),
+    low, high = m - half, m + half
+    if bounds is not None and (low < bounds[0] or high > bounds[1]):
+        low, high = max(low, bounds[0]), min(high, bounds[1])
+        warnings += (f"interval clipped to the possible range {bounds[0]:g} to {bounds[1]:g}",)
+    return Estimate(n=n, n_clusters=k, mean=m, sd=sd, se=se, df=k - 1, ci=Interval(low=low, high=high),
                     status="ok", warnings=warnings)
 
 
@@ -308,9 +316,9 @@ def clustered_proportion(observations: Iterable[tuple[Hashable, bool]]) -> Propo
                           warnings=("no observations",))
     count = int(sum(v for _, v in obs))
     p = count / est.n
-    if est.n_clusters < 2:
+    if est.status != "ok":
         return Proportion(count=count, n=est.n, n_clusters=est.n_clusters, value=p, ci=None, design_effect=None,
-                          status="insufficient", warnings=("only one independent cluster, so no interval",))
+                          status="insufficient", warnings=est.warnings)
     warnings = tuple(w for w in est.warnings if "zero width" not in w)
     if 0.0 < p < 1.0 and est.se is not None:
         design_effect = max(1.0, est.se ** 2 / (p * (1.0 - p) / est.n))
@@ -419,3 +427,76 @@ def linear_trend(points: Sequence[tuple[float, float]]) -> Trend:
     warnings = ("fewer than 5 points: the interval is wide",) if n < 5 else ()
     return Trend(n_points=n, slope=slope, se=se, df=df, ci=Interval(low=slope - half, high=slope + half), status="ok",
                  warnings=warnings)
+
+
+class Coefficient(Result):
+    """A regression slope after removing fixed effects, with a cluster-robust (CR1) interval."""
+
+    n: int
+    n_clusters: int
+    estimate: float | None
+    se: float | None
+    df: int | None
+    ci: Interval | None
+    p_value: float | None
+    status: SampleStatus
+    warnings: tuple[str, ...] = ()
+
+
+def absorbed_slope(rows: Sequence[tuple[Hashable, Sequence[Hashable], float, float]]) -> Coefficient:
+    """Slope of y on x after removing a fixed effect for every grouping, with a CR1 standard error.
+
+    Each row is (cluster, group keys, x, y). Fixed effects are removed by alternating projections: x and y
+    are demeaned within each grouping in turn until nothing changes (the Frisch-Waugh-Lovell estimator).
+    The slope is then sum(x~ y~) / sum(x~^2). If x has no variation left once the groups are removed, the
+    slope cannot be identified from these data and no estimate is given. The variance uses CR1 with the
+    small-sample factor (n - 1) / (n - p), where p counts the absorbed effects and the slope.
+    """
+    n = len(rows)
+    if n == 0:
+        return Coefficient(n=0, n_clusters=0, estimate=None, se=None, df=None, ci=None, p_value=None,
+                           status="no_data", warnings=("no observations",))
+    dims = len(rows[0][1])
+    x = [float(r[2]) for r in rows]
+    y = [float(r[3]) for r in rows]
+    for _ in range(10_000):
+        change = 0.0
+        for d in range(dims):
+            sums: dict[Hashable, list[float]] = defaultdict(lambda: [0.0, 0.0, 0.0])
+            for i, r in enumerate(rows):
+                acc = sums[r[1][d]]
+                acc[0] += x[i]
+                acc[1] += y[i]
+                acc[2] += 1.0
+            for i, r in enumerate(rows):
+                sx, sy, count = sums[r[1][d]]
+                change = max(change, abs(sx / count), abs(sy / count))
+                x[i] -= sx / count
+                y[i] -= sy / count
+        if change < 1e-12:
+            break
+    clusters = {r[0] for r in rows}
+    k = len(clusters)
+    sxx = sum(v * v for v in x)
+    if sxx < 1e-12:
+        return Coefficient(n=n, n_clusters=k, estimate=None, se=None, df=None, ci=None, p_value=None,
+                           status="insufficient",
+                           warnings=("not identifiable: x does not vary once the fixed effects are removed",))
+    beta = sum(a * b for a, b in zip(x, y)) / sxx
+    params = 1 + sum(len({r[1][d] for r in rows}) for d in range(dims)) - max(dims - 1, 0)
+    if k < MIN_CLUSTERS_FOR_INTERVAL or n - params < 1:
+        return Coefficient(n=n, n_clusters=k, estimate=beta, se=None, df=None, ci=None, p_value=None,
+                           status="insufficient",
+                           warnings=(f"needs at least {MIN_CLUSTERS_FOR_INTERVAL} clusters and more observations than "
+                                     "parameters for an interval",))
+    scores: dict[Hashable, float] = defaultdict(float)
+    for r, xi, yi in zip(rows, x, y):
+        scores[r[0]] += xi * (yi - beta * xi)
+    variance = (k / (k - 1)) * ((n - 1) / (n - params)) * sum(s * s for s in scores.values()) / (sxx * sxx)
+    se = math.sqrt(variance)
+    half = t_critical(k - 1) * se
+    warnings: tuple[str, ...] = ()
+    if k < FEW_CLUSTERS:
+        warnings += (f"only {k} independent clusters: the interval is approximate and wide",)
+    return Coefficient(n=n, n_clusters=k, estimate=beta, se=se, df=k - 1, ci=Interval(low=beta - half, high=beta + half),
+                       p_value=t_two_sided_p(beta / se, k - 1) if se > 0 else None, status="ok", warnings=warnings)

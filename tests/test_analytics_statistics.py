@@ -45,11 +45,11 @@ def test_clustered_mean_with_one_value_per_cluster_is_the_ordinary_t_interval():
 
 
 def test_clustered_mean_counts_clusters_not_observations():
-    # SYNTHETIC: two players with three identical values each.
-    est = clustered_mean([("a", 1.0)] * 3 + [("b", 3.0)] * 3)
-    assert (est.n, est.n_clusters, est.df) == (6, 2, 1)
-    assert est.se == pytest.approx(1.0)  # 2 / 1 * ((-3)^2 + 3^2) / 6^2
-    assert est.se > statistics.stdev([1, 1, 1, 3, 3, 3]) / math.sqrt(6)
+    # SYNTHETIC: three players with three identical values each.
+    est = clustered_mean([("a", 1.0)] * 3 + [("b", 3.0)] * 3 + [("c", 2.0)] * 3)
+    assert (est.n, est.n_clusters, est.df) == (9, 3, 2)
+    assert est.se == pytest.approx(math.sqrt(1 / 3))  # 3 / 2 * ((-3)^2 + 3^2 + 0^2) / 9^2
+    assert est.se > statistics.stdev([1, 1, 1, 3, 3, 3, 2, 2, 2]) / 3
 
 
 def test_estimates_report_missing_and_insufficient_data():
@@ -58,7 +58,15 @@ def test_estimates_report_missing_and_insufficient_data():
     one_cluster = clustered_mean([("a", 2.0), ("a", 4.0)])
     assert (one_cluster.status, one_cluster.mean, one_cluster.ci) == ("insufficient", 3.0, None)
     two_clusters = clustered_mean([("a", 1.0), ("b", 2.0)])
-    assert two_clusters.status == "ok" and any("approximate" in w for w in two_clusters.warnings)
+    assert (two_clusters.status, two_clusters.mean, two_clusters.ci) == ("insufficient", 1.5, None)
+    three_clusters = clustered_mean([("a", 1.0), ("b", 2.0), ("c", 4.0)])
+    assert three_clusters.status == "ok" and any("approximate" in w for w in three_clusters.warnings)
+
+
+def test_bounded_intervals_are_clipped_and_flagged():
+    est = clustered_mean([(i, v) for i, v in enumerate([0.0, 1.0, 1.0])], bounds=(0.0, 1.0))
+    assert est.ci.low >= 0.0 and est.ci.high == 1.0
+    assert any("clipped" in w for w in est.warnings)
 
 
 def test_proportion_with_zero_denominator_and_zero_rate():
@@ -72,7 +80,7 @@ def test_proportion_with_zero_denominator_and_zero_rate():
 def test_proportion_interval_widens_when_observations_are_clustered():
     # SYNTHETIC: a 50% rate from 20 independent holes, and from two players whose holes always agree.
     independent = clustered_proportion([(i, i % 2 == 0) for i in range(20)])
-    clustered = clustered_proportion([("a", True)] * 10 + [("b", False)] * 10)
+    clustered = clustered_proportion([(c, c in "ab") for c in "abcd" for _ in range(5)])
     assert independent.value == clustered.value == 0.5
     assert clustered.design_effect > independent.design_effect >= 1.0
     assert clustered.ci.high - clustered.ci.low > independent.ci.high - independent.ci.low
@@ -123,3 +131,19 @@ def test_linear_trend():
     assert linear_trend([(0, 1.0), (1, 2.0)]).status == "insufficient"
     assert linear_trend([(1, 1.0), (1, 2.0), (1, 3.0)]).status == "insufficient"
     assert linear_trend([]).status == "no_data"
+
+
+def test_absorbed_slope_recovers_an_effect_net_of_group_effects():
+    from asa_golf.analytics.statistics import absorbed_slope
+
+    # SYNTHETIC, unbalanced: y = 0.5 * x + hole effect + player effect, with no noise.
+    hole = {"h1": 0.3, "h2": -0.2, "h3": 0.1}
+    player = {"p1": 1.0, "p2": -0.5, "p3": 0.25}
+    rows = [(p, (h, p), x, 0.5 * x + hole[h] + player[p])
+            for p in player for h in hole for x in (0, 1) if (p, h, x) not in {("p1", "h1", 1), ("p2", "h3", 0)}]
+    fitted = absorbed_slope(rows)
+    assert fitted.status == "ok" and fitted.estimate == pytest.approx(0.5) and fitted.n_clusters == 3
+
+    confounded = absorbed_slope([(p, (h,), float(h == "late"), 1.0) for p in "abc" for h in ("early", "late")])
+    assert confounded.status == "insufficient" and confounded.estimate is None
+    assert absorbed_slope([]).status == "no_data"

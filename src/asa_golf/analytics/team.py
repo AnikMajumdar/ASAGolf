@@ -175,7 +175,7 @@ def team_summary(
         top_three=sum(r.position is not None and r.position <= 3 for r in results),
         tournaments=tuple(results),
         average_finish_percentile=clustered_mean(
-            (r.tournament_id, r.finish_percentile) for r in results if r.finish_percentile is not None
+            ((r.tournament_id, r.finish_percentile) for r in results if r.finish_percentile is not None), bounds=(0.0, 1.0)
         ),
         average_round_to_par=clustered_mean(
             (r.tournament_id, rnd.to_par) for r in results for rnd in r.rounds if rnd.to_par is not None
@@ -186,15 +186,18 @@ def team_summary(
     )
 
 
-def field_average_per_counting_score(entries: Iterable[TeamResultRecord]) -> dict[tuple[str, int], float]:
-    """Average counting score per player for each (tournament, round): team strokes / counting scores, over all teams.
+def field_average_per_counting_score(
+    entries: Iterable[TeamResultRecord], *, exclude_school_id: str | None = None
+) -> dict[tuple[str, int], float]:
+    """Average counting score per player for each (tournament, round): team strokes / counting scores.
 
     This is a team-level proxy for how hard a round played. Because only each team's best scores count, it
-    sits below the average of all players' scores.
+    sits below the average of all players' scores. Pass `exclude_school_id` to leave a school out, so that a
+    UC Davis player is compared with the other schools rather than with a field that includes her own team.
     """
     sums: dict[tuple[str, int], list[float]] = defaultdict(list)
     for e in entries:
-        if e.counting_scores:
+        if e.counting_scores and e.school_id != exclude_school_id:
             for r in e.rounds:
                 sums[(e.tournament_id, r.round_number)].append(r.strokes / e.counting_scores)
     return {key: sum(values) / len(values) for key, values in sums.items()}

@@ -78,6 +78,7 @@ class PlayerTrend(Result):
     to_par_trend: Trend  # change in tournament average to par per tournament played, in date order
     by_par_type: ScoringBreakdown
     consistency: RoundConsistency
+    warnings: tuple[str, ...] = ()
 
 
 class PlayerSummary(Result):
@@ -146,6 +147,10 @@ def player_trend(
 
     to_par_values = [p.to_par for p in points]
     changes = [abs(b - a) for a, b in zip(to_par_values, to_par_values[1:])]
+    warnings = ()
+    if len(tournaments) < len(complete):
+        warnings = (f"{len(complete)} rounds come from {len(tournaments)} tournaments: rounds in one tournament share a "
+                    "course and conditions, so intervals that treat rounds as independent may be too narrow",)
     return PlayerTrend(
         player_id=player_id,
         player_name=name,
@@ -168,6 +173,7 @@ def player_trend(
             best_round_to_par=min(to_par_values) if to_par_values else None,
             worst_round_to_par=max(to_par_values) if to_par_values else None,
         ),
+        warnings=warnings,
     )
 
 

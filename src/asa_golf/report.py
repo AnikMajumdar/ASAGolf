@@ -14,6 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from .analytics import (
+    UC_DAVIS_SCHOOL_ID,
     HoleRanking,
     HoleStats,
     PlayerComparison,
@@ -72,7 +73,7 @@ def build_report(
         selected = [names[n] for n in player_names]
     else:
         selected = [names[n] for n in sorted(names)]
-    field = field_average_per_counting_score(teams)
+    field = field_average_per_counting_score(teams, exclude_school_id=UC_DAVIS_SCHOOL_ID)
     holes = hole_stats(rounds)
     return AnalyticsReport(
         scope=DataScope(
@@ -170,6 +171,14 @@ def _segment_section(seg: SegmentAnalysis) -> list[str]:
     for c in (seg.finish_minus_start, seg.start_minus_middle, seg.finish_minus_middle):
         lines.append(f"  {_paired(c)}")
         lines.append(f"    one value per player: {_estimate(c.cluster_means, 3)}")
+    w = seg.finish_minus_start_within_hole
+    if w.estimate is None:
+        within = f"not measurable ({'; '.join(w.warnings)})"
+    else:
+        interval = f"95% CI {_num(w.ci.low, 3, True)} to {_num(w.ci.high, 3, True)}" if w.ci else "no interval"
+        within = f"{_num(w.estimate, 3, True)} ({interval}; n={w.n}, {w.n_clusters} clusters)"
+    lines.append(f"  same hole played in the final three vs the first three, net of hole and player effects: {within}; "
+                 f"holes played in both positions: {seg.holes_played_first_and_last} ({seg.scores_on_those_holes} scores)")
     return lines
 
 

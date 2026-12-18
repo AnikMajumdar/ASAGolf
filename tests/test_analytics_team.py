@@ -83,3 +83,5 @@ def test_field_average_per_counting_score():
     averages = field_average_per_counting_score(_field())
     assert averages[("SYN-T1", 1)] == pytest.approx((280 + 290 + 295 + 300) / 4 / 4)
     assert len(averages) == 3
+    others = field_average_per_counting_score(_field(), exclude_school_id=UC_DAVIS_SCHOOL_ID)
+    assert others[("SYN-T1", 1)] == pytest.approx((280 + 295 + 300) / 3 / 4)

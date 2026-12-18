@@ -61,3 +61,32 @@ def test_finish_minus_start_is_paired_within_rounds_and_clustered_by_player():
     assert c.difference.se == pytest.approx(math.sqrt(1 / 3))  # 3 / 2 * ((-2)^2 + 0^2 + 2^2) / 6^2
     assert c.cluster_means.n == 3 and c.cluster_means.mean == pytest.approx(2.0)
     assert c.p_value is not None and 0 < c.p_value < 1
+
+
+def test_start_vs_finish_is_not_identifiable_when_every_round_starts_on_hole_one():
+    rounds = [synthetic_round(p, round_number=n, to_par={16: 1}) for p in (1, 2, 3) for n in (1, 2)]
+    seg = segment_analysis(rounds)
+    assert seg.finish_minus_start.difference.mean == pytest.approx(1 / 3)  # raw: just hole 16 being harder
+    assert seg.holes_played_first_and_last == 0
+    assert seg.finish_minus_start_within_hole.status == "insufficient"
+    assert seg.finish_minus_start_within_hole.estimate is None
+
+
+def test_within_hole_comparison_separates_a_late_round_effect_from_hole_difficulty():
+    # SYNTHETIC: holes 1 and 15 are a stroke harder and hole 17 a stroke easier for everyone, and each of the final
+    # three holes played costs an extra stroke. Starts on holes 1, 4 and 16 put holes 1-3 and 16-18 in both positions;
+    # hole 15 is only ever among the final three, so it biases the raw comparison but not the within-hole one.
+    rounds = []
+    for player in (1, 2, 3):
+        for number, start in ((1, 1), (2, 4), (3, 16)):
+            base = synthetic_round(player, round_number=number, starting_hole=start)
+            final = [h.hole_number for h in base.holes_in_play_order()[-3:]]
+            offsets = {1: 1, 15: 1, 17: -1}
+            offsets = {h: offsets.get(h, 0) + (1 if h in final else 0) for h in range(1, 19)}
+            rounds.append(synthetic_round(player, round_number=number, starting_hole=start, to_par=offsets))
+    seg = segment_analysis(rounds)
+    within = seg.finish_minus_start_within_hole
+    assert seg.holes_played_first_and_last == 6 and seg.scores_on_those_holes == 6 * 3 * 2
+    assert within.status == "ok" and within.estimate == pytest.approx(1.0)
+    assert within.n_clusters == 3
+    assert seg.finish_minus_start.difference.mean == pytest.approx(10 / 9)  # raw: hole 15's difficulty leaks in
