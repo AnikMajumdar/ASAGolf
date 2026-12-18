@@ -1,15 +1,16 @@
 {
   "season": "2024-25",
   "source_url": "https://ucdavisaggies.com/sports/womens-golf/roster?season=2024-25",
+  "retrieved_on": "2026-12-18",
   "players": [
-    {"full_name": "Yu Bai", "clippd_names": ["Yu Bai"]},
-    {"full_name": "Lauren Calderon", "clippd_names": ["Lauren Calderon"]},
-    {"full_name": "Vani Karimanal", "clippd_names": ["Vani Karimanal"]},
-    {"full_name": "Elina Kuang", "clippd_names": ["Elina Kuang"]},
-    {"full_name": "Abby Leighton", "clippd_names": ["Abigail Leighton"]},
-    {"full_name": "Marina Mata", "clippd_names": ["Marina Mata"]},
-    {"full_name": "Skyler May", "clippd_names": ["Skyler May"]},
-    {"full_name": "Katelyn Parr", "clippd_names": ["Katelyn Parr"]},
-    {"full_name": "Elle Rastvortseva", "clippd_names": ["Elle Rastvortseva", "Elvira Rastvortseva"]}
+    {"full_name": "Yu Bai", "official_name": "Yu \"Yoyo\" Bai", "profile_url": "https://ucdavisaggies.com/sports/womens-golf/roster/yu-quot-yoyo-quot-bai/18777"},
+    {"full_name": "Lauren Calderon", "profile_url": "https://ucdavisaggies.com/sports/womens-golf/roster/lauren-calderon/18769"},
+    {"full_name": "Vani Karimanal", "profile_url": "https://ucdavisaggies.com/sports/womens-golf/roster/vani-karimanal/18770"},
+    {"full_name": "Elina Kuang", "profile_url": "https://ucdavisaggies.com/sports/womens-golf/roster/elina-kuang/18778"},
+    {"full_name": "Abby Leighton", "profile_url": "https://ucdavisaggies.com/sports/womens-golf/roster/abby-leighton/18771"},
+    {"full_name": "Marina Mata", "profile_url": "https://ucdavisaggies.com/sports/womens-golf/roster/marina-mata/18772"},
+    {"full_name": "Skyler May", "profile_url": "https://ucdavisaggies.com/sports/womens-golf/roster/skyler-may/18773"},
+    {"full_name": "Katelyn Parr", "profile_url": "https://ucdavisaggies.com/sports/womens-golf/roster/katelyn-parr/18774"},
+    {"full_name": "Elle Rastvortseva", "profile_url": "https://ucdavisaggies.com/sports/womens-golf/roster/elle-rastvortseva/18775"}
   ]
 }

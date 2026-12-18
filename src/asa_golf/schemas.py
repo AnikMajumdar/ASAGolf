@@ -116,11 +116,56 @@ class TeamLeaderboard(BaseModel):
 
 
 class RosterPlayer(BaseModel):
-    full_name: str
-    clippd_names: list[str] = Field(min_length=1)
+    full_name: str  # canonical name, as stored in the player table
+    official_name: str | None = None  # as printed on the official roster, when it differs from full_name
+    profile_url: str | None = None  # the player's page for this season on the official site
+    clippd_names: list[str] = []  # source spellings; filled from the alias registry when the roster is loaded
 
 
 class RosterFile(BaseModel):
     season: str
     source_url: str
+    retrieved_on: date | None = None
     players: list[RosterPlayer]
+
+    @model_validator(mode="after")
+    def check_unique_players(self) -> "RosterFile":
+        names = [p.full_name for p in self.players]
+        if len(names) != len(set(names)):
+            raise ValueError(f"{self.season} roster lists a player more than once")
+        return self
+
+
+class PlayerAliases(BaseModel):
+    canonical_name: str
+    aliases: list[str] = Field(min_length=1)
+    clippd_player_id: str | None = None
+    note: str | None = None
+
+
+class AliasRegistry(BaseModel):
+    """Source spellings for each canonical player, kept in one file for every season."""
+
+    description: str | None = None
+    players: list[PlayerAliases]
+
+    @model_validator(mode="after")
+    def check_unambiguous(self) -> "AliasRegistry":
+        canonical = [p.canonical_name for p in self.players]
+        if len(canonical) != len(set(canonical)):
+            raise ValueError("a canonical name appears more than once in the alias registry")
+        seen: dict[str, str] = {}
+        for p in self.players:
+            for alias in p.aliases:
+                if alias in canonical:
+                    raise ValueError(f"alias {alias!r} is also a canonical name")
+                if seen.setdefault(alias, p.canonical_name) != p.canonical_name:
+                    raise ValueError(f"alias {alias!r} points to more than one player")
+        return self
+
+    def canonical(self, name: str) -> str:
+        """The canonical name for a source spelling (the name itself when it is not an alias)."""
+        return next((p.canonical_name for p in self.players if name in p.aliases), name)
+
+    def aliases_for(self, canonical_name: str) -> list[str]:
+        return next((list(p.aliases) for p in self.players if p.canonical_name == canonical_name), [])
