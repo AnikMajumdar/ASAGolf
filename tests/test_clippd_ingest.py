@@ -14,6 +14,7 @@ from asa_golf.ingest import (
     ingest_team_results,
     ingest_tournament,
     load_roster,
+    match_roster,
     register_source,
 )
 from asa_golf.models import (
@@ -223,3 +224,22 @@ def test_backfill_fills_round_details_without_replacing_rows(session):
     assert set(session.scalars(select(RoundScore.starting_hole))) == {8, 9, 10}
     assert set(session.scalars(select(RoundScore.team_label))) == {"A"}
     assert session.scalar(select(func.count(TeamResult.id))) == 17
+
+
+def test_elvira_and_elle_rastvortseva_resolve_to_one_canonical_player(session):
+    assert match_roster("Elvira Rastvortseva", ROSTER).full_name == "Elle Rastvortseva"
+    assert match_roster("Elle Rastvortseva", ROSTER).full_name == "Elle Rastvortseva"
+
+    # SYNTHETIC: two copies of a real board, each with one UC Davis player renamed to one Clippd spelling.
+    base = read_board(BIG_WEST_TEAM)
+    for tournament_id, clippd_name in (("SYNTHETIC-1", "Elvira Rastvortseva"), ("SYNTHETIC-2", "Elle Rastvortseva")):
+        board = copy.deepcopy(base)
+        board["tournament"]["tournamentId"] = tournament_id
+        player = next(p for p in board["playerLeaderboard"]["results"] if p["playerName"] == "Lauren Calderon")
+        player["playerName"], player["playerId"] = clippd_name, "21158"
+        ingest_tournament(session, parse_tournament(board), ROSTER)
+    session.commit()
+
+    players = session.scalars(select(Player).where(Player.full_name.like("%Rastvortseva%"))).all()
+    assert [(p.full_name, p.clippd_player_id) for p in players] == [("Elle Rastvortseva", "21158")]
+    assert session.scalar(select(func.count(RoundScore.id)).where(RoundScore.player_id == players[0].id)) == 6
