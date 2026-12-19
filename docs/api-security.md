@@ -38,6 +38,7 @@ GRANT SELECT ON season, tournament, course, tournament_round, hole_par_yards, pl
 ```
 
 - **New tables:** each new table needs an explicit grant. Default privileges are deliberately not used, so new tables are not exposed automatically.
+  - The `hist_*` tables (historical round totals, migration `37671f2ff250`) are not granted, because the API does not read them yet.
 - **Excluded:** `alembic_version` is not granted.
 
 Verification, which should return false for every write privilege:

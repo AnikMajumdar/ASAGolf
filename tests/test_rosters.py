@@ -31,6 +31,9 @@ def test_aliases_come_from_the_registry_in_every_season():
     later = load_roster(ROSTERS / "ucdavis_womens_golf_2025-26.json")
     assert match_roster('Yu "Yoyo" Bai', later).full_name == "Yu Bai"
     assert match_roster("Elle Rastvortseva", later) is None  # not on the 2025-26 roster
+    # The 2022-23 official result PDFs print Marina Mata's full surname (approved and verified 2026-12-18).
+    assert match_roster("Marina Mata De La Barata", load_roster(ROSTERS / "ucdavis_womens_golf_2022-23.json")).full_name \
+        == "Marina Mata"
 
 
 def test_registry_rejects_ambiguous_aliases():

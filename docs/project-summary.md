@@ -13,13 +13,14 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
 - Only courses the team played.
 - No fabricated data. Synthetic data appears only in unit tests, clearly labelled, and never in a real database.
 - Competitor data is kept at team/tournament level. No competitor player rows are stored or analysed.
-- Seasons from 2022 onward. Two 2025 events are loaded. Clippd covers 2023-24 onward (see Open Items).
+- Primary (hole-level) dataset: seasons from 2022 onward; two 2025 events are loaded. Clippd covers 2023-24 onward (see Open Items). The separately approved `hist_*` storage preserves 2021-22 and 2022-23 round totals.
 - Clippd is the only given data source.
   - Automated collection was approved before the ToS were reviewed.
   - ToS §10.3 prohibits crawlers, so the project manager has paused it until Partner API access or written permission is obtained.
   - Ingestion parses saved files only.
 - The official UC Davis site is the roster authority.
-- Round-total-only records (the 2021-22 and 2022-23 official PDFs) form a separate dataset and never enter hole-level analytics. Its schema is proposed in `docs/historical-round-totals.md`; nothing is loaded.
+- Round-total-only records (the 2021-22 and 2022-23 official PDFs) form a separate dataset in the `hist_*` tables and never enter hole-level analytics. 14 of 17 events are loaded (see `docs/historical-round-totals.md`).
+- Unresolved identities (Linette Jun, Alexandra Tomita) are held by PM decision: no canonical player, results only in `hist_unresolved_player_*`.
 
 ## Approved Stack
 - Python 3.12, Pydantic, SQLAlchemy 2.x (2.1 installed), Alembic, Neon PostgreSQL (server 18.7).
@@ -33,7 +34,8 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
   - `main` holds the first ingestion pipeline.
   - PR #1: `feat/team-results` → `main` (team results, Neon migration, analytics engine, plus its review fixes, CI and README). Merge it first, after review and approval.
   - PR #2: `feat/api-rosters-history` → `feat/team-results` (rosters, alias registry, API, validation, historical proposal). It is stacked on PR #1: once PR #1 merges, retarget it to `main` (merge `main` into it if PR #1 was squash-merged), then merge it after review.
-  - Changes to PR #1's branch reach PR #2 by merging `feat/team-results` into `feat/api-rosters-history`. Never rebase or force-push shared branches without approval.
+  - PR #3: `feat/historical-round-totals` → `feat/api-rosters-history` (historical round-total dataset, migration `37671f2ff250`). Stacked on PR #2; merge it after PR #2 in the same way.
+  - Changes to a lower branch reach the branches above it by merging (for example `feat/team-results` into `feat/api-rosters-history`). Never rebase or force-push shared branches without approval.
 - Commits use Conventional Commits (`feat(scope): …`, `fix: …`, `docs: …`, `ci: …`). Do not add a `Co-authored-by` trailer: commits are attributed to AnikMajumdar only (owner's request, 2026-12-18).
 - CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`: secret scan (`scripts/check_secrets.sh`), ruff, mypy, pytest, then migrations and `tests/test_postgres.py` on PostgreSQL 18.7.
 - `.env` holds `DATABASE_URL` (Neon). It is git-ignored and must never be committed or printed.
@@ -55,16 +57,19 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
   - It also loads team-level results.
 - `src/asa_golf/report.py`: `python -m asa_golf.report` prints the analytics as text or JSON (read-only transaction).
 - `src/asa_golf/api/`: the FastAPI app (15 GET routes under `/api/v1`, envelope responses, one error format, read-only sessions, bound to 127.0.0.1). `python -m asa_golf.api` runs it.
-- `alembic/`: migrations `8007b6d10455` (initial) and `237f7fc627f8` (team results and round details). Both are applied to Neon.
+- `alembic/`: migrations `8007b6d10455` (initial), `237f7fc627f8` (team results and round details) and `37671f2ff250` (historical round totals). All are applied to Neon.
+- `src/asa_golf/historical/`: `pdf_records.py` parses the official 2021-23 PDFs into reviewable JSON records (deterministic, with a competitor-name privacy audit); `load.py` re-validates them and loads accepted records into the `hist_*` tables.
 - `data/roster/ucdavis_womens_golf_{season}.json`: official rosters for 2021-22 through 2026-27.
   - Each entry has the canonical name, the printed name (when it differs), the official profile link and the source URL.
 - `data/roster/aliases.json`: the one alias registry (source spelling → canonical player). The roster loader applies it to every season.
 - `data/raw/clippd/`: raw HTML for the two 2025 events (`*_player.html` and `*_team.html`).
-- `docs/data-sources.md`: sources, coverage, known discrepancies, ingestion rules and schema.
+- `data/raw/ucdavis/`: the 17 official result PDFs, schedule pages, download log and recap classification. `data/historical/round_totals/`: the generated records. `data/historical/review_decisions.json`: review decisions (applied) and proposals (awaiting the PM).
+- `docs/data-sources.md`: sources, coverage audit and roster completeness, known discrepancies, ingestion rules and schema.
+- `docs/clippd-access.md`: Clippd's terms, contact, the drafted access request and its status log.
 - `docs/analytics.md`: metric definitions, formulas, statistical methods, limitations, and how to run the analytics.
 - `docs/api-proposal.md`: the implemented API. `docs/api-security.md`: read-only role (proposed) and the authentication hook.
 - `docs/validation-2025.md`: the 2025 data checked against official UC Davis recaps, plus the statistical methods review.
-- `docs/historical-round-totals.md`: the 2021-23 round-total dataset: sources, schema proposal and process.
+- `docs/historical-round-totals.md`: the 2021-23 round-total dataset: schema, validation, identity decisions and the status of every event.
 - `docs/dashboard-requirements.md`: dashboard metrics, endpoints, charts, filters and limitations.
 - `tests/`:
   - `test_clippd_ingest.py`: ingestion, team results, backfill, and the name alias.
@@ -72,9 +77,10 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
   - `test_analytics_queries_report.py`: integration on the saved 2025 pages in SQLite, plus the no-database-imports check.
   - `test_api.py`: every API route, errors, read-only behaviour, the local-only guard, and a scan for competitor names in responses.
   - `test_rosters.py`: roster files and the alias registry.
+  - `test_historical.py`: byte-identical regeneration of the records, alias provenance, held identities, validation, duplicates, review decisions and idempotent loading.
   - `test_postgres.py` (marked `postgres`, skipped unless `ASA_GOLF_TEST_DATABASE_URL` names a disposable test database): migrations up/check/down/up, idempotent ingest, constraints, and the read-only transactions of the report and API on real PostgreSQL. Fixtures are in `conftest.py`.
 
-## Schema (Postgres, Neon at `237f7fc627f8`)
+## Schema (Postgres, Neon at `37671f2ff250`)
 - `season(id, label UNIQUE, start_year UNIQUE)`. Seasons run Aug–Jul and are labelled by starting year, so spring 2025 = `2024-25`.
 - `source_document(id, source, url, raw_path, sha256 UNIQUE, retrieved_at NULL, ingested_at)`
 - `tournament(id, clippd_tournament_id UNIQUE, season_id, name, venue, start_date, end_date, is_complete, team_counting_scores, source_document_id)`
@@ -90,7 +96,9 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
 - `team_round_result(team_result_id, round_number, tournament_id, strokes, to_par)`
 - Composite FKs use `ON DELETE CASCADE`.
 
-Deferred: `ingest_run` (load history), ranking snapshots, field-level hole aggregates, and a separate round-total-only dataset.
+- Historical round totals (`hist_event`, `hist_team_result`/`hist_team_round`, `hist_player_result`/`hist_player_round`, `hist_unresolved_player_result`/`_round`): see `docs/historical-round-totals.md`. Player rows reference `roster_membership(player_id, season_id)`; held identities have no player link.
+
+Deferred: `ingest_run` (load history), ranking snapshots and field-level hole aggregates.
 
 ## Commands
 ```
@@ -116,7 +124,9 @@ uv run --env-file .env python -m asa_golf.ingest --backfill --roster data/roster
 - 2025 Dr. Donnis Thompson Invitational (Clippd 232994): 5 players, 15 rounds, 270 holes. UC Davis T11 of 17 (880, +16).
 - Totals:
   - 2 tournaments, 5 players, 5 roster memberships, 30 round scores, 540 hole scores, 108 hole-par rows;
-  - 22 school teams, 26 team results, 78 team round results, 4 source documents.
+  - 22 school teams, 26 team results, 78 team round results.
+- Historical round totals (loaded 2026-12-18): 14 events, 204 team results, 65 player results, 8 held results. Seasons 2021-22 and 2022-23 and 4 more roster players (11 memberships) came with them.
+- Totals across both datasets: 3 seasons, 9 players, 16 roster memberships, 18 source documents.
 - Starting holes: 15 rounds on hole 1 (Big West), and 15 shotgun rounds on holes 8, 9 and 10 (Thompson).
 - Courses: Spanish Trail Canyon/Lakes (`EB-USA-207`), par 72, 6,315 yards. Royal Kaanapali (`CD-USA-7081`), par 72, 5,993 yards.
 
@@ -132,12 +142,13 @@ uv run --env-file .env python -m asa_golf.ingest --backfill --roster data/roster
 - `robots.txt` returns 404. ToS §10.3 prohibits crawlers. No further collection without permission.
 
 ## Roster Notes
-- Official rosters: `https://ucdavisaggies.com/sports/womens-golf/roster?season={season}`. Files for 2021-22 through 2026-27 are saved in `data/roster/` (retrieved 2026-12-18). Only the 2024-25 memberships are in Neon.
+- Official rosters: `https://ucdavisaggies.com/sports/womens-golf/roster?season={season}`. Files for 2021-22 through 2026-27 are saved in `data/roster/` (retrieved 2026-12-18). Neon has memberships for players with loaded results in 2021-22, 2022-23 and 2024-25.
 - Every UC Davis player in Clippd from 2023-24 on is on that season's official roster.
 - Aliases live only in `data/roster/aliases.json`:
   - "Abigail Leighton" → Abby Leighton;
   - "Elvira Rastvortseva" → Elle Rastvortseva (confirmed 2026-12-18);
-  - `Yu "Yoyo" Bai` → Yu Bai.
+  - `Yu "Yoyo" Bai` → Yu Bai;
+  - "Marina Mata De La Barata" → Marina Mata (approved 2026-12-18, verified against the official recaps).
 - A roster entry must use the canonical name; loading fails otherwise.
 - The official site's player ids change every season, so they are not identities.
 
@@ -151,10 +162,10 @@ uv run --env-file .env python -m asa_golf.ingest --backfill --roster data/roster
 - The raw start-vs-finish difference includes hole difficulty. Use `finish_minus_start_within_hole`, which needs holes played in both positions (shotgun starts).
 
 ## Open Items
-1. Clippd access: request a Partner API key or written permission (ToS §10.3) before collecting the other 31 completed events (inventory in `docs/data-sources.md`).
+1. Clippd access: request a Partner API key or written permission (ToS §10.3) before collecting the other 31 completed events. The request is drafted, with its contact and status log, in `docs/clippd-access.md`; the PM or head coach has to send it from a UC Davis account.
 2. Review and merge PR #1, then retarget PR #2 to `main` and merge it after review.
-3. Historical round-total schema (`docs/historical-round-totals.md`): approved by the PM on 2026-12-18. It is implemented on a separate branch stacked on this one.
-4. An official hole-by-hole scorecard for one 2025 event, and the Royal Ka'anapali tournament yardage (`docs/validation-2025.md`).
+3. Historical round totals: 3 events are pending PM decisions (The Show 2022, Gunrock 2022, Causeway 2023; proposals in `data/historical/review_decisions.json`). 3 recap-only 2022-23 events need official result documents.
+4. An official hole-by-hole scorecard for one 2025 event, and the Royal Ka'anapali tournament yardage. Official UC Davis sources have no tournament document for it, so it is unresolved and needs a PM-approved source (`docs/validation-2025.md`). Official PDFs cannot fill the 2023-24 to 2025-26 gap (coverage audit in `docs/data-sources.md`).
 5. Before sharing the API: approval to create the read-only Neon role, authentication, and hosting (`docs/api-security.md`).
 6. A true field scoring average per round (tournament-level aggregate) needs a schema change; it would replace the team-score proxy.
 7. Mixed-effects models once there is enough data (see `docs/analytics.md`).

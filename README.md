@@ -43,9 +43,10 @@ the migrations:
 |---|---|---|
 | `8007b6d10455` | Initial schema | Applied |
 | `237f7fc627f8` | Team results and round details (additive) | Applied 2026-12-18 |
+| `37671f2ff250` | Historical round totals: seven `hist_*` tables (additive) | Applied 2026-12-18 |
 
-Neon was checked on 2026-12-18: `alembic current` is `237f7fc627f8 (head)` and `alembic check` finds no
-difference between the models and the database.
+Neon was checked on 2026-12-18 after the last migration: `alembic current` is `37671f2ff250 (head)` and
+`alembic check` finds no difference between the models and the database.
 
 ```
 uv run --env-file .env alembic current       # read-only: the applied revision
@@ -65,6 +66,18 @@ uv run --env-file .env python -m asa_golf.ingest --roster data/roster/ucdavis_wo
 
 Ingest runs in one transaction and is idempotent: re-running a tournament replaces its rounds and updates its
 team results in place. `--backfill` fills columns added after a tournament was loaded without deleting rows.
+
+Historical round totals (2021-22 and 2022-23, from the official UC Davis result PDFs) are a separate dataset
+that never enters the hole-level tables ([docs/historical-round-totals.md](docs/historical-round-totals.md)):
+
+```
+uv run python -m asa_golf.historical.pdf_records                      # regenerate the parsed records from the PDFs
+uv run --env-file .env python -m asa_golf.historical.load --dry-run   # validate and load, then roll back
+uv run --env-file .env python -m asa_golf.historical.load             # load validated and reviewed records
+```
+
+A record loads only if it is validated or every review reason has a decision in
+`data/historical/review_decisions.json`.
 
 ## Analytics report
 
@@ -128,8 +141,11 @@ PostgreSQL 18.7 service container.
 | `src/asa_golf/queries.py` | The only analytics code that reads the database |
 | `src/asa_golf/report.py` | Read-only analytics report (CLI) |
 | `src/asa_golf/api/` | Local read-only FastAPI app |
+| `src/asa_golf/historical/` | Parser for the official 2021-23 result PDFs and the `hist_*` loader |
 | `alembic/` | Migrations |
 | `data/raw/clippd/` | Saved source pages for the loaded events |
+| `data/raw/ucdavis/` | Official UC Davis result PDFs, schedule pages, download log and recap classification |
+| `data/historical/` | Parsed round-total records (generated) and the review decisions |
 | `data/roster/` | Official UC Davis rosters (2021-22 to 2026-27) and the alias registry `aliases.json` |
 | `docs/` | Data sources, analytics, API, security, validation, dashboard requirements, historical data and project summary |
 | `tests/` | Unit, SQLite integration and PostgreSQL integration tests |

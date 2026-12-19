@@ -1,0 +1,1617 @@
+{
+  "schema_version": "1.0",
+  "season": "2022-23",
+  "slug": "2023-02-13-lamkin-invitational",
+  "status": "validated",
+  "review_reasons": [],
+  "event": {
+    "schedule": {
+      "label": "recorded from the official schedule page",
+      "event_name": "Lamkin Invitational",
+      "tournament_group_header": "Lamkin Invitational",
+      "dates": [
+        "2023-02-13",
+        "2023-02-14"
+      ],
+      "start_date": "2023-02-13",
+      "end_date": "2023-02-14",
+      "location": "The Farms GC / Rancho Santa Fe, Calif.",
+      "home_away": "away",
+      "results_by_day": [
+        {
+          "date": "2023-02-13",
+          "result": "10th of 12"
+        },
+        {
+          "date": "2023-02-14",
+          "result": "11th of 12"
+        }
+      ]
+    },
+    "pdf_header": {
+      "label": "recorded from the PDF",
+      "generator": "Golfstat",
+      "tournament_name": "San Diego State Classic",
+      "course": "The Farms Golf Club",
+      "location": "Rancho Santa Fe, CA",
+      "subtitle_line": "2023 San Diego State Classic and 2023 San Diego State Classic Day Two",
+      "dates_text": "Feb 13 - Feb 14"
+    },
+    "derived": {
+      "rounds": 3,
+      "teams_in_field": 12,
+      "uc_davis_players": 5
+    }
+  },
+  "provenance": {
+    "schedule_url": "https://ucdavisaggies.com/sports/womens-golf/schedule/2022-23",
+    "schedule_game_ids": [
+      "22524",
+      "22525"
+    ],
+    "recap_urls": [
+      "https://ucdavisaggies.com/news/2023/2/13/womens-golf-aggies-sit-in-10th-place-after-day-one-of-the-san-diego-state-classic.aspx",
+      "https://ucdavisaggies.com/news/2023/2/14/womens-golf-aggies-finish-11th-at-san-diego-state-classic.aspx"
+    ],
+    "pdf_link_source": "recap story link (https://ucdavisaggies.com/news/2023/2/14/womens-golf-aggies-finish-11th-at-san-diego-state-classic.aspx)",
+    "pdf_link_label": "Final Results",
+    "site_pdf_url": "https://ucdavisaggies.com/documents/2023/2/14/San_Diego_State_Classic_Complete_Results.pdf",
+    "cdn_pdf_url": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/ucdavisaggies.com/documents/2023/2/14/San_Diego_State_Classic_Complete_Results.pdf",
+    "local_pdf": "data/raw/ucdavis/results/2022-23/San_Diego_State_Classic_Complete_Results.pdf",
+    "sha256": "03ed15edbcf6c7e0f4879a32b2c6b370bbe110e115ec208d3e77a18977ee8a2c",
+    "fetched_at_utc": "2026-12-18T22:53:46+00:00",
+    "page_count": 13,
+    "sections": {
+      "gs_top20_summary": {
+        "pages": [
+          1
+        ],
+        "description": "golfstat 'finish top 20 schools scores' summary page"
+      },
+      "gs_team_scores": {
+        "pages": [
+          2
+        ],
+        "description": "golfstat 'Team Scores' (positions after each round, round strokes, total, to-par)"
+      },
+      "gs_player_leaderboard": {
+        "pages": [
+          3,
+          4
+        ],
+        "description": "golfstat 'Start Finish Player Team Scores' individual leaderboard"
+      },
+      "gs_team_player_breakdown": {
+        "pages": [
+          5,
+          6
+        ],
+        "description": "golfstat 'Pos. Team/Player (seed) Rd 1..n Total' team blocks with seeded lineup"
+      },
+      "gs_individuals": {
+        "pages": [
+          7
+        ],
+        "description": "golfstat 'Individuals' list (players entered as individuals)"
+      },
+      "gs_statistics": {
+        "pages": [
+          8
+        ],
+        "description": "golfstat scoring statistics (par-3/4/5 averages, birdies...) - not parsed"
+      },
+      "gs_course_statistics": {
+        "pages": [
+          9,
+          10,
+          11,
+          12,
+          13
+        ],
+        "description": "golfstat course statistics with hole par/yardage tables - course par/yards only"
+      }
+    },
+    "team_rows_from": "gs_team_scores",
+    "uc_davis_players_from": "gs_player_leaderboard",
+    "secondary_sections_checked": [
+      "gs_team_player_breakdown",
+      "gs_individuals",
+      "gs_top20_summary"
+    ]
+  },
+  "teams": [
+    {
+      "school": "Iowa State",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "1",
+        "position": 1,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "T2",
+          "1",
+          "1"
+        ],
+        "rounds": [
+          303,
+          289,
+          305
+        ],
+        "round_marks": null,
+        "total": 897,
+        "to_par": "+33"
+      },
+      "position": 1,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 897,
+        "to_par_value": 33,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 2,
+        "line_index": [
+          2
+        ],
+        "section": "gs_team_scores",
+        "line": "T2 1 1 Iowa State 303 289 305 897 +33"
+      }
+    },
+    {
+      "school": "Georgia",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "2",
+        "position": 2,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "4",
+          "2",
+          "2"
+        ],
+        "rounds": [
+          304,
+          294,
+          303
+        ],
+        "round_marks": null,
+        "total": 901,
+        "to_par": "+37"
+      },
+      "position": 2,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 901,
+        "to_par_value": 37,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 2,
+        "line_index": [
+          3
+        ],
+        "section": "gs_team_scores",
+        "line": "4 2 2 Georgia 304 294 303 901 +37"
+      }
+    },
+    {
+      "school": "Denver",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "3",
+        "position": 3,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "1",
+          "3",
+          "3"
+        ],
+        "rounds": [
+          300,
+          302,
+          307
+        ],
+        "round_marks": null,
+        "total": 909,
+        "to_par": "+45"
+      },
+      "position": 3,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 909,
+        "to_par_value": 45,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 2,
+        "line_index": [
+          4
+        ],
+        "section": "gs_team_scores",
+        "line": "1 3 3 Denver 300 302 307 909 +45"
+      }
+    },
+    {
+      "school": "Houston",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "4",
+        "position": 4,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "T2",
+          "4",
+          "4"
+        ],
+        "rounds": [
+          303,
+          300,
+          315
+        ],
+        "round_marks": null,
+        "total": 918,
+        "to_par": "+54"
+      },
+      "position": 4,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 918,
+        "to_par_value": 54,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 2,
+        "line_index": [
+          5
+        ],
+        "section": "gs_team_scores",
+        "line": "T2 4 4 Houston 303 300 315 918 +54"
+      }
+    },
+    {
+      "school": "UNLV",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "5",
+        "position": 5,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "11",
+          "5",
+          "5"
+        ],
+        "rounds": [
+          316,
+          295,
+          308
+        ],
+        "round_marks": null,
+        "total": 919,
+        "to_par": "+55"
+      },
+      "position": 5,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 919,
+        "to_par_value": 55,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 2,
+        "line_index": [
+          6
+        ],
+        "section": "gs_team_scores",
+        "line": "11 5 5 UNLV 316 295 308 919 +55"
+      }
+    },
+    {
+      "school": "Oregon State",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "6",
+        "position": 6,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "T7",
+          "7",
+          "6"
+        ],
+        "rounds": [
+          312,
+          302,
+          310
+        ],
+        "round_marks": null,
+        "total": 924,
+        "to_par": "+60"
+      },
+      "position": 6,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 924,
+        "to_par_value": 60,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 2,
+        "line_index": [
+          7
+        ],
+        "section": "gs_team_scores",
+        "line": "T7 7 6 Oregon State 312 302 310 924 +60"
+      }
+    },
+    {
+      "school": "New Mexico",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "7",
+        "position": 7,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "5",
+          "6",
+          "7"
+        ],
+        "rounds": [
+          306,
+          307,
+          317
+        ],
+        "round_marks": null,
+        "total": 930,
+        "to_par": "+66"
+      },
+      "position": 7,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 930,
+        "to_par_value": 66,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 2,
+        "line_index": [
+          8
+        ],
+        "section": "gs_team_scores",
+        "line": "5 6 7 New Mexico 306 307 317 930 +66"
+      }
+    },
+    {
+      "school": "Washington State",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "8",
+        "position": 8,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "6",
+          "8",
+          "8"
+        ],
+        "rounds": [
+          308,
+          311,
+          314
+        ],
+        "round_marks": null,
+        "total": 933,
+        "to_par": "+69"
+      },
+      "position": 8,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 933,
+        "to_par_value": 69,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 2,
+        "line_index": [
+          9
+        ],
+        "section": "gs_team_scores",
+        "line": "6 8 8 Washington State 308 311 314 933 +69"
+      }
+    },
+    {
+      "school": "Brigham Young",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "9",
+        "position": 9,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "T9",
+          "9",
+          "9"
+        ],
+        "rounds": [
+          313,
+          308,
+          313
+        ],
+        "round_marks": null,
+        "total": 934,
+        "to_par": "+70"
+      },
+      "position": 9,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 934,
+        "to_par_value": 70,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 2,
+        "line_index": [
+          10
+        ],
+        "section": "gs_team_scores",
+        "line": "T9 9 9 Brigham Young 313 308 313 934 +70"
+      }
+    },
+    {
+      "school": "San Diego State",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "10",
+        "position": 10,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "T9",
+          "11",
+          "10"
+        ],
+        "rounds": [
+          313,
+          312,
+          320
+        ],
+        "round_marks": null,
+        "total": 945,
+        "to_par": "+81"
+      },
+      "position": 10,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 945,
+        "to_par_value": 81,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 2,
+        "line_index": [
+          11
+        ],
+        "section": "gs_team_scores",
+        "line": "T9 11 10 San Diego State 313 312 320 945 +81"
+      }
+    },
+    {
+      "school": "UC Davis",
+      "is_uc_davis": true,
+      "recorded": {
+        "position_text": "11",
+        "position": 11,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "T7",
+          "10",
+          "11"
+        ],
+        "rounds": [
+          312,
+          312,
+          325
+        ],
+        "round_marks": null,
+        "total": 949,
+        "to_par": "+85"
+      },
+      "position": 11,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 949,
+        "to_par_value": 85,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 2,
+        "line_index": [
+          12
+        ],
+        "section": "gs_team_scores",
+        "line": "T7 10 11 UC Davis 312 312 325 949 +85"
+      }
+    },
+    {
+      "school": "Colorado",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "12",
+        "position": 12,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "12",
+          "12",
+          "12"
+        ],
+        "rounds": [
+          331,
+          306,
+          321
+        ],
+        "round_marks": null,
+        "total": 958,
+        "to_par": "+94"
+      },
+      "position": 12,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 958,
+        "to_par_value": 94,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 2,
+        "line_index": [
+          13
+        ],
+        "section": "gs_team_scores",
+        "line": "12 12 12 Colorado 331 306 321 958 +94"
+      }
+    }
+  ],
+  "uc_davis_players": [
+    {
+      "name_as_printed": "Abigail Leighton",
+      "name": "Abigail Leighton",
+      "canonical_name": "Abby Leighton",
+      "name_match": "confirmed_alias",
+      "individual_marker": null,
+      "recorded": {
+        "position_text": "T14",
+        "position": 14,
+        "tie_marker_printed": true,
+        "rounds": [
+          79,
+          71,
+          79
+        ],
+        "round_marks": null,
+        "total": 229,
+        "to_par": "+13",
+        "start_position_text": "T13"
+      },
+      "derived": {
+        "rounds_played": 3,
+        "rounds_sum": 229,
+        "to_par_value": 13,
+        "total_if_not_printed": null,
+        "implied_par_per_round": 72.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 3,
+        "line_index": [
+          15
+        ],
+        "section": "gs_player_leaderboard",
+        "line": "T13 T14 Abigail Leighton UC Davis 79 71 79 229 +13"
+      },
+      "recorded_elsewhere": [
+        {
+          "field": "lineup_seed",
+          "value": "1",
+          "source": {
+            "page": 6,
+            "line_index": [
+              20
+            ],
+            "section": "gs_team_player_breakdown",
+            "line": "T14 Abigail Leighton (1) 79 71 79 229"
+          }
+        }
+      ],
+      "entry_type": "team_lineup",
+      "entry_type_evidence": [
+        "listed under the UC Davis team block (gs_team_player_breakdown)"
+      ]
+    },
+    {
+      "name_as_printed": "Skyler May",
+      "name": "Skyler May",
+      "canonical_name": "Skyler May",
+      "name_match": "exact_roster_match",
+      "individual_marker": null,
+      "recorded": {
+        "position_text": "T36",
+        "position": 36,
+        "tie_marker_printed": true,
+        "rounds": [
+          80,
+          79,
+          79
+        ],
+        "round_marks": null,
+        "total": 238,
+        "to_par": "+22",
+        "start_position_text": "T42"
+      },
+      "derived": {
+        "rounds_played": 3,
+        "rounds_sum": 238,
+        "to_par_value": 22,
+        "total_if_not_printed": null,
+        "implied_par_per_round": 72.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 3,
+        "line_index": [
+          39
+        ],
+        "section": "gs_player_leaderboard",
+        "line": "T42 T36 Skyler May UC Davis 80 79 79 238 +22"
+      },
+      "recorded_elsewhere": [
+        {
+          "field": "lineup_seed",
+          "value": "5",
+          "source": {
+            "page": 6,
+            "line_index": [
+              21
+            ],
+            "section": "gs_team_player_breakdown",
+            "line": "T36 Skyler May (5) 80 79 79 238"
+          }
+        }
+      ],
+      "entry_type": "team_lineup",
+      "entry_type_evidence": [
+        "listed under the UC Davis team block (gs_team_player_breakdown)"
+      ]
+    },
+    {
+      "name_as_printed": "Lauren Calderon",
+      "name": "Lauren Calderon",
+      "canonical_name": "Lauren Calderon",
+      "name_match": "exact_roster_match",
+      "individual_marker": null,
+      "recorded": {
+        "position_text": "T45",
+        "position": 45,
+        "tie_marker_printed": true,
+        "rounds": [
+          74,
+          84,
+          83
+        ],
+        "round_marks": null,
+        "total": 241,
+        "to_par": "+25",
+        "start_position_text": "T36"
+      },
+      "derived": {
+        "rounds_played": 3,
+        "rounds_sum": 241,
+        "to_par_value": 25,
+        "total_if_not_printed": null,
+        "implied_par_per_round": 72.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 4,
+        "line_index": [
+          2
+        ],
+        "section": "gs_player_leaderboard",
+        "line": "T36 T45 Lauren Calderon UC Davis 74 84 83 241 +25"
+      },
+      "recorded_elsewhere": [
+        {
+          "field": "lineup_seed",
+          "value": "3",
+          "source": {
+            "page": 6,
+            "line_index": [
+              22
+            ],
+            "section": "gs_team_player_breakdown",
+            "line": "T45 Lauren Calderon (3) 74 84 83 241"
+          }
+        }
+      ],
+      "entry_type": "team_lineup",
+      "entry_type_evidence": [
+        "listed under the UC Davis team block (gs_team_player_breakdown)"
+      ]
+    },
+    {
+      "name_as_printed": "Elvira Rastvortseva",
+      "name": "Elvira Rastvortseva",
+      "canonical_name": "Elle Rastvortseva",
+      "name_match": "confirmed_alias",
+      "individual_marker": null,
+      "recorded": {
+        "position_text": "T56",
+        "position": 56,
+        "tie_marker_printed": true,
+        "rounds": [
+          85,
+          78,
+          84
+        ],
+        "round_marks": null,
+        "total": 247,
+        "to_par": "+31",
+        "start_position_text": "54"
+      },
+      "derived": {
+        "rounds_played": 3,
+        "rounds_sum": 247,
+        "to_par_value": 31,
+        "total_if_not_printed": null,
+        "implied_par_per_round": 72.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 4,
+        "line_index": [
+          12
+        ],
+        "section": "gs_player_leaderboard",
+        "line": "54 T56 Elvira Rastvortseva UC Davis 85 78 84 247 +31"
+      },
+      "recorded_elsewhere": [
+        {
+          "field": "lineup_seed",
+          "value": "2",
+          "source": {
+            "page": 6,
+            "line_index": [
+              23
+            ],
+            "section": "gs_team_player_breakdown",
+            "line": "T56 Elvira Rastvortseva (2) 85 78 84 247"
+          }
+        }
+      ],
+      "entry_type": "team_lineup",
+      "entry_type_evidence": [
+        "listed under the UC Davis team block (gs_team_player_breakdown)"
+      ]
+    },
+    {
+      "name_as_printed": "Naomi Danner",
+      "name": "Naomi Danner",
+      "canonical_name": "Naomi Danner",
+      "name_match": "exact_roster_match",
+      "individual_marker": null,
+      "recorded": {
+        "position_text": "63",
+        "position": 63,
+        "tie_marker_printed": false,
+        "rounds": [
+          79,
+          86,
+          84
+        ],
+        "round_marks": null,
+        "total": 249,
+        "to_par": "+33",
+        "start_position_text": "T56"
+      },
+      "derived": {
+        "rounds_played": 3,
+        "rounds_sum": 249,
+        "to_par_value": 33,
+        "total_if_not_printed": null,
+        "implied_par_per_round": 72.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 4,
+        "line_index": [
+          19
+        ],
+        "section": "gs_player_leaderboard",
+        "line": "T56 63 Naomi Danner UC Davis 79 86 84 249 +33"
+      },
+      "recorded_elsewhere": [
+        {
+          "field": "lineup_seed",
+          "value": "4",
+          "source": {
+            "page": 6,
+            "line_index": [
+              24
+            ],
+            "section": "gs_team_player_breakdown",
+            "line": "63 Naomi Danner (4) 79 86 84 249"
+          }
+        }
+      ],
+      "entry_type": "team_lineup",
+      "entry_type_evidence": [
+        "listed under the UC Davis team block (gs_team_player_breakdown)"
+      ]
+    }
+  ],
+  "validation": {
+    "summary": {
+      "row_arithmetic": {
+        "pass": 17
+      },
+      "cross_section": {
+        "pass": 30
+      },
+      "par_label": "DERIVED",
+      "best4": "pass",
+      "schedule_consistency": "pass",
+      "rounds_vs_schedule": "pass",
+      "all_checks": {
+        "pass": 47
+      }
+    },
+    "row_arithmetic": [
+      {
+        "row": "team",
+        "subject": "Iowa State",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "303+289+305=897 vs total 897"
+      },
+      {
+        "row": "team",
+        "subject": "Georgia",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "304+294+303=901 vs total 901"
+      },
+      {
+        "row": "team",
+        "subject": "Denver",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "300+302+307=909 vs total 909"
+      },
+      {
+        "row": "team",
+        "subject": "Houston",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "303+300+315=918 vs total 918"
+      },
+      {
+        "row": "team",
+        "subject": "UNLV",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "316+295+308=919 vs total 919"
+      },
+      {
+        "row": "team",
+        "subject": "Oregon State",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "312+302+310=924 vs total 924"
+      },
+      {
+        "row": "team",
+        "subject": "New Mexico",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "306+307+317=930 vs total 930"
+      },
+      {
+        "row": "team",
+        "subject": "Washington State",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "308+311+314=933 vs total 933"
+      },
+      {
+        "row": "team",
+        "subject": "Brigham Young",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "313+308+313=934 vs total 934"
+      },
+      {
+        "row": "team",
+        "subject": "San Diego State",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "313+312+320=945 vs total 945"
+      },
+      {
+        "row": "team",
+        "subject": "UC Davis",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "312+312+325=949 vs total 949"
+      },
+      {
+        "row": "team",
+        "subject": "Colorado",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "331+306+321=958 vs total 958"
+      },
+      {
+        "row": "uc_davis_player",
+        "subject": "Abigail Leighton",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "79+71+79=229 vs total 229"
+      },
+      {
+        "row": "uc_davis_player",
+        "subject": "Skyler May",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "80+79+79=238 vs total 238"
+      },
+      {
+        "row": "uc_davis_player",
+        "subject": "Lauren Calderon",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "74+84+83=241 vs total 241"
+      },
+      {
+        "row": "uc_davis_player",
+        "subject": "Elvira Rastvortseva",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "85+78+84=247 vs total 247"
+      },
+      {
+        "row": "uc_davis_player",
+        "subject": "Naomi Danner",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "79+86+84=249 vs total 249"
+      }
+    ],
+    "par": {
+      "printed_in_pdf": null,
+      "derived_per_player_round": {
+        "value": 72.0,
+        "label": "DERIVED",
+        "basis": "(player total - player to-par) / rounds played, UC Davis rows only",
+        "rows_consistent": true,
+        "distinct_values": [
+          72.0
+        ]
+      },
+      "derived_per_team_round": {
+        "value": 288.0,
+        "label": "DERIVED",
+        "basis": "(team total - team to-par) / rounds",
+        "rows_consistent": true,
+        "distinct_values": [
+          288.0
+        ]
+      },
+      "team_vs_player_consistent": true,
+      "from_printed_hole_table": {
+        "par": 72,
+        "yards": 6329,
+        "label": "DERIVED (sum of printed hole pars/yards)",
+        "tables": {
+          "Round 1": {
+            "holes": 18,
+            "complete_18": true,
+            "par_sum": 72,
+            "yards_sum": 6329,
+            "pages": [
+              9,
+              10,
+              11,
+              12,
+              13
+            ]
+          },
+          "Round 2": {
+            "holes": 18,
+            "complete_18": true,
+            "par_sum": 72,
+            "yards_sum": 6329,
+            "pages": [
+              9,
+              10,
+              11,
+              12,
+              13
+            ]
+          },
+          "Round 3": {
+            "holes": 18,
+            "complete_18": true,
+            "par_sum": 72,
+            "yards_sum": 6329,
+            "pages": [
+              9,
+              10,
+              11,
+              12,
+              13
+            ]
+          },
+          "All rounds": {
+            "holes": 18,
+            "complete_18": true,
+            "par_sum": 72,
+            "yards_sum": 6329,
+            "pages": [
+              9,
+              10,
+              11,
+              12,
+              13
+            ]
+          }
+        }
+      },
+      "par_label": "DERIVED"
+    },
+    "uc_davis_best4": {
+      "lineup_players": [
+        "Abigail Leighton",
+        "Skyler May",
+        "Lauren Calderon",
+        "Elvira Rastvortseva",
+        "Naomi Danner"
+      ],
+      "lineup_source": "gs_team_player_breakdown",
+      "rounds": [
+        {
+          "round": 1,
+          "result": "pass",
+          "scores": [
+            79,
+            80,
+            74,
+            85,
+            79
+          ],
+          "best_4_sum": 312,
+          "team": 312
+        },
+        {
+          "round": 2,
+          "result": "pass",
+          "scores": [
+            71,
+            79,
+            84,
+            78,
+            86
+          ],
+          "best_4_sum": 312,
+          "team": 312
+        },
+        {
+          "round": 3,
+          "result": "pass",
+          "scores": [
+            79,
+            79,
+            83,
+            84,
+            84
+          ],
+          "best_4_sum": 325,
+          "team": 325
+        }
+      ],
+      "result": "pass"
+    },
+    "cross_section": [
+      {
+        "section": "gs_team_player_breakdown",
+        "player": "Abigail Leighton",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            20
+          ],
+          "section": "gs_team_player_breakdown",
+          "line": "T14 Abigail Leighton (1) 79 71 79 229"
+        }
+      },
+      {
+        "section": "gs_team_player_breakdown",
+        "player": "Skyler May",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            21
+          ],
+          "section": "gs_team_player_breakdown",
+          "line": "T36 Skyler May (5) 80 79 79 238"
+        }
+      },
+      {
+        "section": "gs_team_player_breakdown",
+        "player": "Lauren Calderon",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            22
+          ],
+          "section": "gs_team_player_breakdown",
+          "line": "T45 Lauren Calderon (3) 74 84 83 241"
+        }
+      },
+      {
+        "section": "gs_team_player_breakdown",
+        "player": "Elvira Rastvortseva",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            23
+          ],
+          "section": "gs_team_player_breakdown",
+          "line": "T56 Elvira Rastvortseva (2) 85 78 84 247"
+        }
+      },
+      {
+        "section": "gs_team_player_breakdown",
+        "player": "Naomi Danner",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            24
+          ],
+          "section": "gs_team_player_breakdown",
+          "line": "63 Naomi Danner (4) 79 86 84 249"
+        }
+      },
+      {
+        "section": "gs_top20_summary",
+        "player": "Abigail Leighton",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 1,
+          "line_index": [
+            28
+          ],
+          "section": "gs_top20_summary",
+          "line": "T14 Abigail Leighton UC Davis 79 71 79 229 +13"
+        }
+      },
+      {
+        "section": "gs_team_player_breakdown",
+        "team": "Iowa State",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 5,
+          "line_index": [
+            7
+          ],
+          "section": "gs_team_player_breakdown",
+          "line": "1 Iowa State 303 289 305 897"
+        }
+      },
+      {
+        "section": "gs_team_player_breakdown",
+        "team": "Georgia",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 5,
+          "line_index": [
+            13
+          ],
+          "section": "gs_team_player_breakdown",
+          "line": "2 Georgia 304 294 303 901"
+        }
+      },
+      {
+        "section": "gs_team_player_breakdown",
+        "team": "Denver",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 5,
+          "line_index": [
+            19
+          ],
+          "section": "gs_team_player_breakdown",
+          "line": "3 Denver 300 302 307 909"
+        }
+      },
+      {
+        "section": "gs_team_player_breakdown",
+        "team": "Houston",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 5,
+          "line_index": [
+            25
+          ],
+          "section": "gs_team_player_breakdown",
+          "line": "4 Houston 303 300 315 918"
+        }
+      },
+      {
+        "section": "gs_team_player_breakdown",
+        "team": "UNLV",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 5,
+          "line_index": [
+            31
+          ],
+          "section": "gs_team_player_breakdown",
+          "line": "5 UNLV 316 295 308 919"
+        }
+      },
+      {
+        "section": "gs_team_player_breakdown",
+        "team": "Oregon State",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 5,
+          "line_index": [
+            37
+          ],
+          "section": "gs_team_player_breakdown",
+          "line": "6 Oregon State 312 302 310 924"
+        }
+      },
+      {
+        "section": "gs_team_player_breakdown",
+        "team": "New Mexico",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 5,
+          "line_index": [
+            43
+          ],
+          "section": "gs_team_player_breakdown",
+          "line": "7 New Mexico 306 307 317 930"
+        }
+      },
+      {
+        "section": "gs_team_player_breakdown",
+        "team": "Washington State",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            1
+          ],
+          "section": "gs_team_player_breakdown",
+          "line": "8 Washington State 308 311 314 933"
+        }
+      },
+      {
+        "section": "gs_team_player_breakdown",
+        "team": "Brigham Young",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            7
+          ],
+          "section": "gs_team_player_breakdown",
+          "line": "9 Brigham Young 313 308 313 934"
+        }
+      },
+      {
+        "section": "gs_team_player_breakdown",
+        "team": "San Diego State",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            13
+          ],
+          "section": "gs_team_player_breakdown",
+          "line": "10 San Diego State 313 312 320 945"
+        }
+      },
+      {
+        "section": "gs_team_player_breakdown",
+        "team": "UC Davis",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            19
+          ],
+          "section": "gs_team_player_breakdown",
+          "line": "11 UC Davis 312 312 325 949"
+        }
+      },
+      {
+        "section": "gs_team_player_breakdown",
+        "team": "Colorado",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            25
+          ],
+          "section": "gs_team_player_breakdown",
+          "line": "12 Colorado 331 306 321 958"
+        }
+      },
+      {
+        "section": "gs_top20_summary",
+        "team": "Iowa State",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 1,
+          "line_index": [
+            2
+          ],
+          "section": "gs_top20_summary",
+          "line": "1 Iowa State 303 289 305 897 +33"
+        }
+      },
+      {
+        "section": "gs_top20_summary",
+        "team": "Georgia",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 1,
+          "line_index": [
+            3
+          ],
+          "section": "gs_top20_summary",
+          "line": "2 Georgia 304 294 303 901 +37"
+        }
+      },
+      {
+        "section": "gs_top20_summary",
+        "team": "Denver",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 1,
+          "line_index": [
+            4
+          ],
+          "section": "gs_top20_summary",
+          "line": "3 Denver 300 302 307 909 +45"
+        }
+      },
+      {
+        "section": "gs_top20_summary",
+        "team": "Houston",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 1,
+          "line_index": [
+            5
+          ],
+          "section": "gs_top20_summary",
+          "line": "4 Houston 303 300 315 918 +54"
+        }
+      },
+      {
+        "section": "gs_top20_summary",
+        "team": "UNLV",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 1,
+          "line_index": [
+            6
+          ],
+          "section": "gs_top20_summary",
+          "line": "5 UNLV 316 295 308 919 +55"
+        }
+      },
+      {
+        "section": "gs_top20_summary",
+        "team": "Oregon State",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 1,
+          "line_index": [
+            7
+          ],
+          "section": "gs_top20_summary",
+          "line": "6 Oregon State 312 302 310 924 +60"
+        }
+      },
+      {
+        "section": "gs_top20_summary",
+        "team": "New Mexico",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 1,
+          "line_index": [
+            8
+          ],
+          "section": "gs_top20_summary",
+          "line": "7 New Mexico 306 307 317 930 +66"
+        }
+      },
+      {
+        "section": "gs_top20_summary",
+        "team": "Washington State",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 1,
+          "line_index": [
+            9
+          ],
+          "section": "gs_top20_summary",
+          "line": "8 Washington State 308 311 314 933 +69"
+        }
+      },
+      {
+        "section": "gs_top20_summary",
+        "team": "Brigham Young",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 1,
+          "line_index": [
+            10
+          ],
+          "section": "gs_top20_summary",
+          "line": "9 Brigham Young 313 308 313 934 +70"
+        }
+      },
+      {
+        "section": "gs_top20_summary",
+        "team": "San Diego State",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 1,
+          "line_index": [
+            11
+          ],
+          "section": "gs_top20_summary",
+          "line": "10 San Diego State 313 312 320 945 +81"
+        }
+      },
+      {
+        "section": "gs_top20_summary",
+        "team": "UC Davis",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 1,
+          "line_index": [
+            12
+          ],
+          "section": "gs_top20_summary",
+          "line": "11 UC Davis 312 312 325 949 +85"
+        }
+      },
+      {
+        "section": "gs_top20_summary",
+        "team": "Colorado",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 1,
+          "line_index": [
+            13
+          ],
+          "section": "gs_top20_summary",
+          "line": "12 Colorado 331 306 321 958 +94"
+        }
+      }
+    ],
+    "schedule_consistency": {
+      "schedule_final_day_result": "11th of 12",
+      "result": "pass",
+      "detail": "UC Davis position, tie flag and number of teams agree"
+    },
+    "rounds_vs_schedule": {
+      "rounds_in_pdf": 3,
+      "scheduled_days": 2,
+      "result": "pass"
+    },
+    "line_accounting": {
+      "lines_total": 625,
+      "by_role": {
+        "blank": 12,
+        "boilerplate": 81,
+        "course_table": 221,
+        "header": 13,
+        "row": 181,
+        "skipped": 117
+      },
+      "unparsed_lines": [],
+      "uc_davis_lines_total": 17,
+      "uc_davis_lines_unaccounted": []
+    }
+  },
+  "parser": {
+    "name": "asa_golf.historical.pdf_records",
+    "version": "1.1.0",
+    "pypdf_version": "7.4.1",
+    "text_normalisation": "pypdf extract_text(); NBSP->space; whitespace collapsed; trimmed"
+  }
+}

@@ -18,8 +18,9 @@ from sqlalchemy.orm import Session
 from asa_golf.api import create_app
 from asa_golf.api.database import open_read_only_session
 from asa_golf.clippd import parse_team_results, parse_tournament, read_board
+from asa_golf.historical.load import load_all
 from asa_golf.ingest import ingest_team_results, ingest_tournament, load_roster, register_source
-from asa_golf.models import Base, HoleScore, RoundScore, TeamResult, TeamRoundResult
+from asa_golf.models import Base, HistEvent, HistPlayerResult, HoleScore, RoundScore, TeamResult, TeamRoundResult
 from asa_golf.report import main as report_main
 
 pytestmark = pytest.mark.postgres
@@ -32,6 +33,7 @@ LOADED_COUNTS = {
     "season": 1, "source_document": 2, "tournament": 2, "course": 2, "tournament_round": 6, "hole_par_yards": 108,
     "player": 5, "roster_membership": 5, "round_score": 30, "hole_score": 540, "school_team": 22, "team_result": 26,
     "team_round_result": 78,
+    **{name: 0 for name in Base.metadata.tables if name.startswith("hist_")},  # Clippd ingest never writes these
 }
 
 
@@ -125,3 +127,25 @@ def test_api_reads_postgres_through_read_only_sessions(migrated):
     finally:
         session.close()
     assert table_counts(migrated)["hole_score"] == 540
+
+
+def test_historical_load_is_idempotent_and_needs_roster_membership(migrated):
+    ingest_pages(migrated)  # the 2024-25 data must be untouched by the historical load
+    before = table_counts(migrated)
+    for _ in range(2):
+        with Session(migrated) as session, session.begin():
+            outcomes = load_all(session, ROOT)
+    counts = table_counts(migrated)
+    assert sum(o.startswith("loaded") for _, o, _ in outcomes) == 14
+    assert (counts["hist_event"], counts["hist_team_result"], counts["hist_unresolved_player_result"]) == (14, 204, 8)
+    assert {t: counts[t] for t in ("round_score", "hole_score", "team_result", "tournament")} == \
+        {t: before[t] for t in ("round_score", "hole_score", "team_result", "tournament")}
+
+    with Session(migrated) as session:
+        event = session.scalars(select(HistEvent).limit(1)).one()
+        # A player with no roster membership in the event's season is rejected by the database itself.
+        session.add(HistPlayerResult(hist_event_id=event.id, season_id=event.season_id, player_id=999999,
+                                     name_as_printed="Nobody", identity_basis="roster_name", entry_type="team",
+                                     review_status="validated"))
+        with pytest.raises(IntegrityError, match="roster_membership"):
+            session.flush()

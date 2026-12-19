@@ -1,0 +1,2137 @@
+{
+  "https://ucdavisaggies.com/news/2021/9/19/womens-golf-danner-shines-for-the-aggies-in-collegiate-debut.aspx": {
+    "season": "2021-22",
+    "event_slug": "2021-09-19-badger-invitational",
+    "linked_from_schedule_rows": [
+      "2021-09-19"
+    ],
+    "stage": "in-progress (dated 2021-09-19)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:04:38+00:00",
+    "headline": "Danner shines for the Aggies in collegiate debut",
+    "story_links": [
+      {
+        "label": "GolfStat Live Scoring",
+        "url": "http://results.golfstat.com/public/leaderboards/gsnav.cfm?pg=team&tid=24075",
+        "is_result_document": false
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [],
+    "team_position_in_box_score": [
+      "t10"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [
+      "Naomi Danner",
+      "Elle Rastvortseva",
+      "Linette Jun",
+      "Alexandra Tomita",
+      "Andrea Gomez Lloret",
+      "Marina Mata"
+    ],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Marina Mata",
+      "Elle Rastvortseva",
+      "Linette Jun",
+      "Alexandra Tomita"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Marina Mata",
+      "Elle Rastvortseva",
+      "Linette Jun",
+      "Alexandra Tomita"
+    ],
+    "par_yardage_text": "Par 72 • 6,302 Yards",
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2021/9/20/womens-golf-aggies-wrap-up-day-two-in-wisconsin.aspx": {
+    "season": "2021-22",
+    "event_slug": "2021-09-19-badger-invitational",
+    "linked_from_schedule_rows": [
+      "2021-09-20"
+    ],
+    "stage": "in-progress (dated 2021-09-20)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:04:42+00:00",
+    "headline": "Aggies wrap-up day two in Wisconsin",
+    "story_links": [
+      {
+        "label": "GolfStat Live Scoring",
+        "url": "http://results.golfstat.com/public/leaderboards/gsnav.cfm?pg=team&tid=24075",
+        "is_result_document": false
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "12th"
+    ],
+    "team_position_in_box_score": [
+      "12"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [
+      "Naomi Danner",
+      "Marina Mata",
+      "Elle Rastvortseva",
+      "Alexandra Tomita",
+      "Linette Jun",
+      "Andrea Gomez Lloret"
+    ],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Marina Mata",
+      "Elle Rastvortseva",
+      "Linette Jun",
+      "Alexandra Tomita"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Marina Mata",
+      "Elle Rastvortseva",
+      "Linette Jun",
+      "Alexandra Tomita"
+    ],
+    "par_yardage_text": "Par 72 • 6,302 Yards",
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2021/9/21/womens-golf-mata-paces-aggies-in-wisconsin-finale.aspx": {
+    "season": "2021-22",
+    "event_slug": "2021-09-19-badger-invitational",
+    "linked_from_schedule_rows": [
+      "2021-09-21"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:04:44+00:00",
+    "headline": "Mata paces Aggies in Wisconsin finale",
+    "story_links": [
+      {
+        "label": "Complete Results - FINAL",
+        "url": "https://ucdavisaggies.com/documents/2021/9/21/21_22_WGOLF_Badger_FINAL.pdf",
+        "is_result_document": true,
+        "site_url": "https://ucdavisaggies.com/documents/2021/9/21/21_22_WGOLF_Badger_FINAL.pdf",
+        "cdn_url": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/ucdavisaggies.com/documents/2021/9/21/21_22_WGOLF_Badger_FINAL.pdf",
+        "file_name": "21_22_WGOLF_Badger_FINAL.pdf"
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "12th"
+    ],
+    "team_position_in_box_score": [
+      "12"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [
+      "Naomi Danner",
+      "Marina Mata",
+      "Elle Rastvortseva",
+      "Andrea Gomez Lloret",
+      "Linette Jun",
+      "Alexandra Tomita"
+    ],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Marina Mata",
+      "Elle Rastvortseva",
+      "Linette Jun",
+      "Alexandra Tomita"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Marina Mata"
+    ],
+    "par_yardage_text": "Par 72 • 6,302 Yards",
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2021/9/27/womens-golf-aggies-wrap-up-day-one-in-seaside.aspx": {
+    "season": "2021-22",
+    "event_slug": "2021-09-27-the-molly-collegiate-invitational",
+    "linked_from_schedule_rows": [
+      "2021-09-27"
+    ],
+    "stage": "in-progress (dated 2021-09-27)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:04:46+00:00",
+    "headline": "Aggies wrap-up day one in Seaside",
+    "story_links": [
+      {
+        "label": "GolfStat Live Scoring",
+        "url": "http://results.golfstat.com/public/leaderboards/gsnav.cfm?pg=team&tid=24160",
+        "is_result_document": false
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [],
+    "team_position_in_box_score": [
+      "14"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [
+      "Naomi Danner",
+      "Marina Mata",
+      "Linette Jun",
+      "Andrea Gomez Lloret",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Marina Mata",
+      "Elle Rastvortseva",
+      "Linette Jun"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Marina Mata"
+    ],
+    "par_yardage_text": "Par 72 • 6,131 Yards",
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2021/9/28/womens-golf-danner-paces-aggies-in-molly-finale.aspx": {
+    "season": "2021-22",
+    "event_slug": "2021-09-27-the-molly-collegiate-invitational",
+    "linked_from_schedule_rows": [
+      "2021-09-28"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:04:48+00:00",
+    "headline": "Danner paces Aggies in Molly finale",
+    "story_links": [
+      {
+        "label": "Complete Results - FINAL",
+        "url": "https://ucdavisaggies.com/documents/2021/9/28/21_22_WGOLF_Molly_FINAL.pdf",
+        "is_result_document": true,
+        "site_url": "https://ucdavisaggies.com/documents/2021/9/28/21_22_WGOLF_Molly_FINAL.pdf",
+        "cdn_url": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/ucdavisaggies.com/documents/2021/9/28/21_22_WGOLF_Molly_FINAL.pdf",
+        "file_name": "21_22_WGOLF_Molly_FINAL.pdf"
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [],
+    "team_position_in_box_score": [
+      "14"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [
+      "Naomi Danner",
+      "Marina Mata",
+      "Elle Rastvortseva",
+      "Andrea Gomez Lloret",
+      "Linette Jun"
+    ],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Marina Mata",
+      "Linette Jun"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Marina Mata"
+    ],
+    "par_yardage_text": "Par 72 • 6,131 Yards",
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2021/10/8/womens-golf-leighton-leads-aggies-after-day-one-in-colorado.aspx": {
+    "season": "2021-22",
+    "event_slug": "2021-10-08-ron-moore-womens-intercollegiate",
+    "linked_from_schedule_rows": [
+      "2021-10-08"
+    ],
+    "stage": "in-progress (dated 2021-10-08)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:04:51+00:00",
+    "headline": "Leighton leads Aggies after day one in Colorado",
+    "story_links": [
+      {
+        "label": "Live Scoring",
+        "url": "https://www.birdiefire.com/tournament/73216/",
+        "is_result_document": false
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "14th"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva",
+      "Linette Jun",
+      "Alexandra Tomita"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva",
+      "Linette Jun",
+      "Alexandra Tomita"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2021/10/9/womens-golf-danner-jun-with-low-rounds-on-saturday-in-colorado.aspx": {
+    "season": "2021-22",
+    "event_slug": "2021-10-08-ron-moore-womens-intercollegiate",
+    "linked_from_schedule_rows": [
+      "2021-10-09"
+    ],
+    "stage": "in-progress (dated 2021-10-09)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:04:53+00:00",
+    "headline": "Danner, Jun with low rounds on Saturday in Colorado",
+    "story_links": [
+      {
+        "label": "Live Scoring",
+        "url": "https://www.birdiefire.com/tournament/73216/",
+        "is_result_document": false
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "14th"
+    ],
+    "team_position_in_box_score": [
+      "14"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [
+      "Abby Leighton",
+      "Naomi Danner",
+      "Linette Jun",
+      "Elle Rastvortseva",
+      "Marina Mata",
+      "Alexandra Tomita"
+    ],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva",
+      "Linette Jun",
+      "Alexandra Tomita"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Linette Jun"
+    ],
+    "par_yardage_text": "Par 72 • 6,145 Yards",
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2021/10/10/womens-golf-danners-career-low-round-closes-colorado-trip.aspx": {
+    "season": "2021-22",
+    "event_slug": "2021-10-08-ron-moore-womens-intercollegiate",
+    "linked_from_schedule_rows": [
+      "2021-10-10"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:04:55+00:00",
+    "headline": "Danner’s career-low round closes Colorado trip",
+    "story_links": [
+      {
+        "label": "Complete Results - FINAL",
+        "url": "https://ucdavisaggies.com/documents/2021/10/10/21_22_WGOLF_RonMoore_FINAL.pdf",
+        "is_result_document": true,
+        "site_url": "https://ucdavisaggies.com/documents/2021/10/10/21_22_WGOLF_RonMoore_FINAL.pdf",
+        "cdn_url": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/ucdavisaggies.com/documents/2021/10/10/21_22_WGOLF_RonMoore_FINAL.pdf",
+        "file_name": "21_22_WGOLF_RonMoore_FINAL.pdf"
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": false,
+    "team_finish_in_prose": [],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva",
+      "Linette Jun",
+      "Alexandra Tomita"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva",
+      "Linette Jun"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2021/10/15/womens-golf-leightons-low-round-leads-aggies-at-stanford.aspx": {
+    "season": "2021-22",
+    "event_slug": "2021-10-15-stanford-intercollegiate",
+    "linked_from_schedule_rows": [
+      "2021-10-15"
+    ],
+    "stage": "in-progress (dated 2021-10-15)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:04:57+00:00",
+    "headline": "Leighton's low round leads Aggies at Stanford",
+    "story_links": [
+      {
+        "label": "Live Scoring",
+        "url": "http://results.golfstat.com//public/leaderboards/gsnav.cfm?pg=participants&tid=24537",
+        "is_result_document": false
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": false,
+    "team_finish_in_prose": [],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva",
+      "Linette Jun"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2021/10/16/womens-golf-leighton-continues-to-go-low-at-stanford.aspx": {
+    "season": "2021-22",
+    "event_slug": "2021-10-15-stanford-intercollegiate",
+    "linked_from_schedule_rows": [
+      "2021-10-16"
+    ],
+    "stage": "in-progress (dated 2021-10-16)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:00+00:00",
+    "headline": "Leighton continues to go low at Stanford",
+    "story_links": [
+      {
+        "label": "Live Scoring",
+        "url": "http://results.golfstat.com/public/leaderboards/gsnav.cfm?pg=team&tid=24537",
+        "is_result_document": false
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": false,
+    "team_finish_in_prose": [],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva",
+      "Linette Jun"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2021/10/17/womens-golf-aggies-wrap-up-fall-with-final-round-at-stanford.aspx": {
+    "season": "2021-22",
+    "event_slug": "2021-10-15-stanford-intercollegiate",
+    "linked_from_schedule_rows": [
+      "2021-10-17"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:02+00:00",
+    "headline": "Aggies wrap-up fall with final round at Stanford",
+    "story_links": [
+      {
+        "label": "Complete Results - FINAL",
+        "url": "https://ucdavisaggies.com/documents/2021/10/17/21_22_WGOLF_Stanford_FINAL.pdf",
+        "is_result_document": true,
+        "site_url": "https://ucdavisaggies.com/documents/2021/10/17/21_22_WGOLF_Stanford_FINAL.pdf",
+        "cdn_url": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/ucdavisaggies.com/documents/2021/10/17/21_22_WGOLF_Stanford_FINAL.pdf",
+        "file_name": "21_22_WGOLF_Stanford_FINAL.pdf"
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": false,
+    "team_finish_in_prose": [],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva",
+      "Linette Jun"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/2/7/womens-golf-leighton-tied-for-sixth-after-day-one-in-bakersfield.aspx": {
+    "season": "2021-22",
+    "event_slug": "2022-02-07-the-valley-invitational",
+    "linked_from_schedule_rows": [
+      "2022-02-07"
+    ],
+    "stage": "in-progress (dated 2022-02-07)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:04+00:00",
+    "headline": "Leighton tied for sixth after day one in Bakersfield",
+    "story_links": [
+      {
+        "label": "GolfStat Results",
+        "url": "https://results.golfstat.com/public/leaderboards/gsnav.cfm?pg=participants&tid=24029",
+        "is_result_document": false
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "ninth",
+      "second",
+      "eighth"
+    ],
+    "team_position_in_box_score": [
+      "9"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [
+      "Abby Leighton",
+      "Naomi Danner",
+      "Marina Mata",
+      "Alexandra Tomita",
+      "Linette Jun"
+    ],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Linette Jun",
+      "Alexandra Tomita"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Linette Jun",
+      "Alexandra Tomita"
+    ],
+    "par_yardage_text": "Par 72 • 6,000 Yards",
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/2/8/womens-golf-leighton-posts-first-top-five-finish-at-the-valley.aspx": {
+    "season": "2021-22",
+    "event_slug": "2022-02-07-the-valley-invitational",
+    "linked_from_schedule_rows": [
+      "2022-02-08"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:06+00:00",
+    "headline": "Leighton posts first top-five finish at The Valley",
+    "story_links": [
+      {
+        "label": "Complete Results - FINAL",
+        "url": "https://ucdavisaggies.com/documents/2022/2/8/21_22_WGOLF_Valley_FINAL.pdf",
+        "is_result_document": true,
+        "site_url": "https://ucdavisaggies.com/documents/2022/2/8/21_22_WGOLF_Valley_FINAL.pdf",
+        "cdn_url": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/ucdavisaggies.com/documents/2022/2/8/21_22_WGOLF_Valley_FINAL.pdf",
+        "file_name": "21_22_WGOLF_Valley_FINAL.pdf"
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [],
+    "team_position_in_box_score": [
+      "10"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [
+      "Abby Leighton",
+      "Naomi Danner",
+      "Marina Mata",
+      "Alexandra Tomita",
+      "Linette Jun"
+    ],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Linette Jun",
+      "Alexandra Tomita"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Abby Leighton"
+    ],
+    "par_yardage_text": "Par 72 • 6,000 Yards",
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/2/14/womens-golf-leighton-leads-aggies-after-day-one-at-the-show.aspx": {
+    "season": "2021-22",
+    "event_slug": "2022-02-14-the-show",
+    "linked_from_schedule_rows": [
+      "2022-02-14"
+    ],
+    "stage": "in-progress (dated 2022-02-14)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:09+00:00",
+    "headline": "Leighton leads Aggies after day one at The Show",
+    "story_links": [
+      {
+        "label": "GolfStat Results",
+        "url": "https://results.golfstat.com/public/leaderboards/gsnav.cfm?pg=team&tid=23675",
+        "is_result_document": false
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [],
+    "team_position_in_box_score": [
+      "16"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [
+      "Abby Leighton",
+      "Naomi Danner",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": "Par 72 • 6,402 Yards",
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/2/15/womens-golf-uc-davis-wraps-up-the-final-day-at-the-show.aspx": {
+    "season": "2021-22",
+    "event_slug": "2022-02-14-the-show",
+    "linked_from_schedule_rows": [
+      "2022-02-15"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:11+00:00",
+    "headline": "UC Davis wraps up the final day at The Show",
+    "story_links": [
+      {
+        "label": "Complete Results - FINAL",
+        "url": "https://ucdavisaggies.com/documents/2022/2/15/21_22_WGOLF_Show_FINAL.pdf",
+        "is_result_document": true,
+        "site_url": "https://ucdavisaggies.com/documents/2022/2/15/21_22_WGOLF_Show_FINAL.pdf",
+        "cdn_url": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/ucdavisaggies.com/documents/2022/2/15/21_22_WGOLF_Show_FINAL.pdf",
+        "file_name": "21_22_WGOLF_Show_FINAL.pdf"
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [],
+    "team_position_in_box_score": [
+      "16"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [
+      "Abby Leighton",
+      "Naomi Danner",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": "Par 72 • 6,402 Yards",
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/2/28/womens-golf-leighton-in-10th-after-first-two-rounds-at-gunrock.aspx": {
+    "season": "2021-22",
+    "event_slug": "2022-02-28-gunrock-invitational",
+    "linked_from_schedule_rows": [
+      "2022-02-28"
+    ],
+    "stage": "in-progress (dated 2022-02-28)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:13+00:00",
+    "headline": "Leighton in 10th After First Two Rounds at Gunrock",
+    "story_links": [
+      {
+        "label": "Day 1 Results",
+        "url": "https://results.golfstat.com/public/leaderboards/gsnav.cfm?pg=team&tid=24921",
+        "is_result_document": false
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "11th"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Abby Leighton",
+      "Marina Mata"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/3/1/womens-golf-aggies-close-out-the-gunrock-invitational.aspx": {
+    "season": "2021-22",
+    "event_slug": "2022-02-28-gunrock-invitational",
+    "linked_from_schedule_rows": [
+      "2022-03-01"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:15+00:00",
+    "headline": "Aggies Close Out The Gunrock Invitational",
+    "story_links": [
+      {
+        "label": "Gunrock Results Final",
+        "url": "https://ucdavisaggies.com/documents/2022/3/1/Gunrock_Results_Final.pdf",
+        "is_result_document": true,
+        "site_url": "https://ucdavisaggies.com/documents/2022/3/1/Gunrock_Results_Final.pdf",
+        "cdn_url": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/ucdavisaggies.com/documents/2022/3/1/Gunrock_Results_Final.pdf",
+        "file_name": "Gunrock_Results_Final.pdf"
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "10th"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/3/7/womens-golf-aggies-in-10th-after-first-day-at-juli-inkster.aspx": {
+    "season": "2021-22",
+    "event_slug": "2022-03-07-juli-inkster-at-meadow-club-invitational",
+    "linked_from_schedule_rows": [
+      "2022-03-07"
+    ],
+    "stage": "in-progress (dated 2022-03-07)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:17+00:00",
+    "headline": "Aggies in 10th After First Day at Juli Inkster",
+    "story_links": [
+      {
+        "label": "Day 1 Results",
+        "url": "https://results.golfstat.com/public/leaderboards/gsnav.cfm?pg=team&tid=23901",
+        "is_result_document": false
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "first",
+      "10th"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/3/8/womens-golf-aggies-close-out-juli-inkster-invitational.aspx": {
+    "season": "2021-22",
+    "event_slug": "2022-03-07-juli-inkster-at-meadow-club-invitational",
+    "linked_from_schedule_rows": [
+      "2022-03-08"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:19+00:00",
+    "headline": "Aggies Close Out Juli Inkster Invitational",
+    "story_links": [
+      {
+        "label": "Complete Results",
+        "url": "https://ucdavisaggies.com/documents/2022/3/8/InksterFinal2022.pdf",
+        "is_result_document": true,
+        "site_url": "https://ucdavisaggies.com/documents/2022/3/8/InksterFinal2022.pdf",
+        "cdn_url": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/ucdavisaggies.com/documents/2022/3/8/InksterFinal2022.pdf",
+        "file_name": "InksterFinal2022.pdf"
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "11th"
+    ],
+    "team_position_in_box_score": [
+      "11"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [
+      "Abby Leighton",
+      "Andrea Gomez Lloret",
+      "Naomi Danner",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": "Par 72 • 6,157 Yards",
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/3/21/womens-golf-aggies-led-by-naomi-danner-after-two-rounds-at-the-fresno-state-classic.aspx": {
+    "season": "2021-22",
+    "event_slug": "2022-03-21-fresno-state-classic",
+    "linked_from_schedule_rows": [
+      "2022-03-21"
+    ],
+    "stage": "in-progress (dated 2022-03-21)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:22+00:00",
+    "headline": "Aggies Led by Naomi Danner After Two Rounds at the Fresno State Classic",
+    "story_links": [
+      {
+        "label": "Results",
+        "url": "https://results.golfstat.com/public/leaderboards/gsnav.cfm?pg=teamPlayer&tid=24594",
+        "is_result_document": false
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": false,
+    "team_finish_in_prose": [],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Andrea Gomez Lloret",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/3/22/womens-golf-aggies-close-out-fresno-state-classic-play.aspx": {
+    "season": "2021-22",
+    "event_slug": "2022-03-21-fresno-state-classic",
+    "linked_from_schedule_rows": [
+      "2022-03-22"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:24+00:00",
+    "headline": "Aggies Close Out Fresno State Classic Play",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "15th"
+    ],
+    "team_position_in_box_score": [
+      "15"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Elle Rastvortseva",
+      "Andrea Gomez Lloret",
+      "Marina Mata"
+    ],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": "Par 72 • 6,066 Yards",
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/4/10/womens-golf-aggies-open-big-west-championships-t-7th.aspx": {
+    "season": "2021-22",
+    "event_slug": "2022-04-10-big-west-conference-championships",
+    "linked_from_schedule_rows": [
+      "2022-04-10"
+    ],
+    "stage": "in-progress (dated 2022-04-10)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:26+00:00",
+    "headline": "Aggies Open Big West Championships T-7th",
+    "story_links": [
+      {
+        "label": "Results",
+        "url": "https://results.golfstat.com//public/leaderboards/gsnav.cfm?pg=team&tid=24319",
+        "is_result_document": false
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "first",
+      "t-7th"
+    ],
+    "team_position_in_box_score": [
+      "T7"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/4/11/womens-golf-abby-leighton-moves-into-the-top-10-aggies-seventh-after-second-round.aspx": {
+    "season": "2021-22",
+    "event_slug": "2022-04-10-big-west-conference-championships",
+    "linked_from_schedule_rows": [
+      "2022-04-11"
+    ],
+    "stage": "in-progress (dated 2022-04-11)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:28+00:00",
+    "headline": "Abby Leighton Moves into the Top-10; Aggies Seventh After Second Round",
+    "story_links": [
+      {
+        "label": "Results",
+        "url": "https://results.golfstat.com/public/leaderboards/gsnav.cfm?pg=participants&tid=24319&x=0.449034566413",
+        "is_result_document": false
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [],
+    "team_position_in_box_score": [
+      "7"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/4/12/womens-golf-aggies-place-t-6th-at-big-west-championships.aspx": {
+    "season": "2021-22",
+    "event_slug": "2022-04-10-big-west-conference-championships",
+    "linked_from_schedule_rows": [
+      "2022-04-12"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:30+00:00",
+    "headline": "Aggies Place T-6th at Big West Championships",
+    "story_links": [
+      {
+        "label": "Complete Results",
+        "url": "https://results.golfstat.com//public/leaderboards/gsnav.cfm?pg=team&tid=24319",
+        "is_result_document": false
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "sixth"
+    ],
+    "team_position_in_box_score": [
+      "T6"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Andrea Gomez Lloret",
+      "Abby Leighton",
+      "Marina Mata",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/9/12/womens-golf-newcomer-may-leads-aggies-in-first-round-of-the-year.aspx": {
+    "season": "2022-23",
+    "event_slug": "2022-09-12-hobble-creek-fall-classic",
+    "linked_from_schedule_rows": [
+      "2022-09-12"
+    ],
+    "stage": "in-progress (dated 2022-09-12)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:32+00:00",
+    "headline": "Newcomer May leads Aggies in first round of the year",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "7th"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Abby Leighton",
+      "Marina Mata",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Abby Leighton",
+      "Marina Mata",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/9/13/womens-golf-aggies-get-top-three-finish-in-first-tournament-of-the-year.aspx": {
+    "season": "2022-23",
+    "event_slug": "2022-09-12-hobble-creek-fall-classic",
+    "linked_from_schedule_rows": [
+      "2022-09-13"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:34+00:00",
+    "headline": "Aggies get top three finish in first tournament of the year",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "third",
+      "second",
+      "seventh"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/9/18/womens-golf-strong-rounds-from-may-and-leighton-as-aggies-sit-in-11th-place.aspx": {
+    "season": "2022-23",
+    "event_slug": "2022-09-18-badger-invitational",
+    "linked_from_schedule_rows": [
+      "2022-09-18"
+    ],
+    "stage": "in-progress (dated 2022-09-18)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:36+00:00",
+    "headline": "Strong rounds from May and Leighton as Aggies sit in 11th place",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "11th"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/9/19/womens-golf-aggies-move-up-two-spots-in-badger-invitational.aspx": {
+    "season": "2022-23",
+    "event_slug": "2022-09-18-badger-invitational",
+    "linked_from_schedule_rows": [
+      "2022-09-19"
+    ],
+    "stage": "in-progress (dated 2022-09-19)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:39+00:00",
+    "headline": "Aggies move up two spots in Badger Invitational",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "9th",
+      "8th"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/9/20/womens-golf-ags-finish-badger-invitational-tied-for-10th-place.aspx": {
+    "season": "2022-23",
+    "event_slug": "2022-09-18-badger-invitational",
+    "linked_from_schedule_rows": [
+      "2022-09-20"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:41+00:00",
+    "headline": "Ags finish Badger Invitational tied for 10th place",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "10th"
+    ],
+    "team_position_in_box_score": [
+      "t10"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [
+      "Skyler May",
+      "Abby Leighton",
+      "Lauren Calderon",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": "Par 72 • 6,248 Yards",
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/10/3/womens-golf-aggies-in-the-top-10-after-two-rounds-at-pat-lesser-harbottle.aspx": {
+    "season": "2022-23",
+    "event_slug": "2022-10-03-pat-lesser-harbottle-invitational",
+    "linked_from_schedule_rows": [
+      "2022-10-03"
+    ],
+    "stage": "in-progress (dated 2022-10-03)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:43+00:00",
+    "headline": "Aggies in the top-10 after two rounds at Pat Lesser Harbottle",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "7th"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Skyler May"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/10/4/womens-golf-aggies-nearly-capture-top-10-finish-as-leighton-finishes-in-top-25-among-individuals.aspx": {
+    "season": "2022-23",
+    "event_slug": "2022-10-03-pat-lesser-harbottle-invitational",
+    "linked_from_schedule_rows": [
+      "2022-10-04"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:45+00:00",
+    "headline": "Aggies nearly capture top-10 finish as Leighton finishes in top-25 among individuals",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "11th"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/10/21/womens-golf-aggies-22-over-par-to-begin-stanford-intercollegiate.aspx": {
+    "season": "2022-23",
+    "event_slug": "2022-10-21-stanford-intercollegiate",
+    "linked_from_schedule_rows": [
+      "2022-10-21"
+    ],
+    "stage": "in-progress (dated 2022-10-21)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:47+00:00",
+    "headline": "Aggies 22-over-par to begin Stanford Intercollegiate",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "19th"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/10/22/womens-golf-aggies-limit-mistakes-during-round-2-of-stanford-intercollegiate.aspx": {
+    "season": "2022-23",
+    "event_slug": "2022-10-21-stanford-intercollegiate",
+    "linked_from_schedule_rows": [
+      "2022-10-22"
+    ],
+    "stage": "in-progress (dated 2022-10-22)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:49+00:00",
+    "headline": "Aggies limit mistakes during Round 2 of Stanford Intercollegiate",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": false,
+    "team_finish_in_prose": [],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2022/10/23/womens-golf-aggies-292-round-not-enough-to-move-up-leaderboard.aspx": {
+    "season": "2022-23",
+    "event_slug": "2022-10-21-stanford-intercollegiate",
+    "linked_from_schedule_rows": [
+      "2022-10-23"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:51+00:00",
+    "headline": "Aggies 292 round not enough to move up leaderboard",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "19th"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2023/2/6/womens-golf-aggies-open-valley-invitational-strong-on-day-one.aspx": {
+    "season": "2022-23",
+    "event_slug": "2023-02-06-the-valley-invitational",
+    "linked_from_schedule_rows": [
+      "2023-02-06"
+    ],
+    "stage": "in-progress (dated 2023-02-06)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:54+00:00",
+    "headline": "Aggies Open Valley Invitational Strong on Day One",
+    "story_links": [
+      {
+        "label": "Day 1 Results",
+        "url": "https://ucdavisaggies.com/documents/2023/2/6/The_Valley_Day_1.pdf",
+        "is_result_document": true,
+        "site_url": "https://ucdavisaggies.com/documents/2023/2/6/The_Valley_Day_1.pdf",
+        "cdn_url": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/ucdavisaggies.com/documents/2023/2/6/The_Valley_Day_1.pdf",
+        "file_name": "The_Valley_Day_1.pdf"
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "second"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2023/2/7/womens-golf-aggies-just-miss-victory-at-the-valley-invitational.aspx": {
+    "season": "2022-23",
+    "event_slug": "2023-02-06-the-valley-invitational",
+    "linked_from_schedule_rows": [
+      "2023-02-07"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:56+00:00",
+    "headline": "Aggies Just Miss Victory at The Valley Invitational",
+    "story_links": [
+      {
+        "label": "Final Results",
+        "url": "https://ucdavisaggies.com/documents/2023/2/7/2023_Valley_Invite_Final.pdf",
+        "is_result_document": true,
+        "site_url": "https://ucdavisaggies.com/documents/2023/2/7/2023_Valley_Invite_Final.pdf",
+        "cdn_url": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/ucdavisaggies.com/documents/2023/2/7/2023_Valley_Invite_Final.pdf",
+        "file_name": "2023_Valley_Invite_Final.pdf"
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "runner-up"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2023/2/13/womens-golf-aggies-sit-in-10th-place-after-day-one-of-the-san-diego-state-classic.aspx": {
+    "season": "2022-23",
+    "event_slug": "2023-02-13-lamkin-invitational",
+    "linked_from_schedule_rows": [
+      "2023-02-13"
+    ],
+    "stage": "in-progress (dated 2023-02-13)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:05:58+00:00",
+    "headline": "Aggies Sit in 10th Place After Day One of the San Diego State Classic",
+    "story_links": [
+      {
+        "label": "Day One Results",
+        "url": "https://ucdavisaggies.com/documents/2023/2/14/San_Diego_State_Classic_Day_One_Results.pdf",
+        "is_result_document": true,
+        "site_url": "https://ucdavisaggies.com/documents/2023/2/14/San_Diego_State_Classic_Day_One_Results.pdf",
+        "cdn_url": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/ucdavisaggies.com/documents/2023/2/14/San_Diego_State_Classic_Day_One_Results.pdf",
+        "file_name": "San_Diego_State_Classic_Day_One_Results.pdf"
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "10th"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2023/2/14/womens-golf-aggies-finish-11th-at-san-diego-state-classic.aspx": {
+    "season": "2022-23",
+    "event_slug": "2023-02-13-lamkin-invitational",
+    "linked_from_schedule_rows": [
+      "2023-02-14"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:06:01+00:00",
+    "headline": "Aggies Finish 11th at San Diego State Classic",
+    "story_links": [
+      {
+        "label": "Final Results",
+        "url": "https://ucdavisaggies.com/documents/2023/2/14/San_Diego_State_Classic_Complete_Results.pdf",
+        "is_result_document": true,
+        "site_url": "https://ucdavisaggies.com/documents/2023/2/14/San_Diego_State_Classic_Complete_Results.pdf",
+        "cdn_url": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/ucdavisaggies.com/documents/2023/2/14/San_Diego_State_Classic_Complete_Results.pdf",
+        "file_name": "San_Diego_State_Classic_Complete_Results.pdf"
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "11th"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2023/2/28/womens-golf-abby-leighton-claims-top-honors-at-causeway-invitational.aspx": {
+    "season": "2022-23",
+    "event_slug": "2023-02-27-the-causeway-invitational",
+    "linked_from_schedule_rows": [
+      "2023-02-27",
+      "2023-02-28"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:06:03+00:00",
+    "headline": "Abby Leighton Claims Top Honors at Causeway Invitational",
+    "story_links": [
+      {
+        "label": "Results",
+        "url": "https://ucdavisaggies.com/documents/2023/2/28/Causeway_Results.pdf",
+        "is_result_document": true,
+        "site_url": "https://ucdavisaggies.com/documents/2023/2/28/Causeway_Results.pdf",
+        "cdn_url": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/ucdavisaggies.com/documents/2023/2/28/Causeway_Results.pdf",
+        "file_name": "Causeway_Results.pdf"
+      }
+    ],
+    "mentions_shortened_or_suspended_play": [
+      "inclement weather",
+      "suspended"
+    ],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "seventh"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Skyler May",
+      "Elle Rastvortseva",
+      "Keira Wang"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Skyler May",
+      "Elle Rastvortseva",
+      "Keira Wang"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2023/3/27/womens-golf-aggies-finish-14th-after-first-round-of-spring-break-classic.aspx": {
+    "season": "2022-23",
+    "event_slug": "2023-03-27-university-of-hawaii",
+    "linked_from_schedule_rows": [
+      "2023-03-27"
+    ],
+    "stage": "in-progress (dated 2023-03-27)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:06:05+00:00",
+    "headline": "Aggies in 14th after First Round of Spring Break Classic",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "14th",
+      "first"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2023/3/28/womens-golf-uc-davis-climbs-to-10th-after-round-2-in-maui.aspx": {
+    "season": "2022-23",
+    "event_slug": "2023-03-27-university-of-hawaii",
+    "linked_from_schedule_rows": [
+      "2023-03-28"
+    ],
+    "stage": "in-progress (dated 2023-03-28)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:06:07+00:00",
+    "headline": "UC Davis Climbs to 10th after Round 2 in Maui",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "10th"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2023/3/29/womens-golf-aggies-finish-in-11th-after-final-round-of-spring-break-classic.aspx": {
+    "season": "2022-23",
+    "event_slug": "2023-03-27-university-of-hawaii",
+    "linked_from_schedule_rows": [
+      "2023-03-29"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:06:09+00:00",
+    "headline": "Aggies Finish in 11th after Final Round of Spring Break Classic",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "11th"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Naomi Danner",
+      "Abby Leighton"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2023/4/3/womens-golf-aggies-tied-for-5th-after-two-rounds-of-cowgirl-classic.aspx": {
+    "season": "2022-23",
+    "event_slug": "2023-04-03-wyoming-cowgirl-classic",
+    "linked_from_schedule_rows": [
+      "2023-04-03"
+    ],
+    "stage": "in-progress (dated 2023-04-03)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:06:12+00:00",
+    "headline": "Aggies tied for 5th after Two-Rounds of Cowgirl Classic",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "fifth"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Skyler May"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Skyler May"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2023/4/4/womens-golf-aggies-finish-in-12th-after-cowgirl-classic.aspx": {
+    "season": "2022-23",
+    "event_slug": "2023-04-03-wyoming-cowgirl-classic",
+    "linked_from_schedule_rows": [
+      "2023-04-04"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:06:14+00:00",
+    "headline": "Aggies Finish in 12th after Cowgirl Classic",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "12th"
+    ],
+    "team_position_in_box_score": [
+      "12"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [
+      "Skyler May",
+      "Naomi Danner",
+      "Lauren Calderon",
+      "Abby Leighton",
+      "Marina Mata"
+    ],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Skyler May"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Marina Mata",
+      "Skyler May"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2023/4/16/womens-golf-aggies-in-5th-after-round-1-of-big-west-championship.aspx": {
+    "season": "2022-23",
+    "event_slug": "2023-04-16-the-big-west-championships",
+    "linked_from_schedule_rows": [
+      "2023-04-16"
+    ],
+    "stage": "in-progress (dated 2023-04-16)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:06:16+00:00",
+    "headline": "Aggies in 5th after Round 1 of Big West Championship",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "5th"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Abby Leighton",
+      "Skyler May"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2023/4/17/womens-golf-aggies-remain-in-5th-after-big-west-championship-round-2.aspx": {
+    "season": "2022-23",
+    "event_slug": "2023-04-16-the-big-west-championships",
+    "linked_from_schedule_rows": [
+      "2023-04-17"
+    ],
+    "stage": "in-progress (dated 2023-04-17)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:06:18+00:00",
+    "headline": "Aggies Remain in 5th after Big West Championship Round 2",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": false,
+    "box_score_headings": [],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "fifth"
+    ],
+    "team_position_in_box_score": [],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  },
+  "https://ucdavisaggies.com/news/2023/4/18/womens-golf-aggies-finish-the-big-west-championship-in-6th.aspx": {
+    "season": "2022-23",
+    "event_slug": "2023-04-16-the-big-west-championships",
+    "linked_from_schedule_rows": [
+      "2023-04-18"
+    ],
+    "stage": "final (dated on/after last scheduled day)",
+    "http_status": 200,
+    "fetched_at_utc": "2026-12-18T23:06:20+00:00",
+    "headline": "Aggies Finish the Big West Championship in 6th",
+    "story_links": [],
+    "mentions_shortened_or_suspended_play": [],
+    "has_box_score": true,
+    "box_score_headings": [
+      "TEAM SCORES",
+      "INDIVIDUAL SCORES"
+    ],
+    "states_team_finish": true,
+    "team_finish_in_prose": [
+      "6th"
+    ],
+    "team_position_in_box_score": [
+      "12"
+    ],
+    "states_uc_davis_individual_scores": true,
+    "uc_davis_names_in_box_score": [
+      "Skyler May",
+      "Elle Rastvortseva",
+      "Naomi Danner",
+      "Lauren Calderon",
+      "Abby Leighton"
+    ],
+    "uc_davis_players_mentioned_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "uc_davis_players_with_score_like_tokens_in_prose": [
+      "Lauren Calderon",
+      "Naomi Danner",
+      "Abby Leighton",
+      "Skyler May",
+      "Elle Rastvortseva"
+    ],
+    "par_yardage_text": null,
+    "classification_method": "automatic regex heuristic on the article text, processed in memory only; verify manually"
+  }
+}

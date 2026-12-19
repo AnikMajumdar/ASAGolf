@@ -120,7 +120,10 @@ Status: requirements only. The frontend is not built, and no frontend framework 
 
 ## Later: historical round totals (2021-22, 2022-23)
 
-Once the round-total dataset is approved and loaded, these views can add a separate "Historical (round totals)" tab:
+The round-total dataset is approved and loaded in Neon (14 events, 2026-12-18; see `docs/historical-round-totals.md`), but the API does not expose it yet. A separate "Historical (round totals)" tab can show:
 - scoring average, score to par (where the course par is known), round consistency, team finishes and season trends.
 
-They must never show par-type, hole, score-type or start/finish analysis for those seasons.
+Rules for that tab:
+- It must never show par-type, hole, score-type or start/finish analysis for those seasons.
+- Results of held identities (Linette Jun, Alexandra Tomita) appear only inside team results, never as players.
+- Until the API serves this data: 2021-22 and 2022-23 appear in `/seasons` with zero tournaments, and players seen only in those seasons have zero rounds in `/players`. The dashboard must not read that as "no data".
