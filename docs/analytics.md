@@ -221,7 +221,7 @@ Rates (`clustered_proportion`):
 
 - **Within one player:** a tournament's rounds are compared with the player's other rounds using a Welch difference in means (unequal variances, Welch–Satterthwaite df). Rounds in one tournament share course and conditions, so the tournaments are the independent units: an interval is given only when the player's rounds come from at least 3 tournaments and each group has at least 3 rounds. Otherwise the difference is reported without an interval (`insufficient`). With 2–3 rounds per tournament, the intervals that are given are wide.
 - **Score to par:** this adjusts for course par but not for course difficulty or weather.
-- **Field-adjusted score:** a team-level proxy for difficulty, based on the other schools only. It is lower than a true field average because only each team's best scores count. A true field scoring average per round would be a tournament-level aggregate (no player records). Storing it needs a schema change, which is proposed but not approved.
+- **Field-adjusted score:** a team-level proxy for difficulty, based on the other schools only. It is lower than a true field average because only each team's best scores count. Outputs label it: `PlayerTrend.field_basis` is `team_score_proxy`, and a warning says it is not a true field scoring average. A true field scoring average per round would be a tournament-level aggregate (no player records). Storing it needs a schema change, which is proposed but not approved.
 
 ### Consistency
 

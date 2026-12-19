@@ -60,7 +60,10 @@ def test_field_adjusted_scores_use_the_supplied_field_average():
     trend = player_trend([synthetic_round(1)], 1, field_averages={("SYN-T1", 1): 74.5})
     assert trend.rounds[0].strokes_vs_field == -2.5
     assert trend.tournaments[0].average_strokes_vs_field == -2.5
-    assert player_trend([synthetic_round(1)], 1).rounds[0].strokes_vs_field is None
+    assert trend.field_basis == "team_score_proxy" and any("not a true field scoring average" in w for w in trend.warnings)
+    without = player_trend([synthetic_round(1)], 1)
+    assert without.rounds[0].strokes_vs_field is None and without.field_basis is None
+    assert not any("proxy" in w for w in without.warnings)
 
 
 def test_player_comparison_and_between_player_share():

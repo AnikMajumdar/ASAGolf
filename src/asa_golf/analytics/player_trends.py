@@ -6,6 +6,7 @@ UC Davis women's golfer. Round-level metrics use complete 18-hole rounds only.
 
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import date
+from typing import Literal
 
 from .records import PlayerRoundRecord, filter_rounds
 from .scoring import ScoringBreakdown, scoring_by_par_type
@@ -23,6 +24,12 @@ from .statistics import (
 )
 
 FieldAverages = Mapping[tuple[str, int], float]  # (tournament id, round number) -> field average per counting score
+FieldBasis = Literal["team_score_proxy"]  # a true field scoring average would need tournament-level data
+FIELD_BASIS_NOTES: dict[str, str] = {
+    "team_score_proxy": ("vs field is a team-score proxy, not a true field scoring average: each round is compared with "
+                         "the other schools' team strokes per counting score, and only each team's best scores count, "
+                         "so the baseline is biased low"),
+}
 
 
 class RoundPoint(Result):
@@ -78,6 +85,7 @@ class PlayerTrend(Result):
     to_par_trend: Trend  # change in tournament average to par per tournament played, in date order
     by_par_type: ScoringBreakdown
     consistency: RoundConsistency
+    field_basis: FieldBasis | None = None  # what strokes_vs_field is measured against; None without a field
     warnings: tuple[str, ...] = ()
 
 
@@ -117,6 +125,7 @@ def player_trend(
     *,
     seasons: Iterable[str] | None = None,
     field_averages: FieldAverages | None = None,
+    field_basis: FieldBasis = "team_score_proxy",
 ) -> PlayerTrend:
     """Trend, tournament comparison and consistency for one player, optionally limited to some seasons."""
     own = [r for r in rounds if r.player_id == player_id]
@@ -178,7 +187,8 @@ def player_trend(
             best_round_to_par=min(to_par_values) if to_par_values else None,
             worst_round_to_par=max(to_par_values) if to_par_values else None,
         ),
-        warnings=warnings,
+        field_basis=field_basis if field_averages else None,
+        warnings=warnings + ((FIELD_BASIS_NOTES[field_basis],) if field_averages else ()),
     )
 
 
