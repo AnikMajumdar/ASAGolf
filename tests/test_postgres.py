@@ -10,8 +10,9 @@ from pathlib import Path
 import pytest
 from alembic import command
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, func, inspect, select, text, update
-from sqlalchemy.engine import Engine
+from role_sql import ROLE, statements
+from sqlalchemy import create_engine, delete, func, inspect, select, text, update
+from sqlalchemy.engine import Connection, Engine, make_url
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
@@ -172,3 +173,40 @@ def test_historical_api_on_postgres(migrated):
         summary = client.get(f"/api/v1/historical/players/{danner['player_id']}").json()["data"]["summary"]
         assert (summary["n_events"], summary["n_rounds"], summary["scoring_average"]["status"]) == (17, 49, "ok")
 
+
+def drop_role(connection: Connection) -> None:
+    if connection.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = :role"), {"role": ROLE}):
+        connection.execute(text(f"DROP OWNED BY {ROLE}"))  # also revokes its database privileges
+        connection.execute(text(f"DROP ROLE {ROLE}"))
+
+
+def test_the_documented_read_only_role_reads_everything_and_writes_nothing(migrated, postgres_url):
+    load_everything(migrated)
+    password = "test-only-password"
+    with migrated.begin() as connection:
+        drop_role(connection)  # left over from an interrupted run
+        for statement in statements(make_url(postgres_url).database or "", password):
+            connection.execute(text(statement))
+    role_engine = create_engine(make_url(postgres_url).set(username=ROLE, password=password))
+    try:
+        with role_engine.connect() as connection:
+            assert connection.scalar(text("SHOW default_transaction_read_only")) == "on"
+            privileges = connection.execute(text(
+                "SELECT tablename, has_table_privilege(:role, quote_ident(tablename), 'SELECT'), "
+                "has_table_privilege(:role, quote_ident(tablename), 'INSERT,UPDATE,DELETE,TRUNCATE') "
+                "FROM pg_tables WHERE schemaname = 'public'"), {"role": ROLE}).all()
+            assert {table for table, can_read, _ in privileges if can_read} == set(Base.metadata.tables)
+            assert "alembic_version" in {table for table, _, _ in privileges}
+            assert not [table for table, _, can_write in privileges if can_write]
+            assert connection.scalar(text("SELECT has_schema_privilege(:role, 'public', 'CREATE')"), {"role": ROLE}) is False
+        with role_engine.connect() as connection, pytest.raises(DBAPIError):
+            connection.execute(text("DELETE FROM hole_score"))
+        with TestClient(create_app(role_engine), **LOCAL) as client:
+            for path in ("/health", "/seasons", "/players", "/team/results", "/historical/events",
+                         "/historical/events/2023-02-27-the-causeway-invitational"):
+                assert client.get(f"/api/v1{path}").status_code == 200, path
+    finally:
+        role_engine.dispose()
+        with migrated.begin() as connection:
+            drop_role(connection)
+    assert table_counts(migrated)["hole_score"] == 540

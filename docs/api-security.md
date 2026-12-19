@@ -33,19 +33,23 @@ ALTER ROLE asa_golf_api_readonly CONNECTION LIMIT 10;
 GRANT CONNECT ON DATABASE neondb TO asa_golf_api_readonly;
 GRANT USAGE ON SCHEMA public TO asa_golf_api_readonly;
 GRANT SELECT ON season, tournament, course, tournament_round, hole_par_yards, player, roster_membership,
-                round_score, hole_score, school_team, team_result, team_round_result, source_document
+                round_score, hole_score, school_team, team_result, team_round_result, source_document,
+                hist_event, hist_team_result, hist_team_round, hist_player_result, hist_player_round,
+                hist_unresolved_player_result, hist_unresolved_player_round
     TO asa_golf_api_readonly;
 ```
 
 - **New tables:** each new table needs an explicit grant. Default privileges are deliberately not used, so new tables are not exposed automatically.
-  - The `hist_*` tables (historical round totals, migration `37671f2ff250`) are not granted, because the API does not read them yet.
+  - The `hist_*` tables (migration `37671f2ff250`) are granted because the `/historical` routes read them. `tests/test_api_security.py` checks that this list names exactly the application's tables.
 - **Excluded:** `alembic_version` is not granted.
 
-Verification, which should return false for every write privilege:
+Verification, run as the database owner: `can_read` should be true for every table except `alembic_version`, and `can_write` false for all. The schema check should return false.
 
 ```sql
-SELECT t, has_table_privilege('asa_golf_api_readonly', t, 'INSERT,UPDATE,DELETE,TRUNCATE') AS can_write
-FROM unnest(ARRAY['round_score', 'hole_score', 'team_result', 'player']) AS t;
+SELECT tablename,
+       has_table_privilege('asa_golf_api_readonly', quote_ident(tablename), 'SELECT') AS can_read,
+       has_table_privilege('asa_golf_api_readonly', quote_ident(tablename), 'INSERT,UPDATE,DELETE,TRUNCATE') AS can_write
+FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;
 SELECT has_schema_privilege('asa_golf_api_readonly', 'public', 'CREATE');
 ```
 
