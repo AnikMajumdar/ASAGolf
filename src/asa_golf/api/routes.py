@@ -78,9 +78,11 @@ ID_PATTERN = r"^[A-Za-z0-9:_-]{1,40}$"
 EVENT_ID_PATTERN = r"^\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,100}$"
 
 ERRORS: dict[int | str, dict[str, Any]] = {
+    401: {"model": ErrorResponse, "description": "oidc mode: missing, invalid or expired access token"},
+    403: {"model": ErrorResponse, "description": "Request not made on this machine (local_only), or no role that may read"},
     404: {"model": ErrorResponse, "description": "Unknown player, tournament, course or historical event"},
     422: {"model": ErrorResponse, "description": "Invalid filter or parameter"},
-    503: {"model": ErrorResponse, "description": "Database not configured or unreachable"},
+    503: {"model": ErrorResponse, "description": "Database not configured or unreachable, or identity provider unreachable"},
 }
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(current_viewer)], responses=ERRORS)
 
