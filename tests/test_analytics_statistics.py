@@ -108,6 +108,8 @@ def test_sd_interval_and_small_samples():
     assert spread.ci.high == pytest.approx(math.sqrt(5 * 3.5 / 0.831211613), abs=1e-6)
     assert sd_with_interval([3.0]).status == "insufficient"
     assert sd_with_interval([]).status == "no_data"
+    two = sd_with_interval([1.0, 3.0])  # two values: an SD, but an interval on 1 df is not reported
+    assert (two.sd, two.ci, two.status) == (pytest.approx(math.sqrt(2)), None, "insufficient")
 
 
 def test_intraclass_correlation():
@@ -123,6 +125,10 @@ def test_welch_difference():
     assert d.df == pytest.approx((5 / 3) ** 2 / ((1 / 3) ** 2 / 2 + (4 / 3) ** 2 / 2))
     assert mean_difference([1.0], [2.0, 3.0]).status == "insufficient"
     assert mean_difference([], [1.0]).status == "no_data"
+    assert (mean_difference([1.0, 2.0], [4.0, 6.0, 8.0]).status, mean_difference([1.0, 2.0], [4.0, 6.0, 8.0]).ci) == (
+        "insufficient", None)
+    clustered = mean_difference([1.0, 2.0, 3.0], [4.0, 6.0, 8.0], n_clusters=2)
+    assert (clustered.difference, clustered.ci, clustered.status) == (-4.0, None, "insufficient")
 
 
 def test_linear_trend():

@@ -73,10 +73,15 @@ def test_player_comparison_and_between_player_share():
 
 
 def test_tournament_compared_with_the_players_other_rounds():
-    # SYNTHETIC: two rounds in each of two events; the later event is 4 strokes worse.
-    rounds = ([synthetic_round(1, tournament_id="SYN-A", round_number=n, to_par={1: d}) for n, d in ((1, 0), (2, 2))]
-              + [synthetic_round(1, tournament_id="SYN-B", start=date(2025, 4, 1), round_number=n, to_par={1: d})
-                 for n, d in ((1, 4), (2, 6))])
-    later = player_trend(rounds, 1).tournaments[1].vs_other_rounds_to_par
-    assert (later.difference, later.status) == (4.0, "ok")
-    assert later.se == pytest.approx(2 ** 0.5) and later.df == pytest.approx(2.0)
+    # SYNTHETIC: three rounds in each of three events; the second event is 3.5 strokes worse than the others.
+    events = (("SYN-A", date(2025, 3, 1), (0, 1, 2)), ("SYN-B", date(2025, 4, 1), (4, 5, 6)),
+              ("SYN-C", date(2025, 5, 1), (1, 2, 3)))
+    rounds = [synthetic_round(1, tournament_id=t, start=start, round_number=n, to_par={1: d})
+              for t, start, values in events for n, d in enumerate(values, start=1)]
+    worse = player_trend(rounds, 1).tournaments[1].vs_other_rounds_to_par
+    assert (worse.difference, worse.status) == (3.5, "ok")
+    assert worse.se == pytest.approx((1 / 3 + 1.1 / 6) ** 0.5)
+
+    # With two events the comparison rests on two independent units, so it gets no interval.
+    later = player_trend([r for r in rounds if r.tournament_id != "SYN-C"], 1).tournaments[1].vs_other_rounds_to_par
+    assert (later.difference, later.status, later.ci) == (4.0, "insufficient", None)
