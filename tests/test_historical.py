@@ -23,7 +23,9 @@ from asa_golf.models import (
     Base,
     HistEvent,
     HistPlayerResult,
+    HistPlayerRound,
     HistTeamResult,
+    HistTeamRound,
     HistUnresolvedPlayerResult,
     Player,
     RoundScore,
@@ -32,7 +34,7 @@ from asa_golf.queries import load_player_rounds
 
 ROOT = Path(__file__).resolve().parents[1]
 HELD = {"Linette Jun", "Alexandra Tomita"}
-PENDING = {"2022-02-14-the-show", "2022-02-28-gunrock-invitational", "2023-02-27-the-causeway-invitational"}
+APPROVED = {"2022-02-14-the-show", "2022-02-28-gunrock-invitational", "2023-02-27-the-causeway-invitational"}
 
 
 def sqlite_engine() -> Engine:
@@ -68,9 +70,28 @@ def test_records_regenerate_byte_for_byte_from_the_saved_pdfs(tmp_path):
 def test_every_record_has_an_explicit_outcome(loaded):
     _, outcomes = loaded
     assert len(outcomes) == 17
-    assert {slug for slug, outcome, _ in outcomes if outcome == "pending_review"} == PENDING
+    assert not [slug for slug, outcome, _ in outcomes if outcome == "pending_review"]
     assert sum(outcome == "loaded (validated)" for _, outcome, _ in outcomes) == 9
-    assert sum(outcome == "loaded (reviewed)" for _, outcome, _ in outcomes) == 5
+    assert sum(outcome == "loaded (reviewed)" for _, outcome, _ in outcomes) == 8
+
+
+def test_loaded_rows_match_the_records(loaded):
+    session, _ = loaded
+    records = [r for _, r, _ in read_records(ROOT)]
+    resolved = [p for r in records for p in r.uc_davis_players if p.canonical_name is not None]
+    held = [p for r in records for p in r.uc_davis_players if p.canonical_name is None]
+    expected = {
+        HistEvent: len(records),
+        HistTeamResult: sum(len(r.teams) for r in records),
+        HistTeamRound: sum(len(r.teams) * r.rounds for r in records),
+        HistPlayerResult: len(resolved),
+        HistPlayerRound: sum(len(p.recorded.rounds) for p in resolved),
+        HistUnresolvedPlayerResult: len(held),
+    }
+    assert {m.__tablename__: session.scalar(select(func.count()).select_from(m)) for m in expected} == \
+        {m.__tablename__: n for m, n in expected.items()}
+    assert (expected[HistEvent], expected[HistTeamResult], expected[HistPlayerResult], expected[HistUnresolvedPlayerResult]) \
+        == (17, 244, 81, 8)
 
 
 def test_alias_maps_marina_mata_and_keeps_the_printed_name(loaded):
@@ -112,26 +133,63 @@ def test_loading_twice_changes_nothing():
                     for model in (HistEvent, HistTeamResult, HistPlayerResult, HistUnresolvedPlayerResult, Player)}
 
     first = load_and_snapshot()
-    assert load_and_snapshot() == first and len(first["hist_event"]) == 14
+    assert load_and_snapshot() == first and len(first["hist_event"]) == 17
 
 
-def test_open_review_items_load_only_after_a_decision(tmp_path):
+def team_rows(session: Session, slug: str) -> list[tuple]:
+    return session.execute(
+        select(HistTeamResult.listing_order, HistTeamResult.school_name_reported, HistTeamResult.school_team_id,
+               HistTeamResult.total_strokes, HistTeamResult.review_status, HistTeamResult.review_note, HistTeamResult.id)
+        .join(HistEvent, HistEvent.id == HistTeamResult.hist_event_id).where(HistEvent.slug == slug)
+        .order_by(HistTeamResult.listing_order)).all()
+
+
+def round_strokes(session: Session, team_result_id: int) -> list[int | None]:
+    return list(session.scalars(select(HistTeamRound.strokes).where(HistTeamRound.hist_team_result_id == team_result_id)
+                                .order_by(HistTeamRound.round_number)))
+
+
+def test_approved_decisions_keep_every_source_value(loaded):
+    session, _ = loaded
+    gunrock = [t for t in team_rows(session, "2022-02-28-gunrock-invitational") if t[1] == "Sacramento State"]
+    assert [(t[3], t[4]) for t in gunrock] == [(866, "source_discrepancy")]  # the printed total, not 865
+    assert round_strokes(session, gunrock[0][6]) == [285, 292, 288]
+    assert "866" in gunrock[0][5] and "865" in gunrock[0][5]  # the note records the one-stroke discrepancy
+    others = [t for t in team_rows(session, "2022-02-28-gunrock-invitational") if t[1] != "Sacramento State"]
+    assert {t[4] for t in others} == {"validated"}
+
+    causeway = team_rows(session, "2023-02-27-the-causeway-invitational")
+    california = [t for t in causeway if t[1] == "California"]
+    assert [t[0] for t in california] == [3, 6] and [t[2] for t in california] == [None, None]
+    assert {len(round_strokes(session, t[6])) for t in causeway} == {1}
+
+    show = session.scalars(select(HistEvent).where(HistEvent.slug == "2022-02-14-the-show")).one()
+    ucd = next(t for t in team_rows(session, show.slug) if t[1] == "UC Davis")
+    players = session.scalars(select(HistPlayerResult.id).where(HistPlayerResult.hist_event_id == show.id)).all()
+    by_round = [sum(session.scalars(select(HistPlayerRound.strokes).where(
+        HistPlayerRound.hist_player_result_id.in_(players), HistPlayerRound.round_number == n))) for n in (1, 2, 3)]
+    assert len(players) == 4 and by_round == round_strokes(session, ucd[6]) == [305, 301, 322]
+    assert show.review_status == "reviewed" and "best4_cannot_verify: accept" in (show.review_note or "")
+
+
+def test_each_review_item_needs_its_own_decision(tmp_path):
     decisions = json.loads((ROOT / DECISIONS_FILE).read_text())
-    decisions["decisions"] += [
-        {"slug": p["slug"], "code": p["code"], "action": p["recommended_action"], "subjects": p.get("subjects", []),
-         "decided_by": "test reviewer", "decided_on": "2026-12-18", "justification": p["reason"]}
-        for p in decisions.pop("proposals")]
-    path = tmp_path / "decisions.json"
-    path.write_text(json.dumps(decisions))
-    with Session(sqlite_engine()) as session:
-        outcomes = load_all(session, ROOT, decisions_file=path)
-        assert all(outcome.startswith("loaded") for _, outcome, _ in outcomes)
-        flagged = session.execute(select(HistTeamResult.school_name_reported, HistTeamResult.total_strokes)
-                                  .where(HistTeamResult.review_status == "source_discrepancy")).all()
-        assert flagged == [("Sacramento State", 866)]  # kept exactly as printed
-        california = session.scalars(select(HistTeamResult.school_team_id)
-                                     .where(HistTeamResult.school_name_reported == "California")).all()
-        assert len(california) >= 2 and set(california) == {None}
+    approved = [d for d in decisions["decisions"] if d["slug"] in APPROVED]
+    assert len(approved) == 4
+
+    def outcomes_with(chosen: list[dict]) -> dict[str, str]:
+        path = tmp_path / "decisions.json"
+        path.write_text(json.dumps({**decisions, "decisions": chosen}))
+        with Session(sqlite_engine()) as session:
+            return {slug: outcome for slug, outcome, _ in load_all(session, ROOT, decisions_file=path)}
+
+    without = [d for d in decisions["decisions"] if d["slug"] not in APPROVED]
+    assert {slug for slug, o in outcomes_with(without).items() if o == "pending_review"} == APPROVED
+    # A keep_as_printed decision covers only the school it names, and a duplicate name must be named to be accepted.
+    misnamed = [{**d, "subjects": ["Fresno State"]} if d["code"] in ("rounds_sum_mismatch", "duplicate_team_name") else d
+                for d in decisions["decisions"]]
+    assert {slug for slug, o in outcomes_with(misnamed).items() if o == "pending_review"} == {
+        "2022-02-28-gunrock-invitational", "2023-02-27-the-causeway-invitational"}
 
 
 def test_inconsistent_scores_and_unknown_identities_stay_pending():
