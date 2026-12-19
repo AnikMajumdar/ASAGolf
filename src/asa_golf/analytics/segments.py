@@ -98,8 +98,9 @@ def segment_analysis(
 
     within_hole_rows = []
     positions: dict[tuple, set[int]] = {}
+    ends: tuple[tuple[int, SegmentName], ...] = ((0, "first_three"), (1, "final_three"))
     for r, s in used:
-        for x, segment in ((0, "first_three"), (1, "final_three")):
+        for x, segment in ends:
             for h in s[segment]:
                 hole = (r.tournament_id, r.course_id, h.hole_number, h.par)
                 positions.setdefault(hole, set()).add(x)
@@ -110,7 +111,7 @@ def segment_analysis(
         n_rounds_used=len(used),
         n_players=len({r.player_id for r, _ in used}),
         excluded_rounds=dict(excluded),
-        starting_holes=dict(sorted(Counter(r.starting_hole for r, _ in used).items())),
+        starting_holes=dict(sorted(Counter(r.starting_hole for r, _ in used if r.starting_hole is not None).items())),
         segments=tuple(segments),
         finish_minus_start=compare("final_three", "first_three",
                                    "final three minus first three holes, to par per hole (raw: includes hole difficulty)"),

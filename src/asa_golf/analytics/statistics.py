@@ -343,7 +343,7 @@ def paired_comparison(description: str, differences: Iterable[tuple[Hashable, fl
     cluster_means = clustered_mean((cluster, sum(vs) / len(vs)) for cluster, vs in groups.items())
     dz = est.mean / est.sd if est.mean is not None and est.sd else None
     t_stat = p_value = None
-    if est.se and est.df:
+    if est.mean is not None and est.se and est.df:
         t_stat = est.mean / est.se
         p_value = t_two_sided_p(t_stat, est.df)
     return PairedComparison(description=description, n_pairs=est.n, n_clusters=est.n_clusters, difference=est,
@@ -358,6 +358,7 @@ def sd_with_interval(values: Sequence[float]) -> SpreadEstimate:
     if n < 2:
         return SpreadEstimate(n=n, sd=None, ci=None, status="insufficient", warnings=("a spread needs at least 2 values",))
     sd = sample_sd(values)
+    assert sd is not None  # n >= 2
     df = n - 1
     alpha = 1.0 - CONFIDENCE_LEVEL
     ci = Interval(low=math.sqrt(df * sd * sd / chi2_ppf(1.0 - alpha / 2.0, df)),
@@ -393,7 +394,9 @@ def mean_difference(a: Sequence[float], b: Sequence[float]) -> Difference:
     if n_a < 2 or n_b < 2:
         return Difference(n_a=n_a, n_b=n_b, mean_a=mean_a, mean_b=mean_b, difference=diff, se=None, df=None, ci=None,
                           status="insufficient", warnings=("each group needs at least 2 values for an interval",))
-    va, vb = sample_sd(a) ** 2 / n_a, sample_sd(b) ** 2 / n_b
+    sd_a, sd_b = sample_sd(a), sample_sd(b)
+    assert sd_a is not None and sd_b is not None  # each group has at least 2 values
+    va, vb = sd_a ** 2 / n_a, sd_b ** 2 / n_b
     se = math.sqrt(va + vb)
     if se == 0.0:
         df = float(n_a + n_b - 2)
