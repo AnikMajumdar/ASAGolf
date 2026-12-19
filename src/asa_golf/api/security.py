@@ -16,7 +16,7 @@ but refused until the project manager approves how athletes may see their own da
 import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Literal
+from typing import Literal
 
 import jwt
 from fastapi import Depends, Request
@@ -87,7 +87,10 @@ class AuthSettings:
                                         roles_claim=env.get("ASA_GOLF_OIDC_ROLES_CLAIM") or "roles"))
 
 
-SigningKeyResolver = Callable[[str], Any]  # token -> the provider's public key that signed it
+# token -> the published key that signed it. A PyJWK carries its algorithm, so a token whose "alg" header does not
+# match the key's algorithm is refused before its signature is even checked.
+SigningKeyResolver = Callable[[str], jwt.PyJWK]
+JWKS_CACHE_SECONDS = 300  # a key the provider withdraws stops verifying tokens within this time
 
 
 class TokenVerifier:
@@ -95,9 +98,12 @@ class TokenVerifier:
 
     def __init__(self, settings: OidcSettings, signing_key: SigningKeyResolver | None = None):
         self.settings = settings
+        self.jwks: jwt.PyJWKClient | None = None
         if signing_key is None:
-            keys = jwt.PyJWKClient(settings.jwks_url, cache_keys=True, lifespan=3600, timeout=5)
-            signing_key = lambda token: keys.get_signing_key_from_jwt(token).key  # noqa: E731
+            # Only the whole key set is cached, and only for JWKS_CACHE_SECONDS: a per-key cache (cache_keys) would
+            # keep accepting a withdrawn key until restart. Unknown key ids refresh the set, with PyJWT's cooldown.
+            self.jwks = jwt.PyJWKClient(settings.jwks_url, lifespan=JWKS_CACHE_SECONDS, timeout=5)
+            signing_key = self.jwks.get_signing_key_from_jwt
         self._signing_key = signing_key
 
     def verify(self, token: str) -> Viewer:
@@ -107,7 +113,7 @@ class TokenVerifier:
                                 issuer=s.issuer, leeway=s.leeway_seconds, options={"require": list(REQUIRED_CLAIMS)})
         except jwt.PyJWKClientConnectionError as exc:
             raise AuthError(503, "authentication_unavailable", "the identity provider's keys could not be fetched") from exc
-        except (jwt.PyJWKClientError, jwt.InvalidTokenError) as exc:
+        except jwt.PyJWTError as exc:  # every other token, key or key-set problem
             raise AuthError(401, "invalid_token", "the access token is invalid or has expired") from exc
         raw = claims.get(s.roles_claim, [])
         roles = [raw] if isinstance(raw, str) else raw if isinstance(raw, list) else []

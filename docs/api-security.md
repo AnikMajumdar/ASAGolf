@@ -82,13 +82,13 @@ OIDC settings:
 |---|---|
 | `ASA_GOLF_OIDC_ISSUER` | The provider's issuer URL; tokens must carry exactly this `iss` |
 | `ASA_GOLF_OIDC_AUDIENCE` | The API's client or application id; tokens must carry this `aud` |
-| `ASA_GOLF_OIDC_JWKS_URL` | The provider's published signing keys (`https` only); fetched and cached for an hour |
+| `ASA_GOLF_OIDC_JWKS_URL` | The provider's published signing keys (`https` only). The key set is cached for 5 minutes, so a key the provider withdraws stops working within 5 minutes. A token with an unknown key id triggers a re-fetch, which PyJWT rate-limits |
 | `ASA_GOLF_OIDC_ROLES_CLAIM` | The claim that lists the viewer's roles (default `roles`) |
 
 Token checks (PyJWT):
 - **Algorithms:** only `RS256` and `ES256`. HMAC-signed and unsigned tokens are refused, so knowing the provider's public key cannot forge a token.
 - **Required claims:** `exp`, `iat`, `iss`, `aud` and `sub`. Issuer and audience must match. Clock leeway is 30 seconds.
-- **Signature:** checked against the provider's keys, chosen by the token's `kid`.
+- **Signature:** checked against the provider's published key, chosen by the token's `kid`. The token's `alg` must be that key's algorithm, so a token cannot pair an allowed algorithm with a key of another type.
 
 | Response | When |
 |---|---|

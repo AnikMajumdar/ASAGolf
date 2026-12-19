@@ -1,16 +1,19 @@
 """Authentication: local development mode and OIDC bearer tokens (with locally generated keys; no network)."""
 
+import json
 import time
+from types import SimpleNamespace
 
 import jwt
 import pytest
-from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from fastapi.testclient import TestClient
+from jwt.algorithms import RSAAlgorithm
 from sqlalchemy import create_engine
 from sqlalchemy.pool import StaticPool
 
 from asa_golf.api import create_app
-from asa_golf.api.security import Authenticator, AuthSettings, OidcSettings
+from asa_golf.api.security import JWKS_CACHE_SECONDS, Authenticator, AuthError, AuthSettings, OidcSettings, TokenVerifier
 from asa_golf.models import Base
 
 ISSUER = "https://idp.example.edu/"
@@ -18,13 +21,22 @@ AUDIENCE = "asa-golf-api"
 LOCAL = {"base_url": "http://127.0.0.1:8000", "client": ("127.0.0.1", 50000)}
 SIGNING_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 OTHER_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+EC_KEY = ec.generate_private_key(ec.SECP256R1())
 SETTINGS = AuthSettings("oidc", OidcSettings(issuer=ISSUER, audience=AUDIENCE, jwks_url="https://idp.example.edu/keys"))
 
 
-def token(key=SIGNING_KEY, algorithm="RS256", **claims) -> str:
+def published(private_key, kid: str) -> dict:
+    """The public half of an RSA key as the identity provider publishes it (a JWK)."""
+    return {**json.loads(RSAAlgorithm.to_jwk(private_key.public_key())), "kid": kid, "alg": "RS256", "use": "sig"}
+
+
+PUBLISHED_KEY = jwt.PyJWK.from_dict(published(SIGNING_KEY, "key-1"))
+
+
+def token(key=SIGNING_KEY, algorithm="RS256", kid="key-1", **claims) -> str:
     now = int(time.time())
     payload = {"sub": "staff-1", "iss": ISSUER, "aud": AUDIENCE, "iat": now, "exp": now + 300, "roles": ["coach"], **claims}
-    return jwt.encode({k: v for k, v in payload.items() if v is not None}, key, algorithm=algorithm)
+    return jwt.encode({k: v for k, v in payload.items() if v is not None}, key, algorithm=algorithm, headers={"kid": kid})
 
 
 def app_with(signing_key):
@@ -35,7 +47,7 @@ def app_with(signing_key):
 
 @pytest.fixture(scope="module")
 def oidc():
-    with TestClient(app_with(lambda _: SIGNING_KEY.public_key()), **LOCAL) as client:
+    with TestClient(app_with(lambda _: PUBLISHED_KEY), **LOCAL) as client:
         yield client
 
 
@@ -62,6 +74,7 @@ def test_requests_without_a_bearer_token_are_401(oidc):
     token(iss="https://other-issuer.example/"),
     token(sub=None),  # every required claim must be present
     token(key=OTHER_KEY),  # signed by a key the provider does not publish
+    token(key=EC_KEY, algorithm="ES256"),  # an allowed algorithm that does not match the published RSA key
     token(key="a-shared-secret-that-is-long-enough-32b", algorithm="HS256"),  # HMAC is refused
     token(key=None, algorithm="none"),  # unsigned
 ])
@@ -74,6 +87,21 @@ def test_roles_decide_what_may_be_read(oidc):
     assert call(oidc, f"Bearer {token(roles=['admin'])}")[:2] == (403, "forbidden")
     response = oidc.get("/api/v1/seasons", headers={"Authorization": f"Bearer {token(roles=['player'])}"})
     assert response.status_code == 403 and "athlete access" in response.json()["error"]["message"]
+
+
+def test_a_key_withdrawn_from_the_published_set_stops_verifying(monkeypatch):
+    keys = {"keys": [published(SIGNING_KEY, "key-1")]}
+    monkeypatch.setattr(jwt.PyJWKClient, "fetch_data", lambda self: keys)  # the provider's key set, without a network
+    verifier = TokenVerifier(SETTINGS.oidc)  # the production key resolver
+    assert verifier.verify(token()).id == "staff-1"
+
+    keys["keys"] = [published(OTHER_KEY, "key-2")]  # the provider withdraws key-1
+    later = time.monotonic() + JWKS_CACHE_SECONDS + 1  # just past the key-set cache's lifetime
+    monkeypatch.setattr(jwt.jwk_set_cache, "time", SimpleNamespace(monotonic=lambda: later))
+    with pytest.raises(AuthError) as refused:
+        verifier.verify(token())
+    assert refused.value.status_code == 401
+    assert verifier.verify(token(key=OTHER_KEY, kid="key-2")).id == "staff-1"
 
 
 def test_an_unreachable_identity_provider_is_503():
