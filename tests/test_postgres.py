@@ -9,11 +9,14 @@ from pathlib import Path
 
 import pytest
 from alembic import command
+from fastapi.testclient import TestClient
 from sqlalchemy import delete, func, inspect, select, text, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
+from asa_golf.api import create_app
+from asa_golf.api.database import open_read_only_session
 from asa_golf.clippd import parse_team_results, parse_tournament, read_board
 from asa_golf.ingest import ingest_team_results, ingest_tournament, load_roster, register_source
 from asa_golf.models import Base, HoleScore, RoundScore, TeamResult, TeamRoundResult
@@ -105,4 +108,20 @@ def test_report_reads_postgres_in_a_read_only_transaction(migrated, tmp_path):
         session.execute(text("SET TRANSACTION READ ONLY"))
         with pytest.raises(DBAPIError, match="read-only transaction"):
             session.execute(delete(HoleScore))
+    assert table_counts(migrated)["hole_score"] == 540
+
+
+def test_api_reads_postgres_through_read_only_sessions(migrated):
+    ingest_pages(migrated)
+    with TestClient(create_app(migrated), base_url="http://127.0.0.1:8000", client=("127.0.0.1", 50000)) as client:
+        assert client.get("/api/v1/health").json()["database"] == "ok"
+        tournaments = client.get("/api/v1/tournaments").json()["data"]
+        assert [(t["tournament_id"], t["uc_davis_finish"]) for t in tournaments] == [("232994", "T11"), ("234273", "2")]
+
+    session = open_read_only_session(migrated)
+    try:
+        with pytest.raises(DBAPIError, match="read-only transaction"):
+            session.execute(delete(HoleScore))
+    finally:
+        session.close()
     assert table_counts(migrated)["hole_score"] == 540

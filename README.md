@@ -29,6 +29,7 @@ cp .env.example .env    # then set DATABASE_URL in .env
 | Variable | Used by | Notes |
 |---|---|---|
 | `DATABASE_URL` | Alembic, ingest, report | `postgresql+psycopg://USER:PASSWORD@HOST/DBNAME?sslmode=require`. Keep it only in `.env`, which is git-ignored. Never commit or print it. |
+| `ASA_GOLF_API_DATABASE_URL` | Local API | Optional. Intended for a dedicated read-only role (proposed in [docs/api-security.md](docs/api-security.md), not created yet). Falls back to `DATABASE_URL`. |
 | `ASA_GOLF_TEST_DATABASE_URL` | PostgreSQL integration tests | A disposable database whose name contains `test`. The tests drop and recreate its `public` schema, so never point it at Neon. |
 
 Load `.env` with `uv run --env-file .env …`. The Neon URL contains `&`, so `source .env` does not work.
@@ -75,6 +76,24 @@ On PostgreSQL the report runs in a read-only transaction. Metric definitions, st
 limitations (for example, intervals need at least three independent clusters) are in
 [docs/analytics.md](docs/analytics.md).
 
+## Local API
+
+```
+uv run --env-file .env python -m asa_golf.api    # http://127.0.0.1:8000, documentation at /api/v1/docs
+```
+
+The API is for local development only. It is not deployed and must not be exposed until authentication and
+the read-only database role are in place ([docs/api-security.md](docs/api-security.md)):
+
+- Only `GET` routes. On PostgreSQL every request runs in a read-only transaction.
+- The server binds to `127.0.0.1`. The app also refuses (403 `local_only`) any request whose client address
+  is not this machine or whose `Host` header is not `127.0.0.1` or `localhost`, even if it is started on
+  another interface.
+- There is no authentication yet: `asa_golf.api.security.current_viewer` is a development stub.
+- Database errors return a generic 503 without connection details.
+
+Endpoints and response formats are in [docs/api-proposal.md](docs/api-proposal.md).
+
 ## Tests and checks
 
 ```
@@ -86,7 +105,7 @@ bash scripts/check_secrets.sh    # fails if credentials are committed
 
 SQLite tests do not prove PostgreSQL compatibility. The integration tests in `tests/test_postgres.py` apply
 the migrations, check them against the models, ingest the saved 2025 events twice and check constraints and
-read-only transactions. Run them against a throwaway database:
+the read-only transactions of the report and the API. Run them against a throwaway database:
 
 ```
 createdb asa_golf_test   # or: docker run --rm -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=asa_golf_test -p 5432:5432 postgres:18.7
@@ -108,10 +127,11 @@ PostgreSQL 18.7 service container.
 | `src/asa_golf/analytics/` | Pure analytics engine (no database imports) |
 | `src/asa_golf/queries.py` | The only analytics code that reads the database |
 | `src/asa_golf/report.py` | Read-only analytics report (CLI) |
+| `src/asa_golf/api/` | Local read-only FastAPI app |
 | `alembic/` | Migrations |
 | `data/raw/clippd/` | Saved source pages for the loaded events |
-| `data/roster/` | Official UC Davis rosters |
-| `docs/` | Data sources, analytics methodology, API proposal and project summary |
+| `data/roster/` | Official UC Davis rosters (2021-22 to 2026-27) and the alias registry `aliases.json` |
+| `docs/` | Data sources, analytics, API, security, validation, dashboard requirements, historical data and project summary |
 | `tests/` | Unit, SQLite integration and PostgreSQL integration tests |
 
 ## Working rules

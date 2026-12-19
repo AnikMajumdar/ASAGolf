@@ -126,12 +126,20 @@ def player_trend(
     seasons: Iterable[str] | None = None,
     field_averages: FieldAverages | None = None,
     field_basis: FieldBasis = "team_score_proxy",
+    player_name: str | None = None,
 ) -> PlayerTrend:
-    """Trend, tournament comparison and consistency for one player, optionally limited to some seasons."""
+    """Trend, tournament comparison and consistency for one player, optionally limited to some seasons.
+
+    A player with no rounds gets an empty trend (every estimate "no_data") when `player_name` is given;
+    otherwise an unknown player is an error.
+    """
     own = [r for r in rounds if r.player_id == player_id]
-    if not own:
+    if own:
+        name = own[0].player_name
+    elif player_name is not None:
+        name = player_name
+    else:
         raise ValueError(f"no rounds for player {player_id}")
-    name = own[0].player_name
     selected = sorted(filter_rounds(own, seasons=seasons), key=lambda r: r.chronological_key)
     complete = [r for r in selected if r.is_complete]
     points = tuple(_round_point(r, field_averages) for r in complete)

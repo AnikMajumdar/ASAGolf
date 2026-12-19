@@ -24,7 +24,7 @@ from .models import (
     Tournament,
     TournamentRound,
 )
-from .schemas import RosterFile, RosterPlayer, TeamLeaderboard, TournamentData
+from .schemas import AliasRegistry, RosterFile, RosterPlayer, TeamLeaderboard, TournamentData
 
 TEAM_GENDER = "Women"
 TEAM_SCHOOL = "UC Davis"
@@ -36,8 +36,35 @@ def season_for(start: date) -> tuple[int, str]:
     return start_year, f"{start_year}-{str(start_year + 1)[-2:]}"
 
 
-def load_roster(path: Path) -> RosterFile:
-    return RosterFile.model_validate_json(Path(path).read_text(encoding="utf-8"))
+ALIAS_FILE_NAME = "aliases.json"
+
+
+def load_aliases(path: Path) -> AliasRegistry:
+    return AliasRegistry.model_validate_json(Path(path).read_text(encoding="utf-8"))
+
+
+def load_roster(path: Path, aliases: AliasRegistry | None = None) -> RosterFile:
+    """Load a season roster and attach every source spelling from the alias registry.
+
+    The registry is read from `aliases.json` next to the roster file unless one is passed in, so aliases are
+    kept in one place instead of in every season's file. A roster entry must use the canonical name, and its
+    printed official name must resolve to that same player, so no duplicate identity can be created.
+    """
+    path = Path(path)
+    roster = RosterFile.model_validate_json(path.read_text(encoding="utf-8"))
+    if aliases is None:
+        registry_path = path.parent / ALIAS_FILE_NAME
+        aliases = load_aliases(registry_path) if registry_path.exists() else AliasRegistry(players=[])
+    for player in roster.players:
+        if aliases.canonical(player.full_name) != player.full_name:
+            raise ValueError(f"{roster.season}: {player.full_name!r} is an alias; use {aliases.canonical(player.full_name)!r}")
+        if player.official_name and aliases.canonical(player.official_name) != player.full_name:
+            raise ValueError(f"{roster.season}: official name {player.official_name!r} does not resolve to {player.full_name!r}")
+        spellings = [*player.clippd_names, *aliases.aliases_for(player.full_name)]
+        if player.official_name:
+            spellings.append(player.official_name)
+        player.clippd_names = list(dict.fromkeys(spellings))
+    return roster
 
 
 def match_roster(clippd_name: str, roster: RosterFile) -> RosterPlayer | None:

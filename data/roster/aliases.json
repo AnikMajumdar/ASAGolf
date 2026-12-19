@@ -1,0 +1,23 @@
+{
+  "description": "Spellings used by result sources (Clippd, official result PDFs, the official roster display) mapped to the canonical player name stored in the database. Each canonical name is a UC Davis women's golfer on at least one official roster. Add an alias here once; every season's roster picks it up.",
+  "players": [
+    {
+      "canonical_name": "Abby Leighton",
+      "aliases": ["Abigail Leighton"],
+      "clippd_player_id": "25874",
+      "note": "Clippd and some result PDFs use her full first name."
+    },
+    {
+      "canonical_name": "Elle Rastvortseva",
+      "aliases": ["Elvira Rastvortseva"],
+      "clippd_player_id": "21158",
+      "note": "Clippd and result PDFs use Elvira; confirmed as the same player by the project manager on 2026-12-18."
+    },
+    {
+      "canonical_name": "Yu Bai",
+      "aliases": ["Yu \"Yoyo\" Bai"],
+      "clippd_player_id": "32860",
+      "note": "The official roster and Clippd (2025-26 on) print the nickname; the database identity is Yu Bai."
+    }
+  ]
+}
