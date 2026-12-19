@@ -1,0 +1,108 @@
+"""Integration tests on PostgreSQL, the production database engine (Neon).
+
+The SQLite tests do not show that the migrations, constraints and read-only transactions behave the same way
+on PostgreSQL. These tests need a disposable database in ASA_GOLF_TEST_DATABASE_URL and are skipped otherwise.
+"""
+
+import json
+from pathlib import Path
+
+import pytest
+from alembic import command
+from sqlalchemy import delete, func, inspect, select, text, update
+from sqlalchemy.engine import Engine
+from sqlalchemy.exc import DBAPIError, IntegrityError
+from sqlalchemy.orm import Session
+
+from asa_golf.clippd import parse_team_results, parse_tournament, read_board
+from asa_golf.ingest import ingest_team_results, ingest_tournament, load_roster, register_source
+from asa_golf.models import Base, HoleScore, RoundScore, TeamResult, TeamRoundResult
+from asa_golf.report import main as report_main
+
+pytestmark = pytest.mark.postgres
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGES = [ROOT / "data/raw/clippd/234273_2025_big_west_women_team.html",
+         ROOT / "data/raw/clippd/232994_2025_thompson_invitational_team.html"]
+ROSTER = ROOT / "data/roster/ucdavis_womens_golf_2024-25.json"
+LOADED_COUNTS = {
+    "season": 1, "source_document": 2, "tournament": 2, "course": 2, "tournament_round": 6, "hole_par_yards": 108,
+    "player": 5, "roster_membership": 5, "round_score": 30, "hole_score": 540, "school_team": 22, "team_result": 26,
+    "team_round_result": 78,
+}
+
+
+@pytest.fixture
+def migrated(empty_postgres: Engine, alembic_config) -> Engine:
+    command.upgrade(alembic_config, "head")
+    return empty_postgres
+
+
+def ingest_pages(engine: Engine) -> None:
+    roster = load_roster(ROSTER)
+    with Session(engine) as session, session.begin():
+        for page in PAGES:
+            board = read_board(page)
+            data, source = parse_tournament(board), register_source(session, page, board)
+            ingest_tournament(session, data, roster, source)
+            ingest_team_results(session, data, parse_team_results(board), source)
+
+
+def table_counts(engine: Engine) -> dict[str, int]:
+    with engine.connect() as connection:
+        return {name: connection.scalar(select(func.count()).select_from(table))
+                for name, table in Base.metadata.tables.items()}
+
+
+def test_migrations_build_the_model_schema_and_downgrade_cleanly(empty_postgres, alembic_config):
+    command.upgrade(alembic_config, "head")
+    command.check(alembic_config)  # raises when the migrated schema and the models differ
+    assert set(inspect(empty_postgres).get_table_names()) == set(Base.metadata.tables) | {"alembic_version"}
+
+    command.downgrade(alembic_config, "base")
+    assert set(inspect(empty_postgres).get_table_names()) == {"alembic_version"}
+
+    command.upgrade(alembic_config, "head")
+    command.check(alembic_config)
+
+
+def test_ingest_is_idempotent_and_keeps_team_result_ids(migrated):
+    ingest_pages(migrated)
+    assert table_counts(migrated) == LOADED_COUNTS
+    with Session(migrated) as session:
+        team_ids = sorted(session.scalars(select(TeamResult.id)))
+
+    ingest_pages(migrated)
+    assert table_counts(migrated) == LOADED_COUNTS
+    with Session(migrated) as session:
+        assert sorted(session.scalars(select(TeamResult.id))) == team_ids
+
+
+def test_constraints_are_enforced(migrated):
+    ingest_pages(migrated)
+    with Session(migrated) as session:
+        score_id = session.scalar(select(RoundScore.id).limit(1))
+        with pytest.raises(IntegrityError, match="ck_strokes_range"):
+            session.execute(update(HoleScore).where(HoleScore.round_score_id == score_id).values(strokes=0))
+        session.rollback()
+
+        team = session.scalars(select(TeamResult).limit(1)).one()
+        # Round 9 does not exist, so the composite key to tournament_round rejects it.
+        session.add(TeamRoundResult(team_result_id=team.id, tournament_id=team.tournament_id, round_number=9,
+                                    strokes=300, to_par=12))
+        with pytest.raises(IntegrityError, match="team_round_result"):
+            session.flush()
+
+
+def test_report_reads_postgres_in_a_read_only_transaction(migrated, tmp_path):
+    ingest_pages(migrated)
+    output = tmp_path / "report.json"
+    report_main(["--season", "2024-25", "--format", "json", "--output", str(output)])
+    scope = json.loads(output.read_text(encoding="utf-8"))["scope"]
+    assert (scope["n_rounds"], scope["n_holes"], scope["n_team_results"]) == (30, 540, 26)
+
+    with Session(migrated) as session:
+        session.execute(text("SET TRANSACTION READ ONLY"))
+        with pytest.raises(DBAPIError, match="read-only transaction"):
+            session.execute(delete(HoleScore))
+    assert table_counts(migrated)["hole_score"] == 540

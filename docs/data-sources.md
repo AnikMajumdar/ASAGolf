@@ -1,11 +1,17 @@
-# ASA Golf: Data Sources and Proposed Schema (Phase 1, 2025 scope)
+# ASA Golf: Data Sources and Schema
 
-Status: 2025 scope implemented and tested. Migration generated. Not yet applied to Neon.
+Status:
+- The schema is at `237f7fc627f8` (team results and round details) on Neon.
+  - Applied on 2026-12-18, then the two loaded 2025 events were backfilled.
+  - The backfill was run twice with identical content, and the pre-existing data checksums were unchanged.
+- Neon holds 2 tournaments, 30 UC Davis rounds, 540 hole scores, 26 team results and 78 team rounds.
 
 ## Scope
 
 - UC Davis women's golf only.
-- Seasons: 2025 for now. 2022 onward is the target; 2022–2024 coverage is not yet found.
+- Seasons: 2022 onward is the target.
+  - Clippd covers 2023-24 onward.
+  - 2021-22 and 2022-23 exist only on the official UC Davis site (see Coverage).
 - Player records: UC Davis roster members only. Competitor data is kept at team/tournament level.
 - Only courses the team played in the in-scope events.
 
@@ -13,11 +19,18 @@ Status: 2025 scope implemented and tested. Migration generated. Not yet applied 
 
 | Source | Role | Access | Status |
 |---|---|---|---|
-| Clippd Scoreboard (`scoreboard.clippd.com`) | Hole-level strokes, course pars and yards | Automated HTML fetch; leaderboard JSON is embedded in Next.js RSC payloads | Used for 2025 events |
-| UC Davis Athletics roster (`ucdavisaggies.com/sports/womens-golf/roster`) | Authority for player roster membership | Automated HTML fetch | Used for roster allowlist |
-| El Macero Classic (UC Davis-hosted) | Men's event | n/a | Excluded: men's-only |
+| Clippd tournament page, team view (`/tournaments/{id}/scoring/team`) | Team leaderboard (every school: round strokes, to-par, position) **and** the full player leaderboard with hole strokes, pars and yards | Saved HTML; JSON embedded in Next.js RSC payloads | Preferred raw capture. Saved for both 2025 events |
+| Clippd tournament page, player view (`/scoring/player`) | Same player data; `teamLeaderboard` is null | Saved HTML | Used for the first 2025 load |
+| Clippd team page (`/teams/3540`, `/roster`, `/schedule?season=2024…2027`) | Current ranking snapshot and current-season events; Clippd roster (not authoritative); schedule 2023-24 onward | Ranking and roster are in the HTML. The schedule list is rendered by browser JavaScript | Used to build the tournament inventory |
+| Clippd Scoreboard Partner API (`partner.scoreboard.clippd.com`) | Search, teams, rosters, leaderboards, simple scores | Every endpoint needs a Bearer API key (401 without). Keys are issued by Clippd to integration partners | Not used; no key |
+| UC Davis Athletics roster (`ucdavisaggies.com/sports/womens-golf/roster/{season}`) | Authority for player roster membership | HTML | Used for roster allowlist |
+| UC Davis result PDFs (linked from `/sports/womens-golf/schedule/{season}`) | Team and individual round totals for 2021-22 and fall 2022; no hole data | PDF | Not used. If added, kept as a separate round-total-only dataset (see Historical Round Totals) |
+| El Macero Classic (UC Davis-hosted) | Men's event | n/a | Excluded: men's-only. The women's event at El Macero is Battle at the Boundary (Clippd 231699) |
 
-Clippd's `robots.txt` returns 404. Its terms have not been reviewed. Automated HTML collection was approved.
+Terms of use:
+- Clippd's `robots.txt` returns 404.
+- Clippd's Terms of Service (`/information/tos`) §10.3 prohibit accessing the Service with "spiders, robots, crawlers, and data mining tools". §5 limits the licence to personal, non-commercial use.
+- **Bulk or scheduled collection is paused** until Partner API access or written permission is obtained (project manager decision, 2026-12-18). No further Clippd events are ingested until then. Ingestion only parses saved files.
 
 ## Verified 2025 Data
 
@@ -30,50 +43,115 @@ Validation done:
 - Each round's 18 hole strokes sum to the reported round total (30 of 30 checked rounds, both events).
 - Each player's three round totals sum to the reported total.
 - Each UC Davis player name matches the official roster (2024–25 list).
+- Each UC Davis team round equals the best 4 of its 5 lineup scores. This holds for 6 of 6 rounds here and for 97 of 97 UC Davis team rounds across all 33 completed Clippd events.
 
 Not yet validated: hole values against an official scorecard or a second source.
 
-## Ingestion Rules (proposed)
+## Coverage (UC Davis women)
 
-1. Keep only rows where `schoolName == "UC Davis"` and the player is on the official roster for that season.
-2. Drop rounds with `playerStatus == SUBSTITUTE` or null strokes. Never store sentinel values (for example 100000).
+| Season | Clippd events (completed) | Notes |
+|---|---|---|
+| 2021-22 | none | Official roster and result PDFs only |
+| 2022-23 | none | Official roster. Result PDFs for the 4 fall events only |
+| 2023-24 | 230332, 230467, 230844, 231012, 231699, 231177, 231247, 231314, 232366 | The first four use the `legacy` course id. 231247 has a course discrepancy (see Known Source Discrepancies) |
+| 2024-25 | 233885, 234066, 232984, 233308, 233212, 233626, 232994, 233796, 234273, 236566 (NCAA Regional) | 232994 and 234273 are loaded |
+| 2025-26 | 239367, 239598, 238705, 238679, 238990, 238634, 239116, 239863, 239375, 240004 | Round 3 of 239598 was cancelled |
+| 2026-27 | 245327, 246452, 245216, 245218 | Six more events are scheduled for Feb–Apr 2027 |
+
+Every UC Davis player in these events is on that season's official roster. Name aliases (Clippd spelling → official roster name), listed in `clippd_names` in the roster files:
+- "Abigail Leighton" → Abby Leighton.
+- "Elvira Rastvortseva" → Elle Rastvortseva. Confirmed by the project manager on 2026-12-18 and added to the 2024-25 roster file. Both spellings use Clippd player id 21158 and resolve to one `player` row. Any future roster file for a season she played in must carry the same alias.
+- `Yu "Yoyo" Bai` → Yu Bai (same Clippd player id). Clippd uses this spelling only in 2025-26 and later, which have no roster file yet.
+
+## Known Source Discrepancies
+
+**Event 231247 (Silicon Valley Showcase, Mar 11–12, 2024): course identity.**
+
+| Source field | Value |
+|---|---|
+| Leaderboard course (`courses[]`) | Country Hills GC, Clippd course `GC-USA-6888`, par 71, 6,061 yards |
+| Tournament record (`venue`, `course`) | "Green Hills Country Club", "Green Hills Course" (Millbrae, CA) |
+| Same event in 2026 (Clippd 239863) | Green Hills CC, Clippd course `GC-USA-14845`, par 71, 6,081 yards, with the same 18-hole par sequence |
+
+Decision (project manager, 2026-12-18): accept the discrepancy without changing the source course identity.
+- When 231247 is ingested, its rounds keep `GC-USA-6888` / "Country Hills GC" exactly as the leaderboard reports.
+- `GC-USA-6888` and `GC-USA-14845` are not merged or treated as the same course. Equivalence is unverified; it would need a scorecard or confirmation from Clippd.
+- Consequence for analytics: hole-by-hole statistics group by course id, so the two Silicon Valley Showcase events are not pooled.
+
+## Historical Round Totals (2021-22, 2022-23)
+
+The official UC Davis result PDFs give team and individual round totals only, with no hole scores and no hole pars. Project manager decision (2026-12-18): if these are ever loaded, they form a **separate round-total-only dataset**:
+- They go in their own tables and are labelled round-total-only. They are never written to `round_score` or `hole_score`, which mean "a round with 18 hole scores" to the analytics engine.
+- Hole-level analytics (par types, start/finish segments, hole-by-hole) never read them. Missing hole data must never be implied or imputed.
+- Round-level comparisons that span both datasets must say which dataset each number comes from.
+- Nothing from these PDFs is loaded today.
+
+## Ingestion Rules
+
+1. Keep only player rows where `schoolName == "UC Davis"` and the player is on the official roster for that season.
+2. Drop players with `playerStatus == SUBSTITUTE` or missing hole strokes. Never store sentinel values (for example 100000).
 3. Reject any round where the hole sum differs from the reported total.
 4. Store course pars and yards per round from the tournament's `courses` payload.
-5. Keep the raw payload per tournament for re-parsing.
+5. Keep the raw payload per tournament for re-parsing, and record it in `source_document` (URL, path, SHA-256).
+6. Rounds marked `CANCELLED` in `roundStatuses` (keyed by roundId) keep their course setup with `status = 'CANCELLED'`. They have no player or team scores.
+7. Record each player round's `entry_type`: `team` for lineup players, `individual` for players competing alone. Also record `team_label` and `starting_hole`. Shotgun starts are common, so hole 1 is often not the first hole played.
+8. Golfstat-imported events report course id `legacy` with a blank name. They get the key `legacy:{tournamentId}` and the course name from the tournament record.
+9. Team results are stored for every school, at team level only. Rules:
+   - The team parser never reads player fields.
+   - Only complete tournaments are accepted.
+   - Each round's to-par must equal strokes − counting scores × par.
+   - Round strokes and to-par must sum to the totals.
+   - Ties are derived from shared positions.
+   - The UC Davis team score must equal the best counting scores of its lineup.
 
-## Proposed Schema (SQLAlchemy / Postgres)
+## Schema (SQLAlchemy / Postgres)
 
 ```
 season            (id, label UNIQUE, start_year UNIQUE)
-tournament        (id, clippd_tournament_id UNIQUE, season_id FK, name, venue, start_date, end_date)
+source_document   (id, source, url, raw_path, sha256 UNIQUE, retrieved_at NULL, ingested_at)
+tournament        (id, clippd_tournament_id UNIQUE, season_id FK, name, venue, start_date, end_date,
+                   is_complete NULL, team_counting_scores NULL, source_document_id FK NULL)
 course            (id, clippd_course_id UNIQUE, name)
-tournament_round  (tournament_id FK, round_number, course_id FK, total_par, total_yards, PK(tournament_id, round_number))
+tournament_round  (tournament_id FK, round_number, course_id FK, total_par, total_yards, status ('ACTIVE'|'CANCELLED'),
+                   PK(tournament_id, round_number))
 hole_par_yards    (tournament_id, round_number, hole_number, par, yards, PK(all three), FK to tournament_round)
 player            (id, full_name UNIQUE, clippd_player_id UNIQUE NULL)
 roster_membership (player_id FK, season_id FK, source_url, PK(player_id, season_id))
-round_score       (id, tournament_id FK, player_id FK, round_number, total_strokes, UNIQUE(tournament_id, player_id, round_number))
+round_score       (id, tournament_id FK, player_id FK, round_number, total_strokes, entry_type ('team'|'individual'),
+                   team_label NULL, starting_hole NULL (1–18), UNIQUE(tournament_id, player_id, round_number))
 hole_score        (round_score_id FK, hole_number, strokes, PK(round_score_id, hole_number), CHECK strokes BETWEEN 1 AND 20)
+school_team       (id, clippd_school_id UNIQUE, name)              -- Clippd ids are per gender; 3540 is UC Davis women
+team_result       (id, tournament_id FK, school_team_id FK, team_label, school_name_reported, position NULL, is_tied,
+                   rounds_counted, total_strokes NULL, total_to_par NULL, source_document_id FK,
+                   UNIQUE(tournament_id, school_team_id, team_label))
+team_round_result (team_result_id, round_number, tournament_id, strokes > 0, to_par, PK(team_result_id, round_number),
+                   FK(team_result_id, tournament_id) to team_result, FK(tournament_id, round_number) to tournament_round)
 ```
 
 Notes:
 - `season` is labelled by academic year (Aug–Jul), e.g. the Mar/Apr 2025 events are season `2024-25`.
 - `player` has no team membership column. Membership is by `roster_membership`.
-- Competitor schools are not stored. Only UC Davis rows reach the database.
-- `clippd_player_id` links to Clippd for re-ingestion. The roster match uses names listed in `data/roster/`. Clippd's "Abigail Leighton" maps to roster "Abby Leighton" through `clippd_names`.
-- Deferred from the first pass: `team_result` (the team leaderboard is not parsed yet) and `ingest_run` (load history).
-
+- Competitor schools appear only in `school_team` and `team_result`/`team_round_result`. No competitor player reaches the database.
+- `clippd_player_id` links to Clippd for re-ingestion. It is stable across Clippd name variants. The roster match uses names listed in `data/roster/`. Clippd's "Abigail Leighton" maps to roster "Abby Leighton" through `clippd_names`.
+- Clippd has no team hole-by-hole data. Team results are per round.
+- Not stored: Clippd ranking points and the ranking snapshot (only the current one is public), and the `competingPlayers` list.
 
 ## Pydantic Models (implemented in `src/asa_golf/schemas.py`)
 
-- `CourseRound`: 18 pars and yards per round; hole sums must equal the course totals.
-- `PlayerRound`: 18 hole strokes (1–20 each); hole sum must equal the round total.
-- `PlayerResult`: round totals must sum to the player total.
+- `CourseRound`: 18 pars and yards per round, plus round status. Hole sums must equal the course totals.
+- `PlayerRound`: 18 hole strokes (1–20 each) and the starting hole. The hole sum must equal the round total.
+- `PlayerResult`: entry type and team label. Round totals must sum to the player total.
+- `TeamResult` / `TeamRound` / `TeamLeaderboard`: team round strokes and to-par. Rounds must sum to the totals.
 - `RosterFile` / `RosterPlayer`: roster JSON in `data/roster/`, with Clippd name aliases.
 
 ## Open Items
 
-1. 2022–2024 Clippd events: not discovered. Clippd has no browsable index, and web search found no UC Davis tournament pages. Options: you supply tournament IDs, or we use golfstat's UC Davis schedule to find events.
-2. Scorecard cross-check for at least one 2025 event.
-3. Roster for 2022–2024 seasons: only 2024–25 and 2026–27 pages were fetched. Earlier rosters are needed for those seasons.
-4. Clippd terms of use review before scheduled collection.
-5. El Macero course eligibility for the women's team, if a women's event was played there.
+1. Clippd access (ToS §10.3): a Partner API key or written permission is needed before collecting the other 31 completed events. No further collection until then.
+2. Rosters for 2023-24, 2025-26 and 2026-27 are listed on the official site but not yet saved in `data/roster/`.
+3. 2021-22 and 2022-23 have no Clippd data. If the official result PDFs are added, they form a separate round-total-only dataset (see Historical Round Totals).
+4. Scorecard cross-check for at least one 2025 event.
+
+Resolved on 2026-12-18:
+- Migration `237f7fc627f8` was applied to Neon and the two loaded events were backfilled.
+- The "Elvira Rastvortseva" → Elle Rastvortseva alias is confirmed and applied.
+- The 231247 course discrepancy is accepted and documented, with the source course identity retained.
