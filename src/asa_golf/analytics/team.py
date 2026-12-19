@@ -101,7 +101,7 @@ def team_tournament_result(
 
     rounds = []
     for number in sorted({r.round_number for e in entries for r in e.rounds}):
-        scored = [(e, e.round_result(number)) for e in entries if e.round_result(number) is not None]
+        scored = [(e, r) for e in entries if (r := e.round_result(number)) is not None]
         own = focus.round_result(number)
         other_strokes = [r.strokes for e, r in scored if e is not focus]
         field_average = sum(other_strokes) / len(other_strokes) if other_strokes else None
@@ -120,8 +120,9 @@ def team_tournament_result(
     if len(comparable) < len(others):
         warnings.append(f"{len(others) - len(comparable)} other teams have a different number of rounds and are left out of total comparisons")
     totals = [e.total_strokes for e in comparable + [focus] if e.total_strokes is not None]
-    field_average_total = sum(e.total_strokes for e in comparable) / len(comparable) if comparable else None
-    placed = [e for e in entries if e.position is not None]
+    comparable_totals = [e.total_strokes for e in comparable if e.total_strokes is not None]
+    field_average_total = sum(comparable_totals) / len(comparable_totals) if comparable_totals else None
+    placed = [e.position for e in entries if e.position is not None]
     field_size = len(entries)
     return TeamTournamentResult(
         tournament_id=focus.tournament_id,
@@ -136,7 +137,7 @@ def team_tournament_result(
         is_tied=focus.is_tied,
         finish_label=None if focus.position is None else f"{'T' if focus.is_tied else ''}{focus.position}",
         finish_percentile=(field_size - focus.position) / (field_size - 1) if focus.position is not None and field_size > 1 else None,
-        teams_beaten=sum(e.position > focus.position for e in placed) if focus.position is not None else None,
+        teams_beaten=sum(p > focus.position for p in placed) if focus.position is not None else None,
         rounds_counted=counted,
         total_strokes=focus.total_strokes,
         total_to_par=focus.total_to_par,

@@ -88,7 +88,8 @@ def hole_stats(
             average_strokes=sum(h.strokes for _, h in obs) / len(obs),
             average_to_par=average_to_par,
             to_par_sd=sample_sd(to_par),
-            vs_par_type_average=average_to_par.mean - par_type_means[(course, tournament, par)],
+            vs_par_type_average=(average_to_par.mean - par_type_means[(course, tournament, par)]
+                                 if average_to_par.mean is not None else None),
             score_types=score_type_rates([(cluster_key(r, level), h) for r, h in obs]),
         ))
     return stats

@@ -144,7 +144,8 @@ def player_trend(
             course_names=tuple(dict.fromkeys(r.course_name for r in group)), n_rounds=len(group),
             scoring_average=_per_round((r.round_key, r.strokes) for r in group), average_to_par=t_to_par,
             total_to_par=sum(r.to_par for r in group),
-            vs_player_average_to_par=t_to_par.mean - average_to_par.mean if average_to_par.mean is not None else None,
+            vs_player_average_to_par=(t_to_par.mean - average_to_par.mean
+                                      if t_to_par.mean is not None and average_to_par.mean is not None else None),
             vs_other_rounds_to_par=mean_difference([r.to_par for r in group],
                                                    [r.to_par for r in complete if r.tournament_id != tournament_id]),
             average_strokes_vs_field=sum(vs_field) / len(vs_field) if len(vs_field) == len(group) else None,
@@ -152,7 +153,7 @@ def player_trend(
 
     to_par_values = [p.to_par for p in points]
     changes = [abs(b - a) for a, b in zip(to_par_values, to_par_values[1:])]
-    warnings = ()
+    warnings: tuple[str, ...] = ()
     if len(tournaments) < len(complete):
         warnings = (f"{len(complete)} rounds come from {len(tournaments)} tournaments: rounds in one tournament share a "
                     "course and conditions, so intervals that treat rounds as independent may be too narrow",)
@@ -169,7 +170,8 @@ def player_trend(
         average_strokes_vs_field=_per_round(
             ((p.tournament_id, p.round_number), p.strokes_vs_field) for p in points if p.strokes_vs_field is not None
         ),
-        to_par_trend=linear_trend([(i, t.average_to_par.mean) for i, t in enumerate(tournaments)]),
+        to_par_trend=linear_trend([(i, t.average_to_par.mean) for i, t in enumerate(tournaments)
+                                   if t.average_to_par.mean is not None]),
         by_par_type=scoring_by_par_type(selected, cluster_by="round"),
         consistency=RoundConsistency(
             n_rounds=len(to_par_values),

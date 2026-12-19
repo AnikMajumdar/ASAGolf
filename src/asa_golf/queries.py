@@ -100,9 +100,9 @@ def load_team_results(
         stmt = stmt.where(Tournament.clippd_tournament_id.in_(tournament_ids))
     rows = session.execute(stmt).all()
 
-    round_rows = session.execute(
+    round_rows = session.scalars(
         select(TeamRoundResult).where(TeamRoundResult.team_result_id.in_([row[0].id for row in rows]))
-    ).scalars() if rows else []
+    ).all() if rows else []
     team_rounds: dict[int, list[TeamRoundRecord]] = defaultdict(list)
     for r in round_rows:
         team_rounds[r.team_result_id].append(TeamRoundRecord(round_number=r.round_number, strokes=r.strokes, to_par=r.to_par))

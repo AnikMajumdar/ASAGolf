@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Lint, type check and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.12"
+      - name: Install dependencies from the lock file
+        run: uv sync --locked
+      - name: Check that no secrets are committed
+        run: bash scripts/check_secrets.sh
+      - name: Lint (ruff)
+        run: uv run ruff check .
+      - name: Type check (mypy)
+        run: uv run mypy
+      - name: Tests (SQLite; PostgreSQL tests run in the next job)
+        run: uv run pytest -q
+
+  postgres:
+    name: PostgreSQL migrations and integration tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        # Same major and minor version as the Neon production database.
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: asa_golf_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # A throwaway database inside the job. Never point CI at Neon.
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/asa_golf_test
+      ASA_GOLF_TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/asa_golf_test
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          python-version: "3.12"
+      - name: Install dependencies from the lock file
+        run: uv sync --locked
+      - name: Apply every migration to an empty database
+        run: uv run alembic upgrade head
+      - name: Check the models match the migrations
+        run: uv run alembic check
+      - name: Downgrade to an empty database and upgrade again
+        run: |
+          uv run alembic downgrade base
+          uv run alembic upgrade head
+          uv run alembic check
+      - name: PostgreSQL integration tests
+        run: uv run pytest -q -m postgres

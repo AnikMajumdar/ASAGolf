@@ -13,7 +13,8 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 target_metadata = Base.metadata
-config.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL"])
+# configparser treats "%" as interpolation, so escape it for URLs with percent-encoded characters.
+config.set_main_option("sqlalchemy.url", os.environ["DATABASE_URL"].replace("%", "%%"))
 
 
 def run_migrations_offline() -> None:
