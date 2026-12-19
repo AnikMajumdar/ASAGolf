@@ -299,7 +299,10 @@ def _wilson(p: float, n: float, z: float) -> Interval:
     denominator = 1.0 + z * z / n
     centre = (p + z * z / (2.0 * n)) / denominator
     half = z * math.sqrt(p * (1.0 - p) / n + z * z / (4.0 * n * n)) / denominator
-    return Interval(low=max(0.0, centre - half), high=min(1.0, centre + half))
+    # The bounds are exactly 0 at p = 0 and exactly 1 at p = 1; rounding can otherwise leave a tiny residue.
+    low = 0.0 if p == 0.0 else max(0.0, centre - half)
+    high = 1.0 if p == 1.0 else min(1.0, centre + half)
+    return Interval(low=low, high=high)
 
 
 def clustered_proportion(observations: Iterable[tuple[Hashable, bool]]) -> Proportion:
