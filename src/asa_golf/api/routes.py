@@ -1,8 +1,11 @@
 """API routes. Each route loads records through `asa_golf.queries` and calls the analytics engine.
 
-Identifiers are natural keys: Clippd tournament ids, Clippd course ids, and database player ids, which
-ingestion never recreates. Competitors appear only as schools in team results; no route returns
-competitor player data, because none is stored.
+Identifiers are natural keys: Clippd tournament ids, Clippd course ids, historical event slugs, and database
+player ids, which ingestion never recreates. Competitors appear only as schools in team results; no route
+returns competitor player data, because none is stored.
+
+The `/historical` routes serve the 2021-22 and 2022-23 round totals, which have no hole scores. They never feed
+the hole-level routes. Results whose identity is held appear only in an event's `unresolved_entries`.
 """
 
 import re
@@ -31,6 +34,7 @@ from ..analytics import (
     hole_stats,
     player_trend,
     rank_holes,
+    round_total_summary,
     scoring_by_par_type,
     segment_analysis,
     team_summary,
@@ -39,10 +43,14 @@ from ..analytics import (
 from ..models import Course
 from ..queries import (
     data_version,
+    get_historical_event,
     get_player,
+    historical_player_results,
+    list_historical_events,
     list_players,
     list_tournaments,
     load_player_rounds,
+    load_round_total_records,
     load_team_results,
     season_overview,
 )
@@ -51,6 +59,10 @@ from .models import (
     Envelope,
     ErrorResponse,
     Health,
+    HistoricalEventDetail,
+    HistoricalEventItem,
+    HistoricalPlayerEvent,
+    HistoricalPlayerOut,
     Meta,
     PlayerItem,
     PlayerList,
@@ -60,14 +72,17 @@ from .models import (
 )
 from .security import current_viewer
 
-API_VERSION = "1.0.0"
+API_VERSION = "1.1.0"
 SEASON_PATTERN = re.compile(r"^\d{4}-\d{2}$")
 ID_PATTERN = r"^[A-Za-z0-9:_-]{1,40}$"
+EVENT_ID_PATTERN = r"^\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,100}$"
 
 ERRORS: dict[int | str, dict[str, Any]] = {
-    404: {"model": ErrorResponse, "description": "Unknown player, tournament or course"},
+    401: {"model": ErrorResponse, "description": "oidc mode: missing, invalid or expired access token"},
+    403: {"model": ErrorResponse, "description": "Request not made on this machine (local_only), or no role that may read"},
+    404: {"model": ErrorResponse, "description": "Unknown player, tournament, course or historical event"},
     422: {"model": ErrorResponse, "description": "Invalid filter or parameter"},
-    503: {"model": ErrorResponse, "description": "Database not configured or unreachable"},
+    503: {"model": ErrorResponse, "description": "Database not configured or unreachable, or identity provider unreachable"},
 }
 router = APIRouter(prefix="/api/v1", dependencies=[Depends(current_viewer)], responses=ERRORS)
 
@@ -103,6 +118,8 @@ TournamentFilter = Annotated[str | None, Query(pattern=ID_PATTERN, description="
 TournamentPath = Annotated[str, Path(pattern=ID_PATTERN, description="Clippd tournament id, e.g. 234273")]
 PlayerPath = Annotated[int, Path(ge=1, description="Player id from /players")]
 CoursePath = Annotated[str, Path(pattern=ID_PATTERN, description="Clippd course id, e.g. EB-USA-207")]
+EventPath = Annotated[str, Path(pattern=EVENT_ID_PATTERN,
+                                description="Historical event id from /historical/events, e.g. 2022-10-21-stanford-intercollegiate")]
 
 
 def envelope(session: Session, data: Any, **filters: Any) -> Envelope:
@@ -169,11 +186,14 @@ def _player_trend(session: Session, player: dict, seasons: list[str] | None) -> 
 def player_summary(player_id: PlayerPath, session: SessionDep, season: Seasons) -> Envelope:
     player = require_player(session, player_id)
     trend = _player_trend(session, player, season)
+    historical = historical_player_results(session, player_id, seasons=season)
     summary = PlayerSummaryOut(
         player_id=player_id, name=player["name"], roster_seasons=player["roster_seasons"],
         seasons_with_rounds=list(trend.seasons), n_rounds=trend.n_rounds, n_tournaments=len(trend.tournaments),
         scoring_average=trend.scoring_average, average_to_par=trend.average_to_par,
         average_strokes_vs_field=trend.average_strokes_vs_field, consistency=trend.consistency, warnings=list(trend.warnings),
+        historical_events=len(historical),
+        historical_rounds=sum(r["strokes"] is not None for e in historical for r in e["rounds"]),
     )
     return envelope(session, summary, player_id=player_id, season=season)
 
@@ -314,3 +334,33 @@ def tournament_scorecards(tournament_id: TournamentPath, session: SessionDep, pl
                    for h in sorted(r.holes, key=lambda h: h.hole_number)],
         ))
     return envelope(session, cards, tournament_id=tournament_id, player_id=player_id, round_number=round_number)
+
+
+# --- Historical round totals (2021-22, 2022-23) -------------------------------------------------------------
+
+@router.get("/historical/events", response_model=Envelope[list[HistoricalEventItem]], tags=["historical"])
+def historical_events(session: SessionDep, season: Seasons) -> Envelope:
+    """Events from the official result PDFs: round totals only, no hole data."""
+    items = [HistoricalEventItem(**e) for e in list_historical_events(session, seasons=season)]
+    return envelope(session, items, season=season)
+
+
+@router.get("/historical/events/{event_id}", response_model=Envelope[HistoricalEventDetail], tags=["historical"])
+def historical_event(event_id: EventPath, session: SessionDep) -> Envelope:
+    """Every team row (team level only), UC Davis player results, and UC Davis results whose identity is held."""
+    event = get_historical_event(session, event_id)
+    if event is None:
+        raise ApiError(404, "historical_event_not_found", f"no historical event with id {event_id}")
+    return envelope(session, HistoricalEventDetail(**event), event_id=event_id)
+
+
+@router.get("/historical/players/{player_id}", response_model=Envelope[HistoricalPlayerOut], tags=["historical"])
+def historical_player(player_id: PlayerPath, session: SessionDep, season: Seasons) -> Envelope:
+    """A roster player's round-total results, with a summary that treats each event as one independent unit."""
+    player = require_player(session, player_id)
+    out = HistoricalPlayerOut(
+        player_id=player_id, name=player["name"], roster_seasons=player["roster_seasons"],
+        events=[HistoricalPlayerEvent(**e) for e in historical_player_results(session, player_id, seasons=season)],
+        summary=round_total_summary(load_round_total_records(session, seasons=season, player_ids=[player_id])),
+    )
+    return envelope(session, out, player_id=player_id, season=season)

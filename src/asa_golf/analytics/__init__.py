@@ -14,6 +14,7 @@ from .records import (
     TeamRoundRecord,
     filter_rounds,
 )
+from .round_totals import RoundTotalRecord, RoundTotalSummary, round_total_summary
 from .scoring import ParTypeScoring, ScoringBreakdown, scoring_by_par_type
 from .segments import SegmentAnalysis, segment_analysis
 from .team import TeamSummary, TeamTournamentResult, field_average_per_counting_score, team_summary, team_tournament_result
@@ -27,6 +28,8 @@ __all__ = [
     "PlayerComparison",
     "PlayerRoundRecord",
     "PlayerTrend",
+    "RoundTotalRecord",
+    "RoundTotalSummary",
     "ScoringBreakdown",
     "SegmentAnalysis",
     "TeamResultRecord",
@@ -39,6 +42,7 @@ __all__ = [
     "hole_stats",
     "player_trend",
     "rank_holes",
+    "round_total_summary",
     "scoring_by_par_type",
     "segment_analysis",
     "team_summary",

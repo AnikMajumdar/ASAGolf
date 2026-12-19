@@ -1,6 +1,8 @@
 # ASA Golf: Coaching Dashboard Requirements
 
-Status: requirements only. The frontend is not built, and no frontend framework has been chosen. Every metric below is served by the local API (`docs/api-proposal.md`); the formulas are in `docs/analytics.md`.
+Status: requirements only. The frontend is not built, and no frontend framework has been chosen. Dashboard work starts only after the project manager approves the Sprint 4 backend readiness checkpoint.
+
+Every metric below is served by the local API (contract v1.1, `docs/api-proposal.md`); the formulas are in `docs/analytics.md`. The dashboard reads data only through the API, never from database tables.
 
 ## Rules for every view
 
@@ -16,10 +18,14 @@ Status: requirements only. The frontend is not built, and no frontend framework 
    - The raw start-vs-finish difference includes hole difficulty. Show it with the within-hole estimate, and show "not measurable" when that has no estimate.
 5. **Competitors:** they appear only as schools (team positions and team scores). There is no competitor player view.
 6. **Coverage:**
-   - A banner shows the data version (`meta.data_version`) and what is loaded. Today that is 2024-25, with 2 tournaments, because Clippd collection is paused.
-   - Seasons with round totals only (2021-22, 2022-23) must be shown separately and labelled. They are never mixed into hole-level charts.
+   - A banner shows the data version (`meta.data_version`) and what is loaded: hole-level data for 2024-25 (2 tournaments, because Clippd collection is paused) and round totals for 2021-22 and 2022-23 (17 events).
+   - Use `/seasons` (`data_granularity`) to decide which views a season can have. Seasons with round totals only (2021-22, 2022-23) are shown separately and labelled. They are never mixed into hole-level charts.
+   - Refresh cached data after any load: `data_version` changes when a new source document is loaded, but not when an existing one is re-loaded.
 7. **No causal language:** no "fatigue", "pressure" and so on. Describe what happened and how certain it is.
 8. **Access:** the dashboard shows named student-athletes. It must sit behind authentication before it is shared (`docs/api-security.md`).
+   - In `oidc` mode it sends the signed-in user's access token as `Authorization: Bearer <token>`.
+   - `coach` and `analyst` may see everything. Athlete (`player`) access is refused until the project manager decides how it works.
+   - Handle 401 (sign in again), 403 (no access) and 503 (database or identity provider unavailable) with clear messages.
 9. **Accessibility:** use colour-blind-safe palettes (score types must not rely on colour alone) and give every chart a table alternative.
 
 ## 1. Team Overview
@@ -60,7 +66,7 @@ Status: requirements only. The frontend is not built, and no frontend framework 
 
 | Metric | Endpoint | Notes |
 |---|---|---|
-| Rounds, tournaments, scoring average, average to par, vs field (proxy) | `/players/{id}/summary` | Show warnings (rounds sharing tournaments) |
+| Rounds, tournaments, scoring average, average to par, vs field (proxy) | `/players/{id}/summary` | Show warnings (rounds sharing tournaments). `historical_events` and `historical_rounds` say whether a Historical tab applies |
 | Consistency: SD of round to par (with interval), mean change between rounds, best and worst round | `/players/{id}/summary` | |
 | Rounds in date order: strokes, to par, field average, vs field | `/players/{id}/trends` (`rounds`) | |
 | Per tournament: average to par, vs own average, vs other rounds (Welch difference) | `/players/{id}/trends` (`tournaments`) | |
@@ -78,7 +84,7 @@ Status: requirements only. The frontend is not built, and no frontend framework 
 - consistency shown as a range band.
 
 **Filters:**
-- the player selector lists roster players for the selected season (`/players?season=`);
+- the player selector lists roster players for the selected season (`/players?season=`). `rounds` counts hole-level rounds and `historical_rounds` counts round totals, so a 2021-22 player is not shown as having no data;
 - season and tournament filters.
 
 **Limitations:**
@@ -118,12 +124,42 @@ Status: requirements only. The frontend is not built, and no frontend framework 
 - Event 231247's course is stored as Clippd reports it ("Country Hills GC"); see `docs/data-sources.md`.
 - A cancelled round has no scores.
 
-## Later: historical round totals (2021-22, 2022-23)
+## 4. Historical (round totals): 2021-22 and 2022-23
 
-The round-total dataset is approved and loaded in Neon (17 events, 2026-12-18; see `docs/historical-round-totals.md`), but the API does not expose it yet. A separate "Historical (round totals)" tab can show:
-- scoring average, score to par (where the course par is known), round consistency, team finishes and season trends.
+**Purpose:** the team's and players' results in the seasons before hole-level data exists, from the official UC Davis result PDFs (17 events; `docs/historical-round-totals.md`).
 
-Rules for that tab:
-- It must never show par-type, hole, score-type or start/finish analysis for those seasons.
-- Results of held identities (Linette Jun, Alexandra Tomita) appear only inside team results, never as players.
-- Until the API serves this data: 2021-22 and 2022-23 appear in `/seasons` with zero tournaments, and players seen only in those seasons have zero rounds in `/players`. The dashboard must not read that as "no data".
+| Metric | Endpoint | Notes |
+|---|---|---|
+| Events per season with dates, venue, course, rounds, par and its source, and the UC Davis finish and round strokes | `/historical/events?season=` | `review_status` and `review_note` explain events loaded under review decisions |
+| One event: every school's team row (position, rounds, total, to par), UC Davis player results, held entries | `/historical/events/{event_id}` | Team level only for other schools |
+| Source discrepancies | `/historical/events/{event_id}` (`teams[].review_status`, `total_minus_rounds`) | E.g. Gunrock 2022: Sacramento State's printed 866 vs rounds that add to 865. Show both values; never correct them |
+| A player's events, rounds, totals and to par | `/historical/players/{id}?season=` (`events`) | `name_as_printed` shows the source spelling (e.g. "Marina Mata De La Barata") |
+| A player's round-total scoring average and average to par | `/historical/players/{id}` (`summary`) | Each event is one cluster: no interval below 3 events |
+| Season coverage | `/seasons` | `historical_events`, `historical_player_rounds` |
+
+**Visualizations:**
+- a season results table (date, event, finish, field size, team total, to par);
+- one event's team leaderboard, highlighting UC Davis, with a visible flag on discrepant rows;
+- a player's round totals over time (strokes, or to par where known), with event markers;
+- scoring-average cards that always show n and the number of events.
+
+**Rules:**
+- **No hole-level views:** never show par-type, hole, score-type or start/finish analysis for these seasons. The data does not exist.
+- **Separate datasets:** never combine round totals with hole-level rounds in one average, chart or trend without labelling which dataset each value comes from.
+- **Held identities:** results of held identities (Linette Jun, Alexandra Tomita) appear only in an event's `unresolved_entries`, labelled "identity unresolved". Never list them as players or include them in player statistics. Their scores are part of the UC Davis team result.
+- **Missing values:** a value the PDF does not print is shown as missing, never filled in. For example, there are no team totals for the single-round Causeway 2023.
+- **Clippd links:** the two "California" rows at Causeway 2023 are separate entries, and neither links to a Clippd team.
+
+**Limitations:**
+- Round totals only.
+- Par is derived from printed scores to par in most events; `par_source` says which.
+- Three 2022-23 events have no official PDF and are not shown.
+- Analytics across historical team results (such as the average finish) are not served yet; show per-event data.
+
+## Remaining gaps (2026-12-18)
+
+- **Data coverage:** 2023-24, 2025-26 and most of 2024-25 have no data until Clippd grants access.
+- **Athlete access:** the `player` role is refused; the PM must decide how athletes see their own data.
+- **Historical team analytics:** no summary statistics across events yet.
+- **Data version:** no load-history table, so `data_version` misses re-loads of existing documents.
+- **Hosting and deployment:** not decided (`docs/deployment.md`).

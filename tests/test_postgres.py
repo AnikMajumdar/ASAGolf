@@ -10,8 +10,9 @@ from pathlib import Path
 import pytest
 from alembic import command
 from fastapi.testclient import TestClient
-from sqlalchemy import delete, func, inspect, select, text, update
-from sqlalchemy.engine import Engine
+from role_sql import ROLE, statements
+from sqlalchemy import create_engine, delete, func, inspect, select, text, update
+from sqlalchemy.engine import Connection, Engine, make_url
 from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
@@ -29,6 +30,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGES = [ROOT / "data/raw/clippd/234273_2025_big_west_women_team.html",
          ROOT / "data/raw/clippd/232994_2025_thompson_invitational_team.html"]
 ROSTER = ROOT / "data/roster/ucdavis_womens_golf_2024-25.json"
+LOCAL = {"base_url": "http://127.0.0.1:8000", "client": ("127.0.0.1", 50000)}
 LOADED_COUNTS = {
     "season": 1, "source_document": 2, "tournament": 2, "course": 2, "tournament_round": 6, "hole_par_yards": 108,
     "player": 5, "roster_membership": 5, "round_score": 30, "hole_score": 540, "school_team": 22, "team_result": 26,
@@ -149,3 +151,62 @@ def test_historical_load_is_idempotent_and_needs_roster_membership(migrated):
                                      review_status="validated"))
         with pytest.raises(IntegrityError, match="roster_membership"):
             session.flush()
+
+
+def load_everything(engine: Engine) -> None:
+    ingest_pages(engine)
+    with Session(engine) as session, session.begin():
+        load_all(session, ROOT)
+
+
+def test_historical_api_on_postgres(migrated):
+    load_everything(migrated)
+    with TestClient(create_app(migrated), **LOCAL) as client:
+        seasons = {s["label"]: s for s in client.get("/api/v1/seasons").json()["data"]}
+        assert [(label, s["data_granularity"], s["historical_events"]) for label, s in seasons.items()] == [
+            ("2021-22", "round_totals", 10), ("2022-23", "round_totals", 7), ("2024-25", "hole_level", 0)]
+        assert len(client.get("/api/v1/historical/events").json()["data"]) == 17
+        gunrock = client.get("/api/v1/historical/events/2022-02-28-gunrock-invitational").json()["data"]
+        assert [(t["school_name"], t["total_strokes"], t["rounds_sum"]) for t in gunrock["teams"] if t["total_minus_rounds"]] \
+            == [("Sacramento State", 866, 865)]
+        danner = next(p for p in client.get("/api/v1/players").json()["data"]["players"] if p["name"] == "Naomi Danner")
+        summary = client.get(f"/api/v1/historical/players/{danner['player_id']}").json()["data"]["summary"]
+        assert (summary["n_events"], summary["n_rounds"], summary["scoring_average"]["status"]) == (17, 49, "ok")
+
+
+def drop_role(connection: Connection) -> None:
+    if connection.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = :role"), {"role": ROLE}):
+        connection.execute(text(f"DROP OWNED BY {ROLE}"))  # also revokes its database privileges
+        connection.execute(text(f"DROP ROLE {ROLE}"))
+
+
+def test_the_documented_read_only_role_reads_everything_and_writes_nothing(migrated, postgres_url):
+    load_everything(migrated)
+    password = "test-only-password"
+    with migrated.begin() as connection:
+        drop_role(connection)  # left over from an interrupted run
+        for statement in statements(make_url(postgres_url).database or "", password):
+            connection.execute(text(statement))
+    role_engine = create_engine(make_url(postgres_url).set(username=ROLE, password=password))
+    try:
+        with role_engine.connect() as connection:
+            assert connection.scalar(text("SHOW default_transaction_read_only")) == "on"
+            privileges = connection.execute(text(
+                "SELECT tablename, has_table_privilege(:role, quote_ident(tablename), 'SELECT'), "
+                "has_table_privilege(:role, quote_ident(tablename), 'INSERT,UPDATE,DELETE,TRUNCATE') "
+                "FROM pg_tables WHERE schemaname = 'public'"), {"role": ROLE}).all()
+            assert {table for table, can_read, _ in privileges if can_read} == set(Base.metadata.tables)
+            assert "alembic_version" in {table for table, _, _ in privileges}
+            assert not [table for table, _, can_write in privileges if can_write]
+            assert connection.scalar(text("SELECT has_schema_privilege(:role, 'public', 'CREATE')"), {"role": ROLE}) is False
+        with role_engine.connect() as connection, pytest.raises(DBAPIError):
+            connection.execute(text("DELETE FROM hole_score"))
+        with TestClient(create_app(role_engine), **LOCAL) as client:
+            for path in ("/health", "/seasons", "/players", "/team/results", "/historical/events",
+                         "/historical/events/2023-02-27-the-causeway-invitational"):
+                assert client.get(f"/api/v1{path}").status_code == 200, path
+    finally:
+        role_engine.dispose()
+        with migrated.begin() as connection:
+            drop_role(connection)
+    assert table_counts(migrated)["hole_score"] == 540
