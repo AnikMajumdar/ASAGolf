@@ -12,7 +12,7 @@ Status: requirements only. The frontend is not built, and no frontend framework 
    - Show `warnings` in a tooltip or footnote.
 3. **Score to par:** compare across courses and holes using score to par, never raw strokes. Show raw strokes only as context.
 4. **Labels:** state what each number is.
-   - "vs field" for players is a team-score proxy: the other schools' average counting score.
+   - "vs field" for players is a team-score proxy: the other schools' average counting score. The API labels it (`field_basis: "team_score_proxy"` in `/players/{id}/trends`, and a warning in `/players/{id}/summary`); show it as a proxy, never as a field scoring average.
    - The raw start-vs-finish difference includes hole difficulty. Show it with the within-hole estimate, and show "not measurable" when that has no estimate.
 5. **Competitors:** they appear only as schools (team positions and team scores). There is no competitor player view.
 6. **Coverage:**
