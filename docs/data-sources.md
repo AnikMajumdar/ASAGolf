@@ -51,8 +51,8 @@ Not yet validated: hole values against an official scorecard or a second source.
 
 | Season | Clippd events (completed) | Notes |
 |---|---|---|
-| 2021-22 | none | Official roster and result PDFs only |
-| 2022-23 | none | Official roster. Result PDFs for the 4 fall events only |
+| 2021-22 | none | Official roster. 10 official result PDFs: 8 loaded as round totals, 2 pending review |
+| 2022-23 | none | Official roster. 7 official result PDFs (4 from the schedule, 3 from recap links): 6 loaded as round totals, 1 pending review; 3 events have no official PDF |
 | 2023-24 | 230332, 230467, 230844, 231012, 231699, 231177, 231247, 231314, 232366 | The first four use the `legacy` course id. 231247 has a course discrepancy (see Known Source Discrepancies) |
 | 2024-25 | 233885, 234066, 232984, 233308, 233212, 233626, 232994, 233796, 234273, 236566 (NCAA Regional) | 232994 and 234273 are loaded |
 | 2025-26 | 239367, 239598, 238705, 238679, 238990, 238634, 239116, 239863, 239375, 240004 | Round 3 of 239598 was cancelled |
@@ -80,11 +80,13 @@ Decision (project manager, 2026-12-18): accept the discrepancy without changing 
 
 ## Historical Round Totals (2021-22, 2022-23)
 
-The official UC Davis result PDFs give team and individual round totals only, with no hole scores and no hole pars. Project manager decision (2026-12-18): if these are ever loaded, they form a **separate round-total-only dataset**:
-- They go in their own tables and are labelled round-total-only. They are never written to `round_score` or `hole_score`, which mean "a round with 18 hole scores" to the analytics engine.
-- Hole-level analytics (par types, start/finish segments, hole-by-hole) never read them. Missing hole data must never be implied or imputed.
+The official UC Davis result PDFs give team and individual round totals only, with no hole scores and no hole pars. Project manager decisions (2026-12-18): they form a **separate round-total-only dataset**, and the `hist_*` schema is approved.
+- They are stored only in the `hist_*` tables (migration `37671f2ff250`), never in `round_score` or `hole_score`, which mean "a round with 18 hole scores" to the analytics engine.
+- Hole-level analytics (par types, start/finish segments, hole-by-hole) never read them. Missing hole data is never implied or imputed.
 - Round-level comparisons that span both datasets must say which dataset each number comes from.
-- Nothing from these PDFs is loaded today.
+- **Sources:** 17 official PDFs (`data/raw/ucdavis/results/`).
+- **Loaded into Neon on 2026-12-18:** 14 events. 3 are pending review and 3 recap-only events are excluded. Linette Jun and Alexandra Tomita are held unresolved.
+- Details, the event-by-event status and the pending decisions: `docs/historical-round-totals.md`.
 
 ## Ingestion Rules
 
