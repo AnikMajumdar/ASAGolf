@@ -65,6 +65,8 @@ def test_players(client):
     assert summary["average_strokes_vs_field"]["n"] == 6 and summary["warnings"]
     trend = get(client, f"/players/{vani['player_id']}/trends", season="2024-25")["data"]
     assert [t["tournament_id"] for t in trend["tournaments"]] == ["232994", "234273"]
+    assert trend["field_basis"] == "team_score_proxy"
+    assert any("not a true field scoring average" in w for w in summary["warnings"])
     scoring = get(client, f"/players/{vani['player_id']}/scoring", tournament_id="234273")["data"]
     assert scoring["n_rounds"] == 3 and scoring["cluster_level"] == "round"
     empty = get(client, f"/players/{vani['player_id']}/trends", season="2022-23")["data"]
