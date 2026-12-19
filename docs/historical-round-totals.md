@@ -3,9 +3,9 @@
 Status (2026-12-18):
 - **Schema:** approved by the project manager on 2026-12-18 and implemented as migration `37671f2ff250` (seven `hist_*` tables). Applied to Neon on 2026-12-18.
 - **Data:** all 17 official result PDFs are in the repository and parsed reproducibly.
-  - 14 events are loaded into Neon.
-  - 3 are pending review and wait for project manager decisions.
-  - 3 more events have no official PDF and are excluded.
+  - All 17 events are loaded into Neon: 9 validated and 8 reviewed under documented project manager decisions.
+  - 3 more schedule events have no official PDF and are excluded.
+  - No event is pending review.
 - **Hole-level data:** the hole-level tables, the analytics engine and the API are unchanged.
 
 ## Why a separate dataset
@@ -78,7 +78,7 @@ All child tables cascade on delete from their parent. A round's `strokes` is pre
 - **Review status:** rows carry a review status, so a value printed inconsistently in the source can be kept exactly as printed and flagged (`source_discrepancy`). An event loaded under decisions is `reviewed`, and its `review_note` lists them.
 - **Names and links:**
   - `identity_basis` records whether a player matched by roster name or by alias, and `name_as_printed` keeps the source spelling.
-  - `school_team_id` is set only when the printed name matches exactly one Clippd team name and appears once in the event. 59 of 204 team rows are linked, including UC Davis (Clippd 3540).
+  - `school_team_id` is set only when the printed name matches exactly one Clippd team name and appears once in the event. 77 of 244 team rows are linked, including UC Davis (Clippd 3540).
 
 ## Validation
 
@@ -123,8 +123,8 @@ Loading is idempotent: rows are matched on natural keys and updated in place. On
 | 2021-22 | Ron Moore Women's Intercollegiate | 2021-10-08 – 10-10 | Loaded, reviewed | 14th of 15, 900 | Jun and Tomita held. Par printed (BirdieFire) |
 | 2021-22 | Stanford Intercollegiate | 2021-10-15 – 10-17 | Loaded, reviewed | 18th of 18, 929 | Jun held. Par 71 |
 | 2021-22 | The Valley Invitational | 2022-02-07 – 02-08 | Loaded, reviewed | 10th of 12, 951 | Jun and Tomita held |
-| 2021-22 | The Show | 2022-02-14 – 02-15 | **Pending review** | – | 4-player lineup; see below |
-| 2021-22 | Gunrock Invitational | 2022-02-28 – 03-01 | **Pending review** | – | Another school's printed total; see below |
+| 2021-22 | The Show | 2022-02-14 – 02-15 | Loaded, reviewed | 16th of 16, 928 | 4-player lineup, approved; see below |
+| 2021-22 | Gunrock Invitational | 2022-02-28 – 03-01 | Loaded, reviewed | 10th of 11, 882 | Sacramento State's printed total kept and flagged; see below |
 | 2021-22 | Juli Inkster at Meadow Club Invitational | 2022-03-07 – 03-08 | Loaded, validated | 11th of 13, 905 | |
 | 2021-22 | Fresno State Classic | 2022-03-21 – 03-22 | Loaded, validated | 15th of 15, 924 | |
 | 2021-22 | Big West Conference Championships | 2022-04-10 – 04-12 | Loaded, validated | T6 of 9, 952 | |
@@ -134,48 +134,53 @@ Loading is idempotent: rows are matched on natural keys and updated in place. On
 | 2022-23 | Stanford Intercollegiate | 2022-10-21 – 10-23 | Loaded, validated | 19th of 19, 894 | Par 71 |
 | 2022-23 | The Valley Invitational | 2023-02-06 – 02-07 | Loaded, validated | 2nd of 13, 898 | Validated after the Mata alias |
 | 2022-23 | Lamkin Invitational | 2023-02-13 – 02-14 | Loaded, validated | 11th of 12, 949 | PDF titled "San Diego State Classic" |
-| 2022-23 | The Causeway Invitational | 2023-02-27 – 02-28 | **Pending review** | – | One round; two "California" rows; see below |
+| 2022-23 | The Causeway Invitational | 2023-02-27 – 02-28 | Loaded, reviewed | 7th of 13, 303 (one round) | One round; two "California" rows; see below |
 | 2022-23 | University of Hawaii (Anuenue Spring Break Classic) | 2023-03-27 – 03-29 | Excluded | – | No official result PDF |
 | 2022-23 | Wyoming Cowgirl Classic | 2023-04-03 – 04-04 | Excluded | – | No official result PDF |
 | 2022-23 | The Big West Championships | 2023-04-16 – 04-18 | Excluded | – | No official result PDF |
 
 The excluded events' recaps state results in prose, but no record is built from prose. They need an official result document from an allowed source.
 
-### Pending review: decisions needed from the project manager
+### Review decisions (project manager, 2026-12-18)
 
-The loader does not apply these proposals (`proposals` in `data/historical/review_decisions.json`). Once approved, move each to `decisions` and re-run the loader.
+All decisions are recorded in `data/historical/review_decisions.json`, which the loader applies; each event's `review_note` lists the ones that apply to it. No source value was modified.
 
-1. **The Show (2022-02-14).** UC Davis entered four players, so the "best four of five" check cannot run. The four scores add up to the team score in every round, and the loader checks this.
-   - Recommendation: accept.
-2. **Gunrock Invitational (2022-02-28).** Sacramento State's printed total (866) is one more than its printed rounds (285 + 292 + 288 = 865). Its rounds equal its players' best four in every round, so the printed total is the error.
-   - Recommendation: keep every value as printed and flag the row as `source_discrepancy`. UC Davis is unaffected.
+1. **The Show (2022-02-14): ingestion approved** (`best4_cannot_verify: accept`).
+   - UC Davis entered four players, so the "best four of five" check cannot run.
+   - The four scores reconcile exactly with the team score in every round (305, 301, 322). The loader re-checks this on every load.
+2. **Gunrock Invitational (2022-02-28): ingestion approved, kept as printed** (`rounds_sum_mismatch: keep_as_printed`, Sacramento State).
+   - Sacramento State's printed total (866) is one more than its printed rounds (285 + 292 + 288 = 865). Its rounds equal its players' best four in every round, so the printed total is the inconsistent value.
+   - All four values are stored exactly as printed. The row has `review_status = 'source_discrepancy'`, and its `review_note` states the one-stroke difference. UC Davis is unaffected.
+   - A keep decision covers only the school it names, and never a UC Davis row.
 3. **The Causeway Invitational (2023-02-27).**
-   - The official recap says play was suspended after one round for weather. Recommendation: accept the one-round results.
-   - Two teams are printed as "California". Recommendation: keep both team rows as printed (told apart by listing order) and link neither to a Clippd team.
+   - **Single round approved** (`fewer_rounds_than_scheduled_days: accept`): the official recap says play was suspended after one round for weather.
+   - **Both "California" rows kept** (`duplicate_team_name: accept`, California): they are separate team entries, told apart by their order in the PDF (rows 3 and 6), and neither is linked to a Clippd team. The loader refuses an acceptance that does not name the school and never links a school it covers.
 
 ## Loaded in Neon (2026-12-18)
 
 | Table | Rows |
 |---|---|
-| hist_event | 14 (9 validated, 5 reviewed) |
-| hist_team_result / hist_team_round | 204 / 612 |
-| hist_player_result / hist_player_round | 65 / 195 |
+| hist_event | 17 (9 validated, 8 reviewed) |
+| hist_team_result / hist_team_round | 244 / 706 |
+| hist_player_result / hist_player_round | 81 / 229 |
 | hist_unresolved_player_result / hist_unresolved_player_round | 8 / 24 |
+
+Fourteen events were loaded first; the last three followed the project manager's decisions the same day. Before that second load, a fresh row-level backup was taken and a dry run made. Afterwards, the per-event counts were checked against the records (teams, team rounds, player results and rounds, held results), with no differences. A second load left every row of every table identical, ids included.
 
 Other effects:
 - **Canonical tables:**
   - 2 seasons (2021-22, 2022-23);
-  - 4 roster players who had no row yet (Naomi Danner, Andrea Gomez Lloret, Marina Mata, Elle Rastvortseva), all from the official rosters;
-  - 11 roster memberships;
-  - 14 source documents (the PDFs).
-- **Unchanged:** every pre-existing row, checked row by row against a backup taken just before the migration.
-- **Analytics:** the hole-level data and analytics are unaffected.
-- **Not loaded:** the 3 pending events. Keira Wang (2022-23 roster) appears only in the pending Causeway event, so she has no row yet.
+  - 5 roster players who had no row yet (Naomi Danner, Andrea Gomez Lloret, Marina Mata, Elle Rastvortseva, Keira Wang), all from the official rosters;
+  - 12 roster memberships;
+  - 17 source documents (the PDFs).
+- **Unchanged:** every pre-existing row, checked row by row against backups taken just before the migration and before the second load.
+- **Analytics:** the hole-level data and analytics are unaffected. On Neon, the analytics loader still reads exactly the 30 hole-level rounds of 2024-25.
+- **Held identities:** 8 results (Linette Jun 5, Alexandra Tomita 3) are only in `hist_unresolved_player_*`. No player row exists for either.
 
 ## Known source discrepancies
 
-- **Gunrock 2022:** the Sacramento State total (above).
-- **Causeway 2023:** one round, and two "California" rows (above).
+- **Gunrock 2022:** the Sacramento State total, kept as printed and flagged (above).
+- **Causeway 2023:** one round, and two "California" rows, both approved (above).
 - **Ron Moore 2021:** the recap gives 6,145 yards; the PDF prints 6,415. The PDF is the results document, but yardage is not stored.
 - **Big West 2023:** the recap box says 12th; the schedule says 6th. There is no PDF, so nothing is recorded.
 
