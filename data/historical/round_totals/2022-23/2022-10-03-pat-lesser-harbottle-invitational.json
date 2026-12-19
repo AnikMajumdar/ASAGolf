@@ -1,0 +1,2067 @@
+{
+  "schema_version": "1.0",
+  "season": "2022-23",
+  "slug": "2022-10-03-pat-lesser-harbottle-invitational",
+  "status": "validated",
+  "review_reasons": [],
+  "event": {
+    "schedule": {
+      "label": "recorded from the official schedule page",
+      "event_name": "Pat Lesser Harbottle Invitational",
+      "tournament_group_header": "Pat Lesser Harbottle Invitational",
+      "dates": [
+        "2022-10-03",
+        "2022-10-04"
+      ],
+      "start_date": "2022-10-03",
+      "end_date": "2022-10-04",
+      "location": "Tacoma CC / Tacoma, Wash.",
+      "home_away": "away",
+      "results_by_day": [
+        {
+          "date": "2022-10-03",
+          "result": "7th of 21"
+        },
+        {
+          "date": "2022-10-04",
+          "result": "11th of 21"
+        }
+      ]
+    },
+    "pdf_header": {
+      "label": "recorded from the PDF",
+      "generator": "BirdieFire",
+      "tournament_name": "Pat Lesser- Harbottle SeattleU Invitational",
+      "host_line": "Hosted by Seattle University",
+      "dates_location_line": "Oct 3-4, 2022 | Lakewood, WA",
+      "course_line": "Course: Tacoma Country and Golf Club",
+      "dates_text": "Oct 3-4, 2022",
+      "location": "Lakewood, WA",
+      "course": "Tacoma Country and Golf Club",
+      "final_round_line": "Final Round Results - Tuesday, October 4, 2022",
+      "par_yardage_line": "Par-Yardage: 72-6195",
+      "par_printed": 72,
+      "yardage_printed": 6195
+    },
+    "derived": {
+      "rounds": 3,
+      "teams_in_field": 21,
+      "uc_davis_players": 5
+    }
+  },
+  "provenance": {
+    "schedule_url": "https://ucdavisaggies.com/sports/womens-golf/schedule/2022-23",
+    "schedule_game_ids": [
+      "22517",
+      "22518"
+    ],
+    "recap_urls": [
+      "https://ucdavisaggies.com/news/2022/10/3/womens-golf-aggies-in-the-top-10-after-two-rounds-at-pat-lesser-harbottle.aspx",
+      "https://ucdavisaggies.com/news/2022/10/4/womens-golf-aggies-nearly-capture-top-10-finish-as-leighton-finishes-in-top-25-among-individuals.aspx"
+    ],
+    "pdf_link_source": "schedule page 'Complete Results' link",
+    "pdf_link_label": "Complete Results - Final",
+    "site_pdf_url": "https://ucdavisaggies.com/documents/2022/10/4/Pat_Lesser_Harbottle_22.pdf",
+    "cdn_pdf_url": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/ucdavisaggies.com/documents/2022/10/4/Pat_Lesser_Harbottle_22.pdf",
+    "local_pdf": "data/raw/ucdavis/results/2022-23/Pat_Lesser_Harbottle_22.pdf",
+    "sha256": "5e94a8f8344942785f3feff23ee2b66277b104a412909bea46d0d5c81b57e216",
+    "fetched_at_utc": "2026-12-18T22:48:23+00:00",
+    "page_count": 9,
+    "sections": {
+      "bf_team_standings": {
+        "pages": [
+          1
+        ],
+        "description": "BirdieFire 'Pos. School Rnd 1..n Total To Par' team standings"
+      },
+      "bf_team_breakdown": {
+        "pages": [
+          2,
+          3,
+          4
+        ],
+        "description": "BirdieFire team blocks (team line followed by its players)"
+      },
+      "bf_individuals": {
+        "pages": [
+          5
+        ],
+        "description": "BirdieFire 'Pos. Name School' individuals list"
+      },
+      "bf_top20_teams": {
+        "pages": [
+          6
+        ],
+        "description": "BirdieFire 'Top 20 Teams' summary"
+      },
+      "bf_top20_players": {
+        "pages": [
+          6
+        ],
+        "description": "BirdieFire 'Top 20 Players' summary"
+      },
+      "bf_leaderboard": {
+        "pages": [
+          7,
+          8,
+          9
+        ],
+        "description": "BirdieFire 'Final Round Results' leaderboard (Today, Thru, +/-, R1..Rn, Total)"
+      }
+    },
+    "team_rows_from": "bf_team_standings",
+    "uc_davis_players_from": "bf_leaderboard",
+    "secondary_sections_checked": [
+      "bf_team_breakdown",
+      "bf_individuals",
+      "bf_top20_players",
+      "bf_top20_teams"
+    ]
+  },
+  "teams": [
+    {
+      "school": "Gonzaga",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "1",
+        "position": 1,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          291,
+          289,
+          292
+        ],
+        "round_marks": null,
+        "total": 872,
+        "to_par": "+8"
+      },
+      "position": 1,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 872,
+        "to_par_value": 8,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          8
+        ],
+        "section": "bf_team_standings",
+        "line": "1 Gonzaga 291 289 292 872 +8"
+      }
+    },
+    {
+      "school": "Weber State",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "2",
+        "position": 2,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          297,
+          283,
+          293
+        ],
+        "round_marks": null,
+        "total": 873,
+        "to_par": "+9"
+      },
+      "position": 2,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 873,
+        "to_par_value": 9,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          9
+        ],
+        "section": "bf_team_standings",
+        "line": "2 Weber State 297 283 293 873 +9"
+      }
+    },
+    {
+      "school": "Nevada",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "3",
+        "position": 3,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          296,
+          293,
+          291
+        ],
+        "round_marks": null,
+        "total": 880,
+        "to_par": "+16"
+      },
+      "position": 3,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 880,
+        "to_par_value": 16,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          10
+        ],
+        "section": "bf_team_standings",
+        "line": "3 Nevada 296 293 291 880 +16"
+      }
+    },
+    {
+      "school": "California Baptist",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "4",
+        "position": 4,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          309,
+          288,
+          286
+        ],
+        "round_marks": null,
+        "total": 883,
+        "to_par": "+19"
+      },
+      "position": 4,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 883,
+        "to_par_value": 19,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          11
+        ],
+        "section": "bf_team_standings",
+        "line": "4 California Baptist 309 288 286 883 +19"
+      }
+    },
+    {
+      "school": "British Columbia",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "5",
+        "position": 5,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          296,
+          294,
+          294
+        ],
+        "round_marks": null,
+        "total": 884,
+        "to_par": "+20"
+      },
+      "position": 5,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 884,
+        "to_par_value": 20,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          12
+        ],
+        "section": "bf_team_standings",
+        "line": "5 British Columbia 296 294 294 884 +20"
+      }
+    },
+    {
+      "school": "SantaClara",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "6",
+        "position": 6,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          293,
+          289,
+          305
+        ],
+        "round_marks": null,
+        "total": 887,
+        "to_par": "+23"
+      },
+      "position": 6,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 887,
+        "to_par_value": 23,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          13
+        ],
+        "section": "bf_team_standings",
+        "line": "6 SantaClara 293 289 305 887 +23"
+      }
+    },
+    {
+      "school": "ND State",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "7",
+        "position": 7,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          297,
+          291,
+          302
+        ],
+        "round_marks": null,
+        "total": 890,
+        "to_par": "+26"
+      },
+      "position": 7,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 890,
+        "to_par_value": 26,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          14
+        ],
+        "section": "bf_team_standings",
+        "line": "7 ND State 297 291 302 890 +26"
+      }
+    },
+    {
+      "school": "University of Idaho",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "8",
+        "position": 8,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          305,
+          293,
+          293
+        ],
+        "round_marks": null,
+        "total": 891,
+        "to_par": "+27"
+      },
+      "position": 8,
+      "tied": true,
+      "position_basis": "recorded",
+      "tied_basis": "derived: same position and total as another team; PDF prints the first row of a tie group without 'T' (or leaves it blank)",
+      "derived": {
+        "rounds_sum": 891,
+        "to_par_value": 27,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          15
+        ],
+        "section": "bf_team_standings",
+        "line": "8 University of Idaho 305 293 293 891 +27"
+      }
+    },
+    {
+      "school": "So. Miss.",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": null,
+        "position": null,
+        "tie_marker_printed": null,
+        "positions_after_round_text": null,
+        "rounds": [
+          293,
+          300,
+          298
+        ],
+        "round_marks": null,
+        "total": 891,
+        "to_par": "+27"
+      },
+      "position": 8,
+      "tied": true,
+      "position_basis": "derived: position blank in PDF; same total as the row above (tie group)",
+      "tied_basis": "derived: same position and total as another team; PDF prints the first row of a tie group without 'T' (or leaves it blank)",
+      "derived": {
+        "rounds_sum": 891,
+        "to_par_value": 27,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          16
+        ],
+        "section": "bf_team_standings",
+        "line": "So. Miss. 293 300 298 891 +27"
+      }
+    },
+    {
+      "school": "Seattle U",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": null,
+        "position": null,
+        "tie_marker_printed": null,
+        "positions_after_round_text": null,
+        "rounds": [
+          302,
+          290,
+          299
+        ],
+        "round_marks": null,
+        "total": 891,
+        "to_par": "+27"
+      },
+      "position": 8,
+      "tied": true,
+      "position_basis": "derived: position blank in PDF; same total as the row above (tie group)",
+      "tied_basis": "derived: same position and total as another team; PDF prints the first row of a tie group without 'T' (or leaves it blank)",
+      "derived": {
+        "rounds_sum": 891,
+        "to_par_value": 27,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          17
+        ],
+        "section": "bf_team_standings",
+        "line": "Seattle U 302 290 299 891 +27"
+      }
+    },
+    {
+      "school": "UC Davis",
+      "is_uc_davis": true,
+      "recorded": {
+        "position_text": "11",
+        "position": 11,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          298,
+          293,
+          303
+        ],
+        "round_marks": null,
+        "total": 894,
+        "to_par": "+30"
+      },
+      "position": 11,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 894,
+        "to_par_value": 30,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          18
+        ],
+        "section": "bf_team_standings",
+        "line": "11 UC Davis 298 293 303 894 +30"
+      }
+    },
+    {
+      "school": "Cal State Fullerton",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "12",
+        "position": 12,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          303,
+          295,
+          298
+        ],
+        "round_marks": null,
+        "total": 896,
+        "to_par": "+32"
+      },
+      "position": 12,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 896,
+        "to_par_value": 32,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          19
+        ],
+        "section": "bf_team_standings",
+        "line": "12 Cal State Fullerton 303 295 298 896 +32"
+      }
+    },
+    {
+      "school": "UC Irvine",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "13",
+        "position": 13,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          298,
+          294,
+          308
+        ],
+        "round_marks": null,
+        "total": 900,
+        "to_par": "+36"
+      },
+      "position": 13,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 900,
+        "to_par_value": 36,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          20
+        ],
+        "section": "bf_team_standings",
+        "line": "13 UC Irvine 298 294 308 900 +36"
+      }
+    },
+    {
+      "school": "S. Dakota",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "14",
+        "position": 14,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          298,
+          299,
+          305
+        ],
+        "round_marks": null,
+        "total": 902,
+        "to_par": "+38"
+      },
+      "position": 14,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 902,
+        "to_par_value": 38,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          21
+        ],
+        "section": "bf_team_standings",
+        "line": "14 S. Dakota 298 299 305 902 +38"
+      }
+    },
+    {
+      "school": "Tarleton State",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "15",
+        "position": 15,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          310,
+          291,
+          307
+        ],
+        "round_marks": null,
+        "total": 908,
+        "to_par": "+44"
+      },
+      "position": 15,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 908,
+        "to_par_value": 44,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          22
+        ],
+        "section": "bf_team_standings",
+        "line": "15 Tarleton State 310 291 307 908 +44"
+      }
+    },
+    {
+      "school": "Utah Valley",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "16",
+        "position": 16,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          296,
+          299,
+          317
+        ],
+        "round_marks": null,
+        "total": 912,
+        "to_par": "+48"
+      },
+      "position": 16,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 912,
+        "to_par_value": 48,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          23
+        ],
+        "section": "bf_team_standings",
+        "line": "16 Utah Valley 296 299 317 912 +48"
+      }
+    },
+    {
+      "school": "Montana St",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "17",
+        "position": 17,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          304,
+          301,
+          314
+        ],
+        "round_marks": null,
+        "total": 919,
+        "to_par": "+55"
+      },
+      "position": 17,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 919,
+        "to_par_value": 55,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          24
+        ],
+        "section": "bf_team_standings",
+        "line": "17 Montana St 304 301 314 919 +55"
+      }
+    },
+    {
+      "school": "PortlandST",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "18",
+        "position": 18,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          308,
+          305,
+          314
+        ],
+        "round_marks": null,
+        "total": 927,
+        "to_par": "+63"
+      },
+      "position": 18,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 927,
+        "to_par_value": 63,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          25
+        ],
+        "section": "bf_team_standings",
+        "line": "18 PortlandST 308 305 314 927 +63"
+      }
+    },
+    {
+      "school": "SFA",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "19",
+        "position": 19,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          317,
+          306,
+          308
+        ],
+        "round_marks": null,
+        "total": 931,
+        "to_par": "+67"
+      },
+      "position": 19,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 931,
+        "to_par_value": 67,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          26
+        ],
+        "section": "bf_team_standings",
+        "line": "19 SFA 317 306 308 931 +67"
+      }
+    },
+    {
+      "school": "Eastern Washington Univer",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "20",
+        "position": 20,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          312,
+          311,
+          309
+        ],
+        "round_marks": null,
+        "total": 932,
+        "to_par": "+68"
+      },
+      "position": 20,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 932,
+        "to_par_value": 68,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          27
+        ],
+        "section": "bf_team_standings",
+        "line": "20 Eastern Washington Univer 312 311 309 932 +68"
+      }
+    },
+    {
+      "school": "N. Dakota",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "21",
+        "position": 21,
+        "tie_marker_printed": false,
+        "positions_after_round_text": null,
+        "rounds": [
+          317,
+          304,
+          315
+        ],
+        "round_marks": null,
+        "total": 936,
+        "to_par": "+72"
+      },
+      "position": 21,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 936,
+        "to_par_value": 72,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 288.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          28
+        ],
+        "section": "bf_team_standings",
+        "line": "21 N. Dakota 317 304 315 936 +72"
+      }
+    }
+  ],
+  "uc_davis_players": [
+    {
+      "name_as_printed": "Abby Leighton",
+      "name": "Abby Leighton",
+      "canonical_name": "Abby Leighton",
+      "name_match": "exact_roster_match",
+      "individual_marker": null,
+      "recorded": {
+        "position_text": "T25",
+        "position": 25,
+        "tie_marker_printed": true,
+        "rounds": [
+          74,
+          72,
+          76
+        ],
+        "round_marks": null,
+        "total": 222,
+        "to_par": "+6",
+        "thru_text": "F",
+        "today_to_par_text": "+4"
+      },
+      "derived": {
+        "rounds_played": 3,
+        "rounds_sum": 222,
+        "to_par_value": 6,
+        "total_if_not_printed": null,
+        "implied_par_per_round": 72.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 7,
+        "line_index": [
+          33
+        ],
+        "section": "bf_leaderboard",
+        "line": "T25 Abby Leighton UC Davis +4 F +6 74 72 76 222"
+      },
+      "entry_type": "team_lineup",
+      "entry_type_evidence": [
+        "listed under the UC Davis team block (bf_team_breakdown)"
+      ]
+    },
+    {
+      "name_as_printed": "Elvira Rastvortseva",
+      "name": "Elvira Rastvortseva",
+      "canonical_name": "Elle Rastvortseva",
+      "name_match": "confirmed_alias",
+      "individual_marker": null,
+      "recorded": {
+        "position_text": "T29",
+        "position": 29,
+        "tie_marker_printed": true,
+        "rounds": [
+          73,
+          74,
+          76
+        ],
+        "round_marks": null,
+        "total": 223,
+        "to_par": "+7",
+        "thru_text": "F",
+        "today_to_par_text": "+4"
+      },
+      "derived": {
+        "rounds_played": 3,
+        "rounds_sum": 223,
+        "to_par_value": 7,
+        "total_if_not_printed": null,
+        "implied_par_per_round": 72.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 7,
+        "line_index": [
+          37
+        ],
+        "section": "bf_leaderboard",
+        "line": "T29 Elvira Rastvortseva UC Davis +4 F +7 73 74 76 223"
+      },
+      "entry_type": "team_lineup",
+      "entry_type_evidence": [
+        "listed under the UC Davis team block (bf_team_breakdown)"
+      ]
+    },
+    {
+      "name_as_printed": "Skyler May",
+      "name": "Skyler May",
+      "canonical_name": "Skyler May",
+      "name_match": "exact_roster_match",
+      "individual_marker": null,
+      "recorded": {
+        "position_text": "T36",
+        "position": 36,
+        "tie_marker_printed": true,
+        "rounds": [
+          74,
+          75,
+          76
+        ],
+        "round_marks": null,
+        "total": 225,
+        "to_par": "+9",
+        "thru_text": "F",
+        "today_to_par_text": "+4"
+      },
+      "derived": {
+        "rounds_played": 3,
+        "rounds_sum": 225,
+        "to_par_value": 9,
+        "total_if_not_printed": null,
+        "implied_par_per_round": 72.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 7,
+        "line_index": [
+          43
+        ],
+        "section": "bf_leaderboard",
+        "line": "T36 Skyler May UC Davis +4 F +9 74 75 76 225"
+      },
+      "entry_type": "team_lineup",
+      "entry_type_evidence": [
+        "listed under the UC Davis team block (bf_team_breakdown)"
+      ]
+    },
+    {
+      "name_as_printed": "Naomi Danner",
+      "name": "Naomi Danner",
+      "canonical_name": "Naomi Danner",
+      "name_match": "exact_roster_match",
+      "individual_marker": null,
+      "recorded": {
+        "position_text": "T36",
+        "position": 36,
+        "tie_marker_printed": true,
+        "rounds": [
+          78,
+          72,
+          75
+        ],
+        "round_marks": null,
+        "total": 225,
+        "to_par": "+9",
+        "thru_text": "F",
+        "today_to_par_text": "+3"
+      },
+      "derived": {
+        "rounds_played": 3,
+        "rounds_sum": 225,
+        "to_par_value": 9,
+        "total_if_not_printed": null,
+        "implied_par_per_round": 72.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 7,
+        "line_index": [
+          50
+        ],
+        "section": "bf_leaderboard",
+        "line": "T36 Naomi Danner UC Davis +3 F +9 78 72 75 225"
+      },
+      "entry_type": "team_lineup",
+      "entry_type_evidence": [
+        "listed under the UC Davis team block (bf_team_breakdown)"
+      ]
+    },
+    {
+      "name_as_printed": "Marina Mata",
+      "name": "Marina Mata",
+      "canonical_name": "Marina Mata",
+      "name_match": "exact_roster_match",
+      "individual_marker": null,
+      "recorded": {
+        "position_text": "T91",
+        "position": 91,
+        "tie_marker_printed": true,
+        "rounds": [
+          77,
+          77,
+          82
+        ],
+        "round_marks": null,
+        "total": 236,
+        "to_par": "+20",
+        "thru_text": "F",
+        "today_to_par_text": "+10"
+      },
+      "derived": {
+        "rounds_played": 3,
+        "rounds_sum": 236,
+        "to_par_value": 20,
+        "total_if_not_printed": null,
+        "implied_par_per_round": 72.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 8,
+        "line_index": [
+          48
+        ],
+        "section": "bf_leaderboard",
+        "line": "T91 Marina Mata UC Davis +10 F +20 77 77 82 236"
+      },
+      "entry_type": "team_lineup",
+      "entry_type_evidence": [
+        "listed under the UC Davis team block (bf_team_breakdown)"
+      ]
+    }
+  ],
+  "validation": {
+    "summary": {
+      "row_arithmetic": {
+        "pass": 26
+      },
+      "cross_section": {
+        "pass": 46
+      },
+      "par_label": "OFFICIAL (printed in PDF)",
+      "best4": "pass",
+      "schedule_consistency": "pass",
+      "rounds_vs_schedule": "pass",
+      "all_checks": {
+        "pass": 72
+      }
+    },
+    "row_arithmetic": [
+      {
+        "row": "team",
+        "subject": "Gonzaga",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "291+289+292=872 vs total 872"
+      },
+      {
+        "row": "team",
+        "subject": "Weber State",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "297+283+293=873 vs total 873"
+      },
+      {
+        "row": "team",
+        "subject": "Nevada",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "296+293+291=880 vs total 880"
+      },
+      {
+        "row": "team",
+        "subject": "California Baptist",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "309+288+286=883 vs total 883"
+      },
+      {
+        "row": "team",
+        "subject": "British Columbia",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "296+294+294=884 vs total 884"
+      },
+      {
+        "row": "team",
+        "subject": "SantaClara",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "293+289+305=887 vs total 887"
+      },
+      {
+        "row": "team",
+        "subject": "ND State",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "297+291+302=890 vs total 890"
+      },
+      {
+        "row": "team",
+        "subject": "University of Idaho",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "305+293+293=891 vs total 891"
+      },
+      {
+        "row": "team",
+        "subject": "So. Miss.",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "293+300+298=891 vs total 891"
+      },
+      {
+        "row": "team",
+        "subject": "Seattle U",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "302+290+299=891 vs total 891"
+      },
+      {
+        "row": "team",
+        "subject": "UC Davis",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "298+293+303=894 vs total 894"
+      },
+      {
+        "row": "team",
+        "subject": "Cal State Fullerton",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "303+295+298=896 vs total 896"
+      },
+      {
+        "row": "team",
+        "subject": "UC Irvine",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "298+294+308=900 vs total 900"
+      },
+      {
+        "row": "team",
+        "subject": "S. Dakota",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "298+299+305=902 vs total 902"
+      },
+      {
+        "row": "team",
+        "subject": "Tarleton State",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "310+291+307=908 vs total 908"
+      },
+      {
+        "row": "team",
+        "subject": "Utah Valley",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "296+299+317=912 vs total 912"
+      },
+      {
+        "row": "team",
+        "subject": "Montana St",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "304+301+314=919 vs total 919"
+      },
+      {
+        "row": "team",
+        "subject": "PortlandST",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "308+305+314=927 vs total 927"
+      },
+      {
+        "row": "team",
+        "subject": "SFA",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "317+306+308=931 vs total 931"
+      },
+      {
+        "row": "team",
+        "subject": "Eastern Washington Univer",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "312+311+309=932 vs total 932"
+      },
+      {
+        "row": "team",
+        "subject": "N. Dakota",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "317+304+315=936 vs total 936"
+      },
+      {
+        "row": "uc_davis_player",
+        "subject": "Abby Leighton",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "74+72+76=222 vs total 222"
+      },
+      {
+        "row": "uc_davis_player",
+        "subject": "Elvira Rastvortseva",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "73+74+76=223 vs total 223"
+      },
+      {
+        "row": "uc_davis_player",
+        "subject": "Skyler May",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "74+75+76=225 vs total 225"
+      },
+      {
+        "row": "uc_davis_player",
+        "subject": "Naomi Danner",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "78+72+75=225 vs total 225"
+      },
+      {
+        "row": "uc_davis_player",
+        "subject": "Marina Mata",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "77+77+82=236 vs total 236"
+      }
+    ],
+    "par": {
+      "printed_in_pdf": {
+        "value": 72,
+        "label": "OFFICIAL (printed in PDF)",
+        "source_line": "Par-Yardage: 72-6195"
+      },
+      "derived_per_player_round": {
+        "value": 72.0,
+        "label": "DERIVED",
+        "basis": "(player total - player to-par) / rounds played, UC Davis rows only",
+        "rows_consistent": true,
+        "distinct_values": [
+          72.0
+        ]
+      },
+      "derived_per_team_round": {
+        "value": 288.0,
+        "label": "DERIVED",
+        "basis": "(team total - team to-par) / rounds",
+        "rows_consistent": true,
+        "distinct_values": [
+          288.0
+        ]
+      },
+      "team_vs_player_consistent": true,
+      "par_label": "OFFICIAL (printed in PDF)"
+    },
+    "uc_davis_best4": {
+      "lineup_players": [
+        "Abby Leighton",
+        "Elvira Rastvortseva",
+        "Skyler May",
+        "Naomi Danner",
+        "Marina Mata"
+      ],
+      "lineup_source": "bf_team_breakdown",
+      "rounds": [
+        {
+          "round": 1,
+          "result": "pass",
+          "scores": [
+            74,
+            73,
+            74,
+            78,
+            77
+          ],
+          "best_4_sum": 298,
+          "team": 298
+        },
+        {
+          "round": 2,
+          "result": "pass",
+          "scores": [
+            72,
+            74,
+            75,
+            72,
+            77
+          ],
+          "best_4_sum": 293,
+          "team": 293
+        },
+        {
+          "round": 3,
+          "result": "pass",
+          "scores": [
+            76,
+            76,
+            76,
+            75,
+            82
+          ],
+          "best_4_sum": 303,
+          "team": 303
+        }
+      ],
+      "result": "pass"
+    },
+    "cross_section": [
+      {
+        "section": "bf_team_breakdown",
+        "player": "Abby Leighton",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 3,
+          "line_index": [
+            27
+          ],
+          "section": "bf_team_breakdown",
+          "line": "T 25 Abby Leighton 74 72 76 222 +6"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "player": "Elvira Rastvortseva",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 3,
+          "line_index": [
+            28
+          ],
+          "section": "bf_team_breakdown",
+          "line": "T 29 Elvira Rastvortseva 73 74 76 223 +7"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "player": "Skyler May",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 3,
+          "line_index": [
+            29
+          ],
+          "section": "bf_team_breakdown",
+          "line": "T 36 Skyler May 74 75 76 225 +9"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "player": "Naomi Danner",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 3,
+          "line_index": [
+            30
+          ],
+          "section": "bf_team_breakdown",
+          "line": "T 36 Naomi Danner 78 72 75 225 +9"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "player": "Marina Mata",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 3,
+          "line_index": [
+            31
+          ],
+          "section": "bf_team_breakdown",
+          "line": "T 91 Marina Mata 77 77 82 236 +20"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "Gonzaga",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 2,
+          "line_index": [
+            6
+          ],
+          "section": "bf_team_breakdown",
+          "line": "1 Gonzaga 291 289 292 872 +8"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "Weber State",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 2,
+          "line_index": [
+            13
+          ],
+          "section": "bf_team_breakdown",
+          "line": "2 Weber State 297 283 293 873 +9"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "Nevada",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 2,
+          "line_index": [
+            20
+          ],
+          "section": "bf_team_breakdown",
+          "line": "3 Nevada 296 293 291 880 +16"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "California Baptist",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 2,
+          "line_index": [
+            27
+          ],
+          "section": "bf_team_breakdown",
+          "line": "4 California Baptist 309 288 286 883 +19"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "British Columbia",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 2,
+          "line_index": [
+            34
+          ],
+          "section": "bf_team_breakdown",
+          "line": "5 British Columbia 296 294 294 884 +20"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "SantaClara",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 2,
+          "line_index": [
+            41
+          ],
+          "section": "bf_team_breakdown",
+          "line": "6 SantaClara 293 289 305 887 +23"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "ND State",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 2,
+          "line_index": [
+            48
+          ],
+          "section": "bf_team_breakdown",
+          "line": "7 ND State 297 291 302 890 +26"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "University of Idaho",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 3,
+          "line_index": [
+            5
+          ],
+          "section": "bf_team_breakdown",
+          "line": "8 University of Idaho 305 293 293 891 +27"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "So. Miss.",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 3,
+          "line_index": [
+            12
+          ],
+          "section": "bf_team_breakdown",
+          "line": "T 8 So. Miss. 293 300 298 891 +27"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "Seattle U",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 3,
+          "line_index": [
+            19
+          ],
+          "section": "bf_team_breakdown",
+          "line": "T 8 Seattle U 302 290 299 891 +27"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "UC Davis",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 3,
+          "line_index": [
+            26
+          ],
+          "section": "bf_team_breakdown",
+          "line": "11 UC Davis 298 293 303 894 +30"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "Cal State Fullerton",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 3,
+          "line_index": [
+            33
+          ],
+          "section": "bf_team_breakdown",
+          "line": "12 Cal State Fullerton 303 295 298 896 +32"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "UC Irvine",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 3,
+          "line_index": [
+            40
+          ],
+          "section": "bf_team_breakdown",
+          "line": "13 UC Irvine 298 294 308 900 +36"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "S. Dakota",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 3,
+          "line_index": [
+            47
+          ],
+          "section": "bf_team_breakdown",
+          "line": "14 S. Dakota 298 299 305 902 +38"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "Tarleton State",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 3,
+          "line_index": [
+            54
+          ],
+          "section": "bf_team_breakdown",
+          "line": "15 Tarleton State 310 291 307 908 +44"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "Utah Valley",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 4,
+          "line_index": [
+            11
+          ],
+          "section": "bf_team_breakdown",
+          "line": "16 Utah Valley 296 299 317 912 +48"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "Montana St",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 4,
+          "line_index": [
+            18
+          ],
+          "section": "bf_team_breakdown",
+          "line": "17 Montana St 304 301 314 919 +55"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "PortlandST",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 4,
+          "line_index": [
+            25
+          ],
+          "section": "bf_team_breakdown",
+          "line": "18 PortlandST 308 305 314 927 +63"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "SFA",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 4,
+          "line_index": [
+            32
+          ],
+          "section": "bf_team_breakdown",
+          "line": "19 SFA 317 306 308 931 +67"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "Eastern Washington Univer",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 4,
+          "line_index": [
+            39
+          ],
+          "section": "bf_team_breakdown",
+          "line": "20 Eastern Washington Univer 312 311 309 932 +68"
+        }
+      },
+      {
+        "section": "bf_team_breakdown",
+        "team": "N. Dakota",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 4,
+          "line_index": [
+            46
+          ],
+          "section": "bf_team_breakdown",
+          "line": "21 N. Dakota 317 304 315 936 +72"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "Gonzaga",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            6
+          ],
+          "section": "bf_top20_teams",
+          "line": "1 Gonzaga 291 289 292 872 +8"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "Weber State",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            7
+          ],
+          "section": "bf_top20_teams",
+          "line": "2 Weber State 297 283 293 873 +9"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "Nevada",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            8
+          ],
+          "section": "bf_top20_teams",
+          "line": "3 Nevada 296 293 291 880 +16"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "California Baptist",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            9
+          ],
+          "section": "bf_top20_teams",
+          "line": "4 California Baptist 309 288 286 883 +19"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "British Columbia",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            10
+          ],
+          "section": "bf_top20_teams",
+          "line": "5 British Columbia 296 294 294 884 +20"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "SantaClara",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            11
+          ],
+          "section": "bf_top20_teams",
+          "line": "6 SantaClara 293 289 305 887 +23"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "ND State",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            12
+          ],
+          "section": "bf_top20_teams",
+          "line": "7 ND State 297 291 302 890 +26"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "University of Idaho",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            13
+          ],
+          "section": "bf_top20_teams",
+          "line": "8 University of Idaho 305 293 293 891 +27"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "So. Miss.",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            14
+          ],
+          "section": "bf_top20_teams",
+          "line": "So. Miss. 293 300 298 891 +27"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "Seattle U",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            15
+          ],
+          "section": "bf_top20_teams",
+          "line": "Seattle U 302 290 299 891 +27"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "UC Davis",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            16
+          ],
+          "section": "bf_top20_teams",
+          "line": "11 UC Davis 298 293 303 894 +30"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "Cal State Fullerton",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            17
+          ],
+          "section": "bf_top20_teams",
+          "line": "12 Cal State Fullerton 303 295 298 896 +32"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "UC Irvine",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            18
+          ],
+          "section": "bf_top20_teams",
+          "line": "13 UC Irvine 298 294 308 900 +36"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "S. Dakota",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            19
+          ],
+          "section": "bf_top20_teams",
+          "line": "14 S. Dakota 298 299 305 902 +38"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "Tarleton State",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            20
+          ],
+          "section": "bf_top20_teams",
+          "line": "15 Tarleton State 310 291 307 908 +44"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "Utah Valley",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            21
+          ],
+          "section": "bf_top20_teams",
+          "line": "16 Utah Valley 296 299 317 912 +48"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "Montana St",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            22
+          ],
+          "section": "bf_top20_teams",
+          "line": "17 Montana St 304 301 314 919 +55"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "PortlandST",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            23
+          ],
+          "section": "bf_top20_teams",
+          "line": "18 PortlandST 308 305 314 927 +63"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "SFA",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            24
+          ],
+          "section": "bf_top20_teams",
+          "line": "19 SFA 317 306 308 931 +67"
+        }
+      },
+      {
+        "section": "bf_top20_teams",
+        "team": "Eastern Washington Univer",
+        "result": "pass",
+        "detail": "rounds/total/position agree",
+        "source": {
+          "page": 6,
+          "line_index": [
+            25
+          ],
+          "section": "bf_top20_teams",
+          "line": "20 Eastern Washington Univer 312 311 309 932 +68"
+        }
+      }
+    ],
+    "schedule_consistency": {
+      "schedule_final_day_result": "11th of 21",
+      "result": "pass",
+      "detail": "UC Davis position, tie flag and number of teams agree"
+    },
+    "rounds_vs_schedule": {
+      "rounds_in_pdf": 3,
+      "scheduled_days": 2,
+      "result": "pass"
+    },
+    "line_accounting": {
+      "lines_total": 389,
+      "by_role": {
+        "blank": 21,
+        "boilerplate": 45,
+        "header": 8,
+        "metadata": 4,
+        "row": 311
+      },
+      "unparsed_lines": [],
+      "uc_davis_lines_total": 8,
+      "uc_davis_lines_unaccounted": []
+    }
+  },
+  "parser": {
+    "name": "asa_golf.historical.pdf_records",
+    "version": "1.1.0",
+    "pypdf_version": "7.4.1",
+    "text_normalisation": "pypdf extract_text(); NBSP->space; whitespace collapsed; trimmed"
+  }
+}

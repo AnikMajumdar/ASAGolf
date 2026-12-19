@@ -1,0 +1,1326 @@
+{
+  "schema_version": "1.0",
+  "season": "2021-22",
+  "slug": "2021-10-15-stanford-intercollegiate",
+  "status": "needs_review",
+  "review_reasons": [
+    {
+      "code": "uc_davis_name_not_on_roster",
+      "severity": "identity",
+      "detail": "'Linette Jun' (page 3) is not on the 2021-22 roster and is not a confirmed alias; canonical_name left null"
+    }
+  ],
+  "event": {
+    "schedule": {
+      "label": "recorded from the official schedule page",
+      "event_name": "Stanford Intercollegiate",
+      "tournament_group_header": "Stanford Intercollegiate",
+      "dates": [
+        "2021-10-15",
+        "2021-10-16",
+        "2021-10-17"
+      ],
+      "start_date": "2021-10-15",
+      "end_date": "2021-10-17",
+      "location": "Stanford Golf Course / Stanford, Calif.",
+      "home_away": "away",
+      "results_by_day": [
+        {
+          "date": "2021-10-15",
+          "result": "18th of 18"
+        },
+        {
+          "date": "2021-10-16",
+          "result": "18th of 18"
+        },
+        {
+          "date": "2021-10-17",
+          "result": "18th of 18"
+        }
+      ]
+    },
+    "pdf_header": {
+      "label": "recorded from the PDF",
+      "generator": "Golfstat",
+      "tournament_name": "Stanford Intercollegiate",
+      "course": "Stanford Golf Course",
+      "location": "Stanford, CA",
+      "subtitle_line": "2021 Stanford Intercollegiate",
+      "dates_text": "Oct 15 - Oct 17"
+    },
+    "derived": {
+      "rounds": 3,
+      "teams_in_field": 18,
+      "uc_davis_players": 5
+    }
+  },
+  "provenance": {
+    "schedule_url": "https://ucdavisaggies.com/sports/womens-golf/schedule/2021-22",
+    "schedule_game_ids": [
+      "19857",
+      "19858",
+      "19859"
+    ],
+    "recap_urls": [
+      "https://ucdavisaggies.com/news/2021/10/15/womens-golf-leightons-low-round-leads-aggies-at-stanford.aspx",
+      "https://ucdavisaggies.com/news/2021/10/16/womens-golf-leighton-continues-to-go-low-at-stanford.aspx",
+      "https://ucdavisaggies.com/news/2021/10/17/womens-golf-aggies-wrap-up-fall-with-final-round-at-stanford.aspx"
+    ],
+    "pdf_link_source": "schedule page 'Complete Results' link",
+    "pdf_link_label": "Complete Results - FINAL",
+    "site_pdf_url": "https://ucdavisaggies.com/documents/2021/10/17/21_22_WGOLF_Stanford_FINAL.pdf",
+    "cdn_pdf_url": "https://dxbhsrqyrr690.cloudfront.net/sidearm.nextgen.sites/ucdavisaggies.com/documents/2021/10/17/21_22_WGOLF_Stanford_FINAL.pdf",
+    "local_pdf": "data/raw/ucdavis/results/2021-22/21_22_WGOLF_Stanford_FINAL.pdf",
+    "sha256": "2f785e92e8ac8247fe7e67ac931c2952aee26b206668cfc03514c47100234c57",
+    "fetched_at_utc": "2026-12-18T22:48:08+00:00",
+    "page_count": 4,
+    "sections": {
+      "gs_team_scores": {
+        "pages": [
+          1
+        ],
+        "description": "golfstat 'Team Scores' (positions after each round, round strokes, total, to-par)"
+      },
+      "gs_player_leaderboard": {
+        "pages": [
+          2,
+          3,
+          4
+        ],
+        "description": "golfstat 'Start Finish Player Team Scores' individual leaderboard"
+      }
+    },
+    "team_rows_from": "gs_team_scores",
+    "uc_davis_players_from": "gs_player_leaderboard",
+    "secondary_sections_checked": []
+  },
+  "teams": [
+    {
+      "school": "Stanford",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "1",
+        "position": 1,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "1",
+          "1",
+          "1"
+        ],
+        "rounds": [
+          273,
+          274,
+          277
+        ],
+        "round_marks": null,
+        "total": 824,
+        "to_par": "-28"
+      },
+      "position": 1,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 824,
+        "to_par_value": -28,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          2
+        ],
+        "section": "gs_team_scores",
+        "line": "1 1 1 Stanford 273 274 277 824 -28"
+      }
+    },
+    {
+      "school": "San Jose State",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "2",
+        "position": 2,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "4",
+          "3",
+          "2"
+        ],
+        "rounds": [
+          283,
+          285,
+          278
+        ],
+        "round_marks": null,
+        "total": 846,
+        "to_par": "-6"
+      },
+      "position": 2,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 846,
+        "to_par_value": -6,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          3
+        ],
+        "section": "gs_team_scores",
+        "line": "4 3 2 San Jose State 283 285 278 846 -6"
+      }
+    },
+    {
+      "school": "UCLA",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "3",
+        "position": 3,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "7",
+          "T4",
+          "3"
+        ],
+        "rounds": [
+          290,
+          280,
+          281
+        ],
+        "round_marks": null,
+        "total": 851,
+        "to_par": "-1"
+      },
+      "position": 3,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 851,
+        "to_par_value": -1,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          4
+        ],
+        "section": "gs_team_scores",
+        "line": "7 T4 3 UCLA 290 280 281 851 -1"
+      }
+    },
+    {
+      "school": "Oregon",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "4",
+        "position": 4,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "T5",
+          "2",
+          "4"
+        ],
+        "rounds": [
+          288,
+          279,
+          286
+        ],
+        "round_marks": null,
+        "total": 853,
+        "to_par": "+1"
+      },
+      "position": 4,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 853,
+        "to_par_value": 1,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          5
+        ],
+        "section": "gs_team_scores",
+        "line": "T5 2 4 Oregon 288 279 286 853 +1"
+      }
+    },
+    {
+      "school": "Southern California",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "5",
+        "position": 5,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "T2",
+          "T6",
+          "5"
+        ],
+        "rounds": [
+          282,
+          289,
+          284
+        ],
+        "round_marks": null,
+        "total": 855,
+        "to_par": "+3"
+      },
+      "position": 5,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 855,
+        "to_par_value": 3,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          6
+        ],
+        "section": "gs_team_scores",
+        "line": "T2 T6 5 Southern California 282 289 284 855 +3"
+      }
+    },
+    {
+      "school": "Arizona State",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "T6",
+        "position": 6,
+        "tie_marker_printed": true,
+        "positions_after_round_text": [
+          "T2",
+          "T4",
+          "T6"
+        ],
+        "rounds": [
+          282,
+          288,
+          288
+        ],
+        "round_marks": null,
+        "total": 858,
+        "to_par": "+6"
+      },
+      "position": 6,
+      "tied": true,
+      "position_basis": "recorded",
+      "tied_basis": "recorded ('T' printed)",
+      "derived": {
+        "rounds_sum": 858,
+        "to_par_value": 6,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          7
+        ],
+        "section": "gs_team_scores",
+        "line": "T2 T4 T6 Arizona State 282 288 288 858 +6"
+      }
+    },
+    {
+      "school": "Texas",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "T6",
+        "position": 6,
+        "tie_marker_printed": true,
+        "positions_after_round_text": [
+          "16",
+          "9",
+          "T6"
+        ],
+        "rounds": [
+          303,
+          277,
+          278
+        ],
+        "round_marks": null,
+        "total": 858,
+        "to_par": "+6"
+      },
+      "position": 6,
+      "tied": true,
+      "position_basis": "recorded",
+      "tied_basis": "recorded ('T' printed)",
+      "derived": {
+        "rounds_sum": 858,
+        "to_par_value": 6,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          8
+        ],
+        "section": "gs_team_scores",
+        "line": "16 9 T6 Texas 303 277 278 858 +6"
+      }
+    },
+    {
+      "school": "Oregon State",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "8",
+        "position": 8,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "T5",
+          "T6",
+          "8"
+        ],
+        "rounds": [
+          288,
+          283,
+          295
+        ],
+        "round_marks": null,
+        "total": 866,
+        "to_par": "+14"
+      },
+      "position": 8,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 866,
+        "to_par_value": 14,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          9
+        ],
+        "section": "gs_team_scores",
+        "line": "T5 T6 8 Oregon State 288 283 295 866 +14"
+      }
+    },
+    {
+      "school": "California",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "9",
+        "position": 9,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "10",
+          "8",
+          "9"
+        ],
+        "rounds": [
+          294,
+          280,
+          295
+        ],
+        "round_marks": null,
+        "total": 869,
+        "to_par": "+17"
+      },
+      "position": 9,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 869,
+        "to_par_value": 17,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          10
+        ],
+        "section": "gs_team_scores",
+        "line": "10 8 9 California 294 280 295 869 +17"
+      }
+    },
+    {
+      "school": "Washington",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "10",
+        "position": 10,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "9",
+          "10",
+          "10"
+        ],
+        "rounds": [
+          292,
+          293,
+          294
+        ],
+        "round_marks": null,
+        "total": 879,
+        "to_par": "+27"
+      },
+      "position": 10,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 879,
+        "to_par_value": 27,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          11
+        ],
+        "section": "gs_team_scores",
+        "line": "9 10 10 Washington 292 293 294 879 +27"
+      }
+    },
+    {
+      "school": "Iowa State",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "11",
+        "position": 11,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "T13",
+          "T13",
+          "11"
+        ],
+        "rounds": [
+          299,
+          296,
+          291
+        ],
+        "round_marks": null,
+        "total": 886,
+        "to_par": "+34"
+      },
+      "position": 11,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 886,
+        "to_par_value": 34,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          12
+        ],
+        "section": "gs_team_scores",
+        "line": "T13 T13 11 Iowa State 299 296 291 886 +34"
+      }
+    },
+    {
+      "school": "Stanford (B)",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "12",
+        "position": 12,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "17",
+          "12",
+          "12"
+        ],
+        "rounds": [
+          304,
+          290,
+          294
+        ],
+        "round_marks": null,
+        "total": 888,
+        "to_par": "+36"
+      },
+      "position": 12,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 888,
+        "to_par_value": 36,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          13
+        ],
+        "section": "gs_team_scores",
+        "line": "17 12 12 Stanford (B) 304 290 294 888 +36"
+      }
+    },
+    {
+      "school": "Georgia",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "13",
+        "position": 13,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "T11",
+          "11",
+          "13"
+        ],
+        "rounds": [
+          296,
+          293,
+          302
+        ],
+        "round_marks": null,
+        "total": 891,
+        "to_par": "+39"
+      },
+      "position": 13,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 891,
+        "to_par_value": 39,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          14
+        ],
+        "section": "gs_team_scores",
+        "line": "T11 11 13 Georgia 296 293 302 891 +39"
+      }
+    },
+    {
+      "school": "Washington State",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "14",
+        "position": 14,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "T13",
+          "16",
+          "14"
+        ],
+        "rounds": [
+          299,
+          300,
+          294
+        ],
+        "round_marks": null,
+        "total": 893,
+        "to_par": "+41"
+      },
+      "position": 14,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 893,
+        "to_par_value": 41,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          15
+        ],
+        "section": "gs_team_scores",
+        "line": "T13 16 14 Washington State 299 300 294 893 +41"
+      }
+    },
+    {
+      "school": "Pepperdine",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "15",
+        "position": 15,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "T11",
+          "T13",
+          "15"
+        ],
+        "rounds": [
+          296,
+          299,
+          299
+        ],
+        "round_marks": null,
+        "total": 894,
+        "to_par": "+42"
+      },
+      "position": 15,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 894,
+        "to_par_value": 42,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          16
+        ],
+        "section": "gs_team_scores",
+        "line": "T11 T13 15 Pepperdine 296 299 299 894 +42"
+      }
+    },
+    {
+      "school": "Colorado",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "16",
+        "position": 16,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "15",
+          "T13",
+          "16"
+        ],
+        "rounds": [
+          302,
+          293,
+          300
+        ],
+        "round_marks": null,
+        "total": 895,
+        "to_par": "+43"
+      },
+      "position": 16,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 895,
+        "to_par_value": 43,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          17
+        ],
+        "section": "gs_team_scores",
+        "line": "15 T13 16 Colorado 302 293 300 895 +43"
+      }
+    },
+    {
+      "school": "Northwestern",
+      "is_uc_davis": false,
+      "recorded": {
+        "position_text": "17",
+        "position": 17,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "8",
+          "17",
+          "17"
+        ],
+        "rounds": [
+          291,
+          309,
+          296
+        ],
+        "round_marks": null,
+        "total": 896,
+        "to_par": "+44"
+      },
+      "position": 17,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 896,
+        "to_par_value": 44,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          18
+        ],
+        "section": "gs_team_scores",
+        "line": "8 17 17 Northwestern 291 309 296 896 +44"
+      }
+    },
+    {
+      "school": "UC Davis",
+      "is_uc_davis": true,
+      "recorded": {
+        "position_text": "18",
+        "position": 18,
+        "tie_marker_printed": false,
+        "positions_after_round_text": [
+          "18",
+          "18",
+          "18"
+        ],
+        "rounds": [
+          311,
+          308,
+          310
+        ],
+        "round_marks": null,
+        "total": 929,
+        "to_par": "+77"
+      },
+      "position": 18,
+      "tied": false,
+      "position_basis": "recorded",
+      "tied_basis": "derived: no 'T' prefix and no other team with the same total",
+      "derived": {
+        "rounds_sum": 929,
+        "to_par_value": 77,
+        "total_if_not_printed": null,
+        "implied_team_par_per_round": 284.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 1,
+        "line_index": [
+          19
+        ],
+        "section": "gs_team_scores",
+        "line": "18 18 18 UC Davis 311 308 310 929 +77"
+      }
+    }
+  ],
+  "uc_davis_players": [
+    {
+      "name_as_printed": "Abigail Leighton",
+      "name": "Abigail Leighton",
+      "canonical_name": "Abby Leighton",
+      "name_match": "confirmed_alias",
+      "individual_marker": null,
+      "recorded": {
+        "position_text": "T41",
+        "position": 41,
+        "tie_marker_printed": true,
+        "rounds": [
+          73,
+          71,
+          76
+        ],
+        "round_marks": null,
+        "total": 220,
+        "to_par": "+7",
+        "start_position_text": "T29"
+      },
+      "derived": {
+        "rounds_played": 3,
+        "rounds_sum": 220,
+        "to_par_value": 7,
+        "total_if_not_printed": null,
+        "implied_par_per_round": 71.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 3,
+        "line_index": [
+          5
+        ],
+        "section": "gs_player_leaderboard",
+        "line": "T29 T41 Abigail Leighton UC Davis 73 71 76 220 +7"
+      },
+      "entry_type": "team_lineup",
+      "entry_type_evidence": [
+        "no individual marker on leaderboard (PDF has no separate team-block/individuals section to confirm)"
+      ]
+    },
+    {
+      "name_as_printed": "Naomi Danner",
+      "name": "Naomi Danner",
+      "canonical_name": "Naomi Danner",
+      "name_match": "exact_roster_match",
+      "individual_marker": null,
+      "recorded": {
+        "position_text": "T63",
+        "position": 63,
+        "tie_marker_printed": true,
+        "rounds": [
+          76,
+          75,
+          76
+        ],
+        "round_marks": null,
+        "total": 227,
+        "to_par": "+14",
+        "start_position_text": "T61"
+      },
+      "derived": {
+        "rounds_played": 3,
+        "rounds_sum": 227,
+        "to_par_value": 14,
+        "total_if_not_printed": null,
+        "implied_par_per_round": 71.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 3,
+        "line_index": [
+          19
+        ],
+        "section": "gs_player_leaderboard",
+        "line": "T61 T63 Naomi Danner UC Davis 76 75 76 227 +14"
+      },
+      "entry_type": "team_lineup",
+      "entry_type_evidence": [
+        "no individual marker on leaderboard (PDF has no separate team-block/individuals section to confirm)"
+      ]
+    },
+    {
+      "name_as_printed": "Marina Mata",
+      "name": "Marina Mata",
+      "canonical_name": "Marina Mata",
+      "name_match": "exact_roster_match",
+      "individual_marker": null,
+      "recorded": {
+        "position_text": "T83",
+        "position": 83,
+        "tie_marker_printed": true,
+        "rounds": [
+          81,
+          81,
+          78
+        ],
+        "round_marks": null,
+        "total": 240,
+        "to_par": "+27",
+        "start_position_text": "T83"
+      },
+      "derived": {
+        "rounds_played": 3,
+        "rounds_sum": 240,
+        "to_par_value": 27,
+        "total_if_not_printed": null,
+        "implied_par_per_round": 71.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 3,
+        "line_index": [
+          40
+        ],
+        "section": "gs_player_leaderboard",
+        "line": "T83 T83 Marina Mata UC Davis 81 81 78 240 +27"
+      },
+      "entry_type": "team_lineup",
+      "entry_type_evidence": [
+        "no individual marker on leaderboard (PDF has no separate team-block/individuals section to confirm)"
+      ]
+    },
+    {
+      "name_as_printed": "Elle Rastvortseva",
+      "name": "Elle Rastvortseva",
+      "canonical_name": "Elle Rastvortseva",
+      "name_match": "exact_roster_match",
+      "individual_marker": null,
+      "recorded": {
+        "position_text": "85",
+        "position": 85,
+        "tie_marker_printed": false,
+        "rounds": [
+          81,
+          81,
+          81
+        ],
+        "round_marks": null,
+        "total": 243,
+        "to_par": "+30",
+        "start_position_text": "T83"
+      },
+      "derived": {
+        "rounds_played": 3,
+        "rounds_sum": 243,
+        "to_par_value": 30,
+        "total_if_not_printed": null,
+        "implied_par_per_round": 71.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 3,
+        "line_index": [
+          41
+        ],
+        "section": "gs_player_leaderboard",
+        "line": "T83 85 Elle Rastvortseva UC Davis 81 81 81 243 +30"
+      },
+      "entry_type": "team_lineup",
+      "entry_type_evidence": [
+        "no individual marker on leaderboard (PDF has no separate team-block/individuals section to confirm)"
+      ]
+    },
+    {
+      "name_as_printed": "Linette Jun",
+      "name": "Linette Jun",
+      "canonical_name": null,
+      "name_match": "not_on_season_roster_manual_review",
+      "individual_marker": null,
+      "recorded": {
+        "position_text": "86",
+        "position": 86,
+        "tie_marker_printed": false,
+        "rounds": [
+          84,
+          83,
+          80
+        ],
+        "round_marks": null,
+        "total": 247,
+        "to_par": "+34",
+        "start_position_text": "86"
+      },
+      "derived": {
+        "rounds_played": 3,
+        "rounds_sum": 247,
+        "to_par_value": 34,
+        "total_if_not_printed": null,
+        "implied_par_per_round": 71.0,
+        "to_par_consistent_with_event_par": true
+      },
+      "source": {
+        "page": 3,
+        "line_index": [
+          42
+        ],
+        "section": "gs_player_leaderboard",
+        "line": "86 86 Linette Jun UC Davis 84 83 80 247 +34"
+      },
+      "entry_type": "team_lineup",
+      "entry_type_evidence": [
+        "no individual marker on leaderboard (PDF has no separate team-block/individuals section to confirm)"
+      ]
+    }
+  ],
+  "validation": {
+    "summary": {
+      "row_arithmetic": {
+        "pass": 23
+      },
+      "cross_section": {},
+      "par_label": "DERIVED",
+      "best4": "pass",
+      "schedule_consistency": "pass",
+      "rounds_vs_schedule": "pass",
+      "all_checks": {
+        "pass": 23
+      }
+    },
+    "row_arithmetic": [
+      {
+        "row": "team",
+        "subject": "Stanford",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "273+274+277=824 vs total 824"
+      },
+      {
+        "row": "team",
+        "subject": "San Jose State",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "283+285+278=846 vs total 846"
+      },
+      {
+        "row": "team",
+        "subject": "UCLA",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "290+280+281=851 vs total 851"
+      },
+      {
+        "row": "team",
+        "subject": "Oregon",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "288+279+286=853 vs total 853"
+      },
+      {
+        "row": "team",
+        "subject": "Southern California",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "282+289+284=855 vs total 855"
+      },
+      {
+        "row": "team",
+        "subject": "Arizona State",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "282+288+288=858 vs total 858"
+      },
+      {
+        "row": "team",
+        "subject": "Texas",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "303+277+278=858 vs total 858"
+      },
+      {
+        "row": "team",
+        "subject": "Oregon State",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "288+283+295=866 vs total 866"
+      },
+      {
+        "row": "team",
+        "subject": "California",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "294+280+295=869 vs total 869"
+      },
+      {
+        "row": "team",
+        "subject": "Washington",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "292+293+294=879 vs total 879"
+      },
+      {
+        "row": "team",
+        "subject": "Iowa State",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "299+296+291=886 vs total 886"
+      },
+      {
+        "row": "team",
+        "subject": "Stanford (B)",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "304+290+294=888 vs total 888"
+      },
+      {
+        "row": "team",
+        "subject": "Georgia",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "296+293+302=891 vs total 891"
+      },
+      {
+        "row": "team",
+        "subject": "Washington State",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "299+300+294=893 vs total 893"
+      },
+      {
+        "row": "team",
+        "subject": "Pepperdine",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "296+299+299=894 vs total 894"
+      },
+      {
+        "row": "team",
+        "subject": "Colorado",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "302+293+300=895 vs total 895"
+      },
+      {
+        "row": "team",
+        "subject": "Northwestern",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "291+309+296=896 vs total 896"
+      },
+      {
+        "row": "team",
+        "subject": "UC Davis",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "311+308+310=929 vs total 929"
+      },
+      {
+        "row": "uc_davis_player",
+        "subject": "Abigail Leighton",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "73+71+76=220 vs total 220"
+      },
+      {
+        "row": "uc_davis_player",
+        "subject": "Naomi Danner",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "76+75+76=227 vs total 227"
+      },
+      {
+        "row": "uc_davis_player",
+        "subject": "Marina Mata",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "81+81+78=240 vs total 240"
+      },
+      {
+        "row": "uc_davis_player",
+        "subject": "Elle Rastvortseva",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "81+81+81=243 vs total 243"
+      },
+      {
+        "row": "uc_davis_player",
+        "subject": "Linette Jun",
+        "check": "rounds_sum_equals_total",
+        "result": "pass",
+        "detail": "84+83+80=247 vs total 247"
+      }
+    ],
+    "par": {
+      "printed_in_pdf": null,
+      "derived_per_player_round": {
+        "value": 71.0,
+        "label": "DERIVED",
+        "basis": "(player total - player to-par) / rounds played, UC Davis rows only",
+        "rows_consistent": true,
+        "distinct_values": [
+          71.0
+        ]
+      },
+      "derived_per_team_round": {
+        "value": 284.0,
+        "label": "DERIVED",
+        "basis": "(team total - team to-par) / rounds",
+        "rows_consistent": true,
+        "distinct_values": [
+          284.0
+        ]
+      },
+      "team_vs_player_consistent": true,
+      "par_label": "DERIVED"
+    },
+    "uc_davis_best4": {
+      "lineup_players": [
+        "Abigail Leighton",
+        "Naomi Danner",
+        "Marina Mata",
+        "Elle Rastvortseva",
+        "Linette Jun"
+      ],
+      "lineup_source": "leaderboard rows without individual marker",
+      "rounds": [
+        {
+          "round": 1,
+          "result": "pass",
+          "scores": [
+            73,
+            76,
+            81,
+            81,
+            84
+          ],
+          "best_4_sum": 311,
+          "team": 311
+        },
+        {
+          "round": 2,
+          "result": "pass",
+          "scores": [
+            71,
+            75,
+            81,
+            81,
+            83
+          ],
+          "best_4_sum": 308,
+          "team": 308
+        },
+        {
+          "round": 3,
+          "result": "pass",
+          "scores": [
+            76,
+            76,
+            78,
+            81,
+            80
+          ],
+          "best_4_sum": 310,
+          "team": 310
+        }
+      ],
+      "result": "pass"
+    },
+    "cross_section": [],
+    "schedule_consistency": {
+      "schedule_final_day_result": "18th of 18",
+      "result": "pass",
+      "detail": "UC Davis position, tie flag and number of teams agree"
+    },
+    "rounds_vs_schedule": {
+      "rounds_in_pdf": 3,
+      "scheduled_days": 3,
+      "result": "pass"
+    },
+    "line_accounting": {
+      "lines_total": 144,
+      "by_role": {
+        "blank": 4,
+        "boilerplate": 28,
+        "header": 4,
+        "row": 108
+      },
+      "unparsed_lines": [],
+      "uc_davis_lines_total": 6,
+      "uc_davis_lines_unaccounted": []
+    }
+  },
+  "parser": {
+    "name": "asa_golf.historical.pdf_records",
+    "version": "1.1.0",
+    "pypdf_version": "7.4.1",
+    "text_normalisation": "pypdf extract_text(); NBSP->space; whitespace collapsed; trimmed"
+  }
+}
