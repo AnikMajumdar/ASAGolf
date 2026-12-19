@@ -244,7 +244,7 @@ Revisit it once several seasons are loaded (roughly 10 or more players and 20 or
 
 ## Known Limitations
 
-- **Sample size:** the approved dataset is 2 tournaments, 5 players and 30 rounds, with one course per tournament. Most intervals are wide, and cross-tournament team intervals rest on 2 clusters.
+- **Sample size:** the hole-level dataset is 2 tournaments, 5 players and 30 rounds, with one course per tournament. Most intervals are wide. Cross-tournament comparisons (team results across events, a tournament against a player's other rounds) have only 2 tournaments, so they are reported without intervals: an interval needs at least 3 independent clusters.
 - **Hole difficulty:** there is no field hole-by-hole data. Hole rankings are relative to par, so a hole that is hard for everyone looks like a weak UC Davis hole. Competitor player data is deliberately not stored, and Clippd's hole statistics pages cannot be collected.
 - **Crossed effects:** clustering by player does not capture correlation between players in the same round from shared conditions. Mixed models with crossed effects are the planned remedy.
 - **Starting hole:** Clippd's starting hole is taken as correct. Holes are assumed to be played in ascending order from the start, wrapping from 18 to 1.
