@@ -4,9 +4,11 @@ Run locally (bound to 127.0.0.1 only):  uv run --env-file .env python -m asa_gol
 OpenAPI documentation:                  http://127.0.0.1:8000/api/v1/docs
 """
 
+from collections.abc import Awaitable, Callable
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -23,10 +25,23 @@ DESCRIPTION = """Read-only analytics for UC Davis women's golf.
   and `warnings`. Do not show intervals unless the status is `ok`.
 """
 
+# Until authentication and a read-only database role exist, the API answers this machine only
+# (docs/api-security.md). Checking the client address refuses other machines even if the server is started
+# on 0.0.0.0, and checking the Host header refuses web pages that reach 127.0.0.1 through DNS rebinding.
+LOCAL_CLIENTS = frozenset({"127.0.0.1", "::1"})
+LOCAL_HOSTS = frozenset({"127.0.0.1", "localhost", "[::1]"})
+
 
 def _error(status_code: int, code: str, message: str, details: list | None = None) -> JSONResponse:
     body = ErrorResponse(error=ErrorDetail(code=code, message=message, details=details))
     return JSONResponse(status_code=status_code, content=body.model_dump(exclude_none=True))
+
+
+def _host_name(host_header: str) -> str:
+    """The Host header without its port: "127.0.0.1:8000" -> "127.0.0.1", "[::1]:8000" -> "[::1]"."""
+    if host_header.startswith("["):
+        return host_header[: host_header.find("]") + 1]
+    return host_header.split(":", 1)[0]
 
 
 def create_app(engine: Engine | None = None) -> FastAPI:
@@ -35,6 +50,13 @@ def create_app(engine: Engine | None = None) -> FastAPI:
                   openapi_url="/api/v1/openapi.json", docs_url="/api/v1/docs", redoc_url=None)
     app.state.engine = engine
     app.include_router(router)
+
+    @app.middleware("http")
+    async def local_only(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+        client = request.client.host if request.client else None
+        if client not in LOCAL_CLIENTS or _host_name(request.headers.get("host", "")) not in LOCAL_HOSTS:
+            return _error(403, "local_only", "the API only answers requests made on this machine")
+        return await call_next(request)
 
     @app.exception_handler(ApiError)
     async def api_error(request: Request, exc: ApiError) -> JSONResponse:

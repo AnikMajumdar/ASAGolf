@@ -5,8 +5,11 @@ Status: the API runs locally only. Nothing in this document has been applied to 
 ## What protects the database today
 
 - **No write endpoints:** the API has only `GET` routes. A test checks the OpenAPI spec for this.
-- **Read-only transactions:** every request runs in a read-only transaction (`SET TRANSACTION READ ONLY` on PostgreSQL), so a bug cannot write even with a privileged role.
-- **Local only:** `python -m asa_golf.api` binds to `127.0.0.1` and has no option to bind elsewhere.
+- **Read-only transactions:** every request runs in a read-only transaction (`SET TRANSACTION READ ONLY` on PostgreSQL), so a bug cannot write even with a privileged role. A PostgreSQL integration test checks that a write in such a session fails.
+- **Local only:**
+  - `python -m asa_golf.api` binds to `127.0.0.1` and has no option to bind elsewhere.
+  - The app itself refuses, with `403 local_only`, any request whose client address is not `127.0.0.1` or `::1`, or whose `Host` header is not `127.0.0.1`, `localhost` or `[::1]`. The first check holds even if someone starts the server on `0.0.0.0`; the second stops web pages from reaching the local API through DNS rebinding.
+  - No CORS headers are sent, so browsers do not let other sites read responses.
 - **Credentials:**
   - The connection string is read from the environment on first use: `ASA_GOLF_API_DATABASE_URL`, falling back to `DATABASE_URL` for local development.
   - It is never logged or returned. Database errors become a generic `503 database_unavailable` with no details.
@@ -63,7 +66,8 @@ The API then gets its own connection string, `ASA_GOLF_API_DATABASE_URL` (scheme
   2. HTTPS;
   3. CORS limited to the dashboard's origin;
   4. rate limiting;
-  5. the read-only role above.
+  5. the read-only role above;
+  6. the local-only guard in `asa_golf/api/app.py` (`LOCAL_CLIENTS`, `LOCAL_HOSTS`) deliberately replaced by the deployment's allowed host names and proxy settings.
 
   The dashboard shows named student-athletes' performance data. Even though tournament scores are public, analytics about individuals should be limited to authorised staff and the athlete.
 

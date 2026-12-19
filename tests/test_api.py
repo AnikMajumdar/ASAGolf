@@ -15,6 +15,7 @@ from asa_golf.models import Base
 ROOT = Path(__file__).resolve().parents[1]
 PAGES = [ROOT / "data/raw/clippd/234273_2025_big_west_women_team.html",
          ROOT / "data/raw/clippd/232994_2025_thompson_invitational_team.html"]
+LOCAL = {"base_url": "http://127.0.0.1:8000", "client": ("127.0.0.1", 50000)}
 
 
 @pytest.fixture(scope="module")
@@ -31,7 +32,7 @@ def client():
             ingest_tournament(session, data, roster, source)
             ingest_team_results(session, data, parse_team_results(board), source)
         session.commit()
-    with TestClient(create_app(engine)) as test_client:
+    with TestClient(create_app(engine), **LOCAL) as test_client:
         yield test_client
 
 
@@ -130,10 +131,21 @@ def test_no_competitor_player_appears_in_any_response(client):
 def test_missing_database_configuration_is_reported_without_details(monkeypatch):
     monkeypatch.delenv("ASA_GOLF_API_DATABASE_URL", raising=False)
     monkeypatch.delenv("DATABASE_URL", raising=False)
-    with TestClient(create_app()) as unconfigured:
+    with TestClient(create_app(), **LOCAL) as unconfigured:
         assert unconfigured.get("/api/v1/health").status_code == 503
         response = unconfigured.get("/api/v1/seasons")
         assert response.status_code == 503 and response.json()["error"]["code"] == "database_not_configured"
+
+
+def test_only_requests_made_on_this_machine_are_answered(client):
+    other_machine = {"base_url": "http://127.0.0.1:8000", "client": ("192.0.2.10", 50000)}
+    rebound_page = {"base_url": "http://attacker.example:8000", "client": ("127.0.0.1", 50000)}
+    for setup in (other_machine, rebound_page):
+        with TestClient(client.app, **setup) as outside:
+            response = outside.get("/api/v1/seasons")
+            assert response.status_code == 403 and response.json()["error"]["code"] == "local_only"
+    with TestClient(client.app, base_url="http://localhost:8000", client=("::1", 50000)) as ipv6_local:
+        assert ipv6_local.get("/api/v1/seasons").status_code == 200
 
 
 def test_scorecards_show_holes_in_play_order(client):
