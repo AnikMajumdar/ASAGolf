@@ -9,6 +9,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     func,
 )
@@ -207,3 +208,180 @@ class TeamRoundResult(Base):
     tournament_id: Mapped[int] = mapped_column(Integer)
     strokes: Mapped[int] = mapped_column(Integer)
     to_par: Mapped[int] = mapped_column(Integer)
+
+
+# --- Historical round totals (2021-22 and 2022-23) -------------------------------------------------------------
+# The official result PDFs of these seasons give round totals only. These tables are kept apart from the
+# hole-level tables, so analytics that read rounds through hole_score can never receive a round total.
+# See docs/historical-round-totals.md.
+
+class HistEvent(Base):
+    """One historical event, loaded from one official result PDF and its reviewed record."""
+
+    __tablename__ = "hist_event"
+    __table_args__ = (
+        UniqueConstraint("season_id", "name", "start_date", name="uq_hist_event"),
+        UniqueConstraint("id", "season_id", name="uq_hist_event_season"),
+        CheckConstraint("end_date >= start_date", name="ck_hist_event_dates"),
+        CheckConstraint("rounds BETWEEN 1 AND 6", name="ck_hist_event_rounds"),
+        CheckConstraint("par_source IN ('printed', 'derived')", name="ck_hist_event_par_source"),
+        CheckConstraint("(par_per_round IS NULL) = (par_source IS NULL)", name="ck_hist_event_par"),
+        CheckConstraint("review_status IN ('validated', 'reviewed')", name="ck_hist_event_review"),
+        CheckConstraint("review_status = 'validated' OR review_note IS NOT NULL", name="ck_hist_event_review_note"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(128), unique=True)  # the record's name, e.g. 2022-10-21-stanford-intercollegiate
+    season_id: Mapped[int] = mapped_column(ForeignKey("season.id"))
+    name: Mapped[str] = mapped_column(String(255))  # as on the official schedule
+    start_date: Mapped[date] = mapped_column(Date)
+    end_date: Mapped[date] = mapped_column(Date)
+    venue_text: Mapped[str | None] = mapped_column(String(255))  # location on the official schedule
+    course_text: Mapped[str | None] = mapped_column(String(255))  # course printed in the PDF
+    rounds: Mapped[int] = mapped_column(Integer)  # rounds in the official results
+    par_per_round: Mapped[int | None] = mapped_column(Integer)  # player par per round
+    par_source: Mapped[str | None] = mapped_column(String(16))  # printed in the PDF, or derived from every row's to-par
+    schedule_game_ids: Mapped[str] = mapped_column(String(255))  # official schedule ids, comma separated
+    source_document_id: Mapped[int] = mapped_column(ForeignKey("source_document.id"))
+    record_path: Mapped[str] = mapped_column(String(512))  # the reviewed record in the repository
+    record_sha256: Mapped[str] = mapped_column(String(64))
+    review_status: Mapped[str] = mapped_column(String(16))  # validated, or reviewed under documented decisions
+    review_note: Mapped[str | None] = mapped_column(Text)
+
+
+class HistTeamResult(Base):
+    """A team's result in a historical event, as printed. Competitors are stored only at this level."""
+
+    __tablename__ = "hist_team_result"
+    __table_args__ = (
+        UniqueConstraint("hist_event_id", "listing_order", name="uq_hist_team_result"),
+        CheckConstraint("listing_order >= 1", name="ck_hist_team_listing_order"),
+        CheckConstraint("position >= 1", name="ck_hist_team_position"),
+        CheckConstraint("review_status IN ('validated', 'source_discrepancy')", name="ck_hist_team_review"),
+        CheckConstraint("review_status = 'validated' OR review_note IS NOT NULL", name="ck_hist_team_review_note"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    hist_event_id: Mapped[int] = mapped_column(ForeignKey("hist_event.id", ondelete="CASCADE"))
+    listing_order: Mapped[int] = mapped_column(Integer)  # row in the PDF's team table; tells apart repeated names
+    school_name_reported: Mapped[str] = mapped_column(String(255))
+    is_uc_davis: Mapped[bool] = mapped_column(Boolean)
+    school_team_id: Mapped[int | None] = mapped_column(ForeignKey("school_team.id"))  # only on an unambiguous name match
+    position: Mapped[int | None] = mapped_column(Integer)
+    is_tied: Mapped[bool] = mapped_column(Boolean)
+    total_strokes: Mapped[int | None] = mapped_column(Integer)  # NULL when the PDF prints no total
+    total_to_par: Mapped[int | None] = mapped_column(Integer)  # NULL when the PDF prints no team to-par
+    review_status: Mapped[str] = mapped_column(String(24))  # source_discrepancy: kept as printed although inconsistent
+    review_note: Mapped[str | None] = mapped_column(Text)
+
+
+class HistTeamRound(Base):
+    __tablename__ = "hist_team_round"
+    __table_args__ = (
+        CheckConstraint("round_number BETWEEN 1 AND 6", name="ck_hist_team_round_number"),
+        CheckConstraint("strokes > 0", name="ck_hist_team_round_strokes"),
+        CheckConstraint("status IN ('recorded', 'missing')", name="ck_hist_team_round_status"),
+        CheckConstraint("(status = 'recorded') = (strokes IS NOT NULL)", name="ck_hist_team_round_recorded"),
+    )
+
+    hist_team_result_id: Mapped[int] = mapped_column(
+        ForeignKey("hist_team_result.id", ondelete="CASCADE"), primary_key=True
+    )
+    round_number: Mapped[int] = mapped_column(Integer, primary_key=True)
+    strokes: Mapped[int | None] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16))
+
+
+class HistPlayerResult(Base):
+    """A UC Davis player's result in a historical event. Only players on that season's official roster qualify."""
+
+    __tablename__ = "hist_player_result"
+    __table_args__ = (
+        UniqueConstraint("hist_event_id", "player_id", name="uq_hist_player_result"),
+        ForeignKeyConstraint(
+            ["hist_event_id", "season_id"], ["hist_event.id", "hist_event.season_id"], ondelete="CASCADE"
+        ),
+        ForeignKeyConstraint(
+            ["player_id", "season_id"], ["roster_membership.player_id", "roster_membership.season_id"]
+        ),
+        CheckConstraint("identity_basis IN ('roster_name', 'alias')", name="ck_hist_player_identity"),
+        CheckConstraint("entry_type IN ('team', 'individual', 'unknown')", name="ck_hist_player_entry_type"),
+        CheckConstraint("position >= 1", name="ck_hist_player_position"),
+        CheckConstraint("review_status IN ('validated', 'source_discrepancy')", name="ck_hist_player_review"),
+        CheckConstraint("review_status = 'validated' OR review_note IS NOT NULL", name="ck_hist_player_review_note"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    hist_event_id: Mapped[int] = mapped_column(Integer)
+    season_id: Mapped[int] = mapped_column(Integer)  # the event's season, so the roster key is that season's
+    player_id: Mapped[int] = mapped_column(Integer)
+    name_as_printed: Mapped[str] = mapped_column(String(255))  # exactly as printed, e.g. "Abigail Leighton"
+    identity_basis: Mapped[str] = mapped_column(String(16))  # the roster name, or an alias from the registry
+    entry_type: Mapped[str] = mapped_column(String(16))
+    position_text: Mapped[str | None] = mapped_column(String(8))
+    position: Mapped[int | None] = mapped_column(Integer)
+    is_tied: Mapped[bool | None] = mapped_column(Boolean)
+    total_strokes: Mapped[int | None] = mapped_column(Integer)
+    total_to_par: Mapped[int | None] = mapped_column(Integer)
+    review_status: Mapped[str] = mapped_column(String(24))
+    review_note: Mapped[str | None] = mapped_column(Text)
+
+
+class HistPlayerRound(Base):
+    __tablename__ = "hist_player_round"
+    __table_args__ = (
+        CheckConstraint("round_number BETWEEN 1 AND 6", name="ck_hist_player_round_number"),
+        CheckConstraint("strokes BETWEEN 55 AND 120", name="ck_hist_player_round_strokes"),
+        CheckConstraint("status IN ('recorded', 'missing', 'withdrawn', 'disqualified')", name="ck_hist_player_round_status"),
+        CheckConstraint("(status = 'recorded') = (strokes IS NOT NULL)", name="ck_hist_player_round_recorded"),
+    )
+
+    hist_player_result_id: Mapped[int] = mapped_column(
+        ForeignKey("hist_player_result.id", ondelete="CASCADE"), primary_key=True
+    )
+    round_number: Mapped[int] = mapped_column(Integer, primary_key=True)
+    strokes: Mapped[int | None] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16))
+
+
+class HistUnresolvedPlayerResult(Base):
+    """A UC Davis result printed for someone not on that season's official roster.
+
+    The identity is held: the row is never linked to a player, so it stays out of player analytics. Its scores
+    still count in the official team result.
+    """
+
+    __tablename__ = "hist_unresolved_player_result"
+    __table_args__ = (
+        UniqueConstraint("hist_event_id", "name_as_printed", name="uq_hist_unresolved_player_result"),
+        CheckConstraint("entry_type IN ('team', 'individual', 'unknown')", name="ck_hist_unresolved_entry_type"),
+        CheckConstraint("position >= 1", name="ck_hist_unresolved_position"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    hist_event_id: Mapped[int] = mapped_column(ForeignKey("hist_event.id", ondelete="CASCADE"))
+    name_as_printed: Mapped[str] = mapped_column(String(255))
+    entry_type: Mapped[str] = mapped_column(String(16))
+    position_text: Mapped[str | None] = mapped_column(String(8))
+    position: Mapped[int | None] = mapped_column(Integer)
+    is_tied: Mapped[bool | None] = mapped_column(Boolean)
+    total_strokes: Mapped[int | None] = mapped_column(Integer)
+    total_to_par: Mapped[int | None] = mapped_column(Integer)
+    hold_reason: Mapped[str] = mapped_column(Text)  # the decision that holds this identity
+
+
+class HistUnresolvedPlayerRound(Base):
+    __tablename__ = "hist_unresolved_player_round"
+    __table_args__ = (
+        CheckConstraint("round_number BETWEEN 1 AND 6", name="ck_hist_unresolved_round_number"),
+        CheckConstraint("strokes BETWEEN 55 AND 120", name="ck_hist_unresolved_round_strokes"),
+        CheckConstraint("status IN ('recorded', 'missing', 'withdrawn', 'disqualified')", name="ck_hist_unresolved_round_status"),
+        CheckConstraint("(status = 'recorded') = (strokes IS NOT NULL)", name="ck_hist_unresolved_round_recorded"),
+    )
+
+    hist_unresolved_player_result_id: Mapped[int] = mapped_column(
+        ForeignKey("hist_unresolved_player_result.id", ondelete="CASCADE"), primary_key=True
+    )
+    round_number: Mapped[int] = mapped_column(Integer, primary_key=True)
+    strokes: Mapped[int | None] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16))
