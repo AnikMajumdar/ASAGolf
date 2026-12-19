@@ -75,6 +75,8 @@ def test_proportion_with_zero_denominator_and_zero_rate():
     zero = clustered_proportion([(i, False) for i in range(10)])
     assert zero.value == 0.0 and zero.ci.low == 0.0
     assert zero.ci.high == pytest.approx(0.2775, abs=1e-4)  # Wilson upper bound for 0 of 10
+    every = clustered_proportion([(i, True) for i in range(10)])
+    assert every.value == 1.0 and every.ci.high == 1.0
 
 
 def test_proportion_interval_widens_when_observations_are_clustered():
