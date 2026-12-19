@@ -58,35 +58,47 @@
       "decided_by": "project manager",
       "decided_on": "2026-12-18",
       "justification": "Not on the official 2021-22 UC Davis roster (ucdavisaggies.com), although the official result PDF lists this player for UC Davis. The project manager decided on 2026-12-18 to hold the identity: no canonical player is created or mapped, the individual result is stored as unresolved and kept out of player analytics, and the UC Davis team result is kept because these scores count in it."
-    }
-  ],
-  "proposals": [
+    },
     {
       "slug": "2022-02-14-the-show",
       "code": "best4_cannot_verify",
-      "recommended_action": "accept",
-      "reason": "UC Davis entered four players, so the team score counts all four. The loader checks that the four scores add up to the team score in every round, and they do. No value is changed."
+      "action": "accept",
+      "subjects": [],
+      "decided_by": "project manager",
+      "decided_on": "2026-12-18",
+      "justification": "Ingestion approved by the project manager on 2026-12-18. UC Davis entered four players, so the team score counts all four: their scores reconcile exactly with the team score in every round (305, 301 and 322). No score is modified."
     },
     {
       "slug": "2022-02-28-gunrock-invitational",
       "code": "rounds_sum_mismatch",
-      "recommended_action": "keep_as_printed",
+      "action": "keep_as_printed",
       "subjects": [
         "Sacramento State"
       ],
-      "reason": "Another school's printed total (866) is one more than its printed rounds (285 + 292 + 288 = 865). Its rounds equal the best four of its players' scores in every round, so the printed total is the inconsistent value. Keep every value as printed and flag the row as a source discrepancy. UC Davis data are unaffected."
+      "decided_by": "project manager",
+      "decided_on": "2026-12-18",
+      "justification": "Ingestion approved by the project manager on 2026-12-18. Sacramento State's printed total is 866, but its printed rounds 285 + 292 + 288 add up to 865: a one-stroke discrepancy in the source PDF. Every value is kept exactly as printed, nothing is corrected, and the row is flagged as a source discrepancy. UC Davis data are unaffected."
     },
     {
       "slug": "2023-02-27-the-causeway-invitational",
       "code": "fewer_rounds_than_scheduled_days",
-      "recommended_action": "accept",
-      "reason": "The official UC Davis recap (2023-02-28) says the tournament was suspended after one round because of inclement weather, so the one-round results are the final results."
+      "action": "accept",
+      "subjects": [],
+      "decided_by": "project manager",
+      "decided_on": "2026-12-18",
+      "justification": "Approved by the project manager on 2026-12-18: the weather-shortened single-round result is the final result. The official UC Davis recap (2023-02-28) says the tournament was suspended after one round because of inclement weather."
     },
     {
       "slug": "2023-02-27-the-causeway-invitational",
       "code": "duplicate_team_name",
-      "recommended_action": "accept",
-      "reason": "Two team rows are printed as 'California' (positions 3 and 6), probably two teams from one school. Keep both as printed at team level, told apart by their order in the PDF, and link neither to a Clippd team. UC Davis data are unaffected."
+      "action": "accept",
+      "subjects": [
+        "California"
+      ],
+      "decided_by": "project manager",
+      "decided_on": "2026-12-18",
+      "justification": "Approved by the project manager on 2026-12-18. The PDF prints two team rows as 'California' (positions 3 and 6). Both are kept as separate team entries, told apart by their order in the PDF, and neither is associated with a Clippd team identity."
     }
-  ]
+  ],
+  "proposals": []
 }

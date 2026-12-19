@@ -40,7 +40,8 @@ Further checks against the narrative:
 2. **Royal Ka'anapali yardage.** The stored 18 hole yardages add up to 5,993; the recap says 6,013. A 20-yard difference could be a different tee combination or a typo. It cannot be resolved without the course's tournament scorecard. Par (72) agrees. Not changed; flagged.
    - **Search for an authoritative source (2026-12-18):** the official 2024-25 schedule links only Clippd live scoring for this event, and its official recaps link no results document. No authoritative tournament document is available from the approved sources. Clippd's hole yardages are the tournament's own scoring data, but they disagree with the recap. The coverage audit is in `docs/data-sources.md`.
    - **Status:** unresolved, kept as stored (5,993, the sum of the hole yardages) and flagged.
-   - **To resolve it,** the PM could approve one of three routes: (a) ask the host (University of Hawai'i) for the tournament scorecard; (b) accept the course's published scorecard for the tees used as the reference; (c) ask Clippd to confirm the set-up once access is granted.
+   - **Primary source (project manager, 2026-12-18):** the host school's official tournament scorecard. The host is the University of Hawaiʻi at Mānoa (the saved Clippd tournament record gives host type "SCHOOL", host "University of Hawaii at Manoa").
+   - The discrepancy stays flagged until that scorecard, or another source the PM approves, confirms the tournament set-up. The stored value (5,993) is not changed by inference. If the scorecard confirms 6,013, the hole yardages themselves must be corrected from it, not just the total.
 3. **Lauren Calderon's Big West place.** The recap says 24th and Clippd's leaderboard has T23. Individual places are not stored, so no stored data is affected.
 
 No stored value was changed because of this validation.

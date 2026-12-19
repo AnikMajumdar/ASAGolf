@@ -19,7 +19,7 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
   - ToS §10.3 prohibits crawlers, so the project manager has paused it until Partner API access or written permission is obtained.
   - Ingestion parses saved files only.
 - The official UC Davis site is the roster authority.
-- Round-total-only records (the 2021-22 and 2022-23 official PDFs) form a separate dataset in the `hist_*` tables and never enter hole-level analytics. 14 of 17 events are loaded (see `docs/historical-round-totals.md`).
+- Round-total-only records (the 2021-22 and 2022-23 official PDFs) form a separate dataset in the `hist_*` tables and never enter hole-level analytics. All 17 events with an official PDF are loaded; 3 recap-only events are excluded (see `docs/historical-round-totals.md`).
 - Unresolved identities (Linette Jun, Alexandra Tomita) are held by PM decision: no canonical player, results only in `hist_unresolved_player_*`.
 
 ## Approved Stack
@@ -31,11 +31,10 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
 
 ## Repository
 - Remote: https://github.com/AnikMajumdar/ASAGolf.
-  - `main` holds the first ingestion pipeline.
-  - PR #1: `feat/team-results` → `main` (team results, Neon migration, analytics engine, plus its review fixes, CI and README). Merge it first, after review and approval.
-  - PR #2: `feat/api-rosters-history` → `feat/team-results` (rosters, alias registry, API, validation, historical proposal). It is stacked on PR #1: once PR #1 merges, retarget it to `main` (merge `main` into it if PR #1 was squash-merged), then merge it after review.
-  - PR #3: `feat/historical-round-totals` → `feat/api-rosters-history` (historical round-total dataset, migration `37671f2ff250`). Stacked on PR #2; merge it after PR #2 in the same way.
-  - Changes to a lower branch reach the branches above it by merging (for example `feat/team-results` into `feat/api-rosters-history`). Never rebase or force-push shared branches without approval.
+  - `main` holds all merged work. PRs #1 (team results, analytics), #2 (rosters, API) and #3 (historical dataset) were merged in that order with merge commits on 2026-12-18 (`543d9d4`, `871439a`, `a4f274d`).
+  - New work goes on a branch from `main`, one pull request each. A branch that builds on another open branch targets that branch (a stacked PR) and is retargeted to `main` after it merges.
+  - Merge only after the PM explicitly authorizes it, in stack order, with merge commits. Before each merge, check CI, the head SHA, review comments and mergeability.
+  - Changes to a lower branch reach the branches above it by merging. Never rebase or force-push shared branches.
 - Commits use Conventional Commits (`feat(scope): …`, `fix: …`, `docs: …`, `ci: …`). Do not add a `Co-authored-by` trailer: commits are attributed to AnikMajumdar only (owner's request, 2026-12-18).
 - CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`: secret scan (`scripts/check_secrets.sh`), ruff, mypy, pytest, then migrations and `tests/test_postgres.py` on PostgreSQL 18.7.
 - `.env` holds `DATABASE_URL` (Neon). It is git-ignored and must never be committed or printed.
@@ -125,8 +124,8 @@ uv run --env-file .env python -m asa_golf.ingest --backfill --roster data/roster
 - Totals:
   - 2 tournaments, 5 players, 5 roster memberships, 30 round scores, 540 hole scores, 108 hole-par rows;
   - 22 school teams, 26 team results, 78 team round results.
-- Historical round totals (loaded 2026-12-18): 14 events, 204 team results, 65 player results, 8 held results. Seasons 2021-22 and 2022-23 and 4 more roster players (11 memberships) came with them.
-- Totals across both datasets: 3 seasons, 9 players, 16 roster memberships, 18 source documents.
+- Historical round totals (loaded 2026-12-18): 17 events, 244 team results (706 team rounds), 81 player results (229 rounds), 8 held results (24 rounds). Seasons 2021-22 and 2022-23 and 5 more roster players (12 memberships) came with them.
+- Totals across both datasets: 3 seasons, 10 players, 17 roster memberships, 21 source documents.
 - Starting holes: 15 rounds on hole 1 (Big West), and 15 shotgun rounds on holes 8, 9 and 10 (Thompson).
 - Courses: Spanish Trail Canyon/Lakes (`EB-USA-207`), par 72, 6,315 yards. Royal Kaanapali (`CD-USA-7081`), par 72, 5,993 yards.
 
@@ -162,10 +161,10 @@ uv run --env-file .env python -m asa_golf.ingest --backfill --roster data/roster
 - The raw start-vs-finish difference includes hole difficulty. Use `finish_minus_start_within_hole`, which needs holes played in both positions (shotgun starts).
 
 ## Open Items
-1. Clippd access: request a Partner API key or written permission (ToS §10.3) before collecting the other 31 completed events. The request is drafted, with its contact and status log, in `docs/clippd-access.md`; the PM or head coach has to send it from a UC Davis account.
+1. Clippd access: a Partner API key or written permission (ToS §10.3) is needed before collecting the other 31 completed events. The PM will send the drafted request from an official UC Davis account (status log in `docs/clippd-access.md`). Collection stays paused, and no permission is assumed until Clippd replies in writing.
 2. Review and merge PR #1, then retarget PR #2 to `main` and merge it after review.
-3. Historical round totals: 3 events are pending PM decisions (The Show 2022, Gunrock 2022, Causeway 2023; proposals in `data/historical/review_decisions.json`). 3 recap-only 2022-23 events need official result documents.
-4. An official hole-by-hole scorecard for one 2025 event, and the Royal Ka'anapali tournament yardage. Official UC Davis sources have no tournament document for it, so it is unresolved and needs a PM-approved source (`docs/validation-2025.md`). Official PDFs cannot fill the 2023-24 to 2025-26 gap (coverage audit in `docs/data-sources.md`).
+3. Historical round totals: all 17 events with an official PDF are loaded (the PM approved the last three on 2026-12-18; `data/historical/review_decisions.json`). 3 recap-only 2022-23 events need official result documents.
+4. An official hole-by-hole scorecard for one 2025 event, and the Royal Ka'anapali tournament yardage (5,993 stored vs 6,013 in the recap). PM decision: the host school's (University of Hawaiʻi at Mānoa) official tournament scorecard is the primary source; the value stays flagged and unchanged until it confirms the set-up (`docs/validation-2025.md`). Official PDFs cannot fill the 2023-24 to 2025-26 gap (coverage audit in `docs/data-sources.md`).
 5. Before sharing the API: approval to create the read-only Neon role, authentication, and hosting (`docs/api-security.md`).
 6. A true field scoring average per round (tournament-level aggregate) needs a schema change; it would replace the team-score proxy.
 7. Mixed-effects models once there is enough data (see `docs/analytics.md`).
