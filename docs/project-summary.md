@@ -31,9 +31,11 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
 ## Repository
 - Remote: https://github.com/AnikMajumdar/ASAGolf.
   - `main` holds the first ingestion pipeline.
-  - `feat/team-results` (team results, Neon migration, analytics engine) is pushed, with PR #1 open against `main`. It must not be merged without approval.
-  - `feat/api-rosters-history` is stacked on it, with review fixes, rosters, the API, validation, and the historical proposal. It is local only; pushing needs approval.
-- Commits use Conventional Commits (`feat(scope): …`, `docs: …`) with the Co-authored-by trailer.
+  - PR #1: `feat/team-results` → `main` (team results, Neon migration, analytics engine, plus its review fixes, CI and README). Merge it first, after review and approval.
+  - PR #2: `feat/api-rosters-history` → `feat/team-results` (rosters, alias registry, API, validation, historical proposal). It is stacked on PR #1: once PR #1 merges, retarget it to `main` (merge `main` into it if PR #1 was squash-merged), then merge it after review.
+  - Changes to PR #1's branch reach PR #2 by merging `feat/team-results` into `feat/api-rosters-history`. Never rebase or force-push shared branches without approval.
+- Commits use Conventional Commits (`feat(scope): …`, `fix: …`, `docs: …`, `ci: …`). Do not add a `Co-authored-by` trailer: commits are attributed to AnikMajumdar only (owner's request, 2026-12-18).
+- CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`: secret scan (`scripts/check_secrets.sh`), ruff, mypy, pytest, then migrations and `tests/test_postgres.py` on PostgreSQL 18.7.
 - `.env` holds `DATABASE_URL` (Neon). It is git-ignored and must never be committed or printed.
   - Load it with `uv run --env-file .env …`. The value contains `&`, so `source .env` silently fails.
 - `.env.example` documents the variable. `postgresql+psycopg://` is the explicit scheme. With SQLAlchemy 2.1, plain `postgresql://` also selects psycopg 3.
@@ -68,8 +70,9 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
   - `test_clippd_ingest.py`: ingestion, team results, backfill, and the name alias.
   - `test_analytics_*.py`: the engine, using synthetic data from `synthetic_rounds.py`.
   - `test_analytics_queries_report.py`: integration on the saved 2025 pages in SQLite, plus the no-database-imports check.
-  - `test_api.py`: every API route, errors, read-only behaviour, and a scan for competitor names in responses.
+  - `test_api.py`: every API route, errors, read-only behaviour, the local-only guard, and a scan for competitor names in responses.
   - `test_rosters.py`: roster files and the alias registry.
+  - `test_postgres.py` (marked `postgres`, skipped unless `ASA_GOLF_TEST_DATABASE_URL` names a disposable test database): migrations up/check/down/up, idempotent ingest, constraints, and the read-only transactions of the report and API on real PostgreSQL. Fixtures are in `conftest.py`.
 
 ## Schema (Postgres, Neon at `237f7fc627f8`)
 - `season(id, label UNIQUE, start_year UNIQUE)`. Seasons run Aug–Jul and are labelled by starting year, so spring 2025 = `2024-25`.
@@ -92,7 +95,11 @@ Deferred: `ingest_run` (load history), ranking snapshots, field-level hole aggre
 ## Commands
 ```
 uv sync --python 3.12
-uv run pytest -q
+uv run pytest -q                    # PostgreSQL tests are skipped without ASA_GOLF_TEST_DATABASE_URL
+uv run ruff check . && uv run mypy && bash scripts/check_secrets.sh
+ASA_GOLF_TEST_DATABASE_URL=postgresql+psycopg://postgres@localhost:5432/asa_golf_test uv run pytest -q -m postgres
+uv run --env-file .env alembic current   # read-only
+uv run --env-file .env alembic check     # read-only: models vs database
 uv run --env-file .env alembic upgrade head
 uv run --env-file .env python -m asa_golf.ingest --roster data/roster/ucdavis_womens_golf_2024-25.json data/raw/clippd/234273_2025_big_west_women_team.html data/raw/clippd/232994_2025_thompson_invitational_team.html
 uv run --env-file .env python -m asa_golf.report --season 2024-25 [--player "Vani Karimanal"] [--format json --output report.json]
@@ -145,8 +152,8 @@ uv run --env-file .env python -m asa_golf.ingest --backfill --roster data/roster
 
 ## Open Items
 1. Clippd access: request a Partner API key or written permission (ToS §10.3) before collecting the other 31 completed events (inventory in `docs/data-sources.md`).
-2. Review PR #1, and approve pushing `feat/api-rosters-history`.
-3. Approve, or change, the historical round-total schema (`docs/historical-round-totals.md`) before any migration. Resolve its manual-review items.
+2. Review and merge PR #1, then retarget PR #2 to `main` and merge it after review.
+3. Historical round-total schema (`docs/historical-round-totals.md`): approved by the PM on 2026-12-18. It is implemented on a separate branch stacked on this one.
 4. An official hole-by-hole scorecard for one 2025 event, and the Royal Ka'anapali tournament yardage (`docs/validation-2025.md`).
 5. Before sharing the API: approval to create the read-only Neon role, authentication, and hosting (`docs/api-security.md`).
 6. A true field scoring average per round (tournament-level aggregate) needs a schema change; it would replace the team-score proxy.
@@ -154,6 +161,6 @@ uv run --env-file .env python -m asa_golf.ingest --backfill --roster data/roster
 8. `.gitignore` covers `.venv`, caches, and `.env`. Add `*.db` if local SQLite files appear.
 
 ## Working Preferences
-- Keep changes surgical. Do not commit secrets. Use Conventional Commits with the Co-authored-by trailer.
-- Confirm before destructive or shared-state actions. Do not push or merge without approval.
+- Keep changes surgical. Do not commit secrets. Use Conventional Commits without a `Co-authored-by` trailer.
+- Confirm before destructive or shared-state actions. Do not merge without approval, and never force-push shared branches.
 - Use markdown links for file references in responses.
