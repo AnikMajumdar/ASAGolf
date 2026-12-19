@@ -9,7 +9,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, func, select, true
 from sqlalchemy.orm import Session
 
 from .analytics.records import HoleResult, PlayerRoundRecord, TeamResultRecord, TeamRoundRecord
@@ -190,7 +190,7 @@ def list_players(session: Session, *, seasons: Sequence[str] | None = None) -> l
     round_counts = dict(session.execute(
         select(RoundScore.player_id, func.count(RoundScore.id)).join(Tournament, Tournament.id == RoundScore.tournament_id)
         .join(Season, Season.id == Tournament.season_id)
-        .where(Season.label.in_(seasons) if seasons is not None else True).group_by(RoundScore.player_id)).all())
+        .where(Season.label.in_(seasons) if seasons is not None else true()).group_by(RoundScore.player_id)).all())
     return [
         {"player_id": pid, "name": names[pid], "roster_seasons": memberships[pid], "rounds": round_counts.get(pid, 0)}
         for pid in sorted(names, key=lambda p: names[p])

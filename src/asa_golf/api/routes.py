@@ -110,9 +110,7 @@ def envelope(session: Session, data: Any, **filters: Any) -> Envelope:
                                          data_version=data_version(session), generated_at=datetime.now(timezone.utc)))
 
 
-def require_player(session: Session, player_id: int | None) -> dict | None:
-    if player_id is None:
-        return None
+def require_player(session: Session, player_id: int) -> dict:
     player = get_player(session, player_id)
     if player is None:
         raise ApiError(404, "player_not_found", f"no UC Davis roster player with id {player_id}")
@@ -201,8 +199,9 @@ def team_results(session: SessionDep, season: Seasons) -> Envelope:
 
 
 def _team_rounds(session: Session, season: list[str] | None, tournament_id: str | None, player_id: int | None,
-                 entry_type: str | None) -> list:
-    require_player(session, player_id)
+                 entry_type: Literal["team", "individual"] | None) -> list:
+    if player_id is not None:
+        require_player(session, player_id)
     rounds = load_player_rounds(session, seasons=season, tournament_ids=[tournament_id] if tournament_id else None,
                                 player_ids=[player_id] if player_id else None)
     return filter_rounds(rounds, entry_types=[entry_type] if entry_type else None)
@@ -297,7 +296,8 @@ def tournament_scorecards(tournament_id: TournamentPath, session: SessionDep, pl
                           round_number: Annotated[int | None, Query(ge=1, le=10)] = None) -> Envelope:
     """Hole-by-hole scorecards of UC Davis players in one tournament."""
     require_tournament(session, tournament_id)
-    require_player(session, player_id)
+    if player_id is not None:
+        require_player(session, player_id)
     rounds = load_player_rounds(session, tournament_ids=[tournament_id], player_ids=[player_id] if player_id else None)
     cards = []
     for r in sorted(rounds, key=lambda r: (r.round_number, r.player_name)):
