@@ -136,6 +136,7 @@ def player_trend(
     points = tuple(_round_point(r, field_averages) for r in complete)
 
     average_to_par = _per_round((r.round_key, r.to_par) for r in complete)
+    n_tournaments = len({r.tournament_id for r in complete})
     tournaments = []
     for tournament_id in dict.fromkeys(r.tournament_id for r in complete):
         group = [r for r in complete if r.tournament_id == tournament_id]
@@ -149,8 +150,10 @@ def player_trend(
             total_to_par=sum(r.to_par for r in group),
             vs_player_average_to_par=(t_to_par.mean - average_to_par.mean
                                       if t_to_par.mean is not None and average_to_par.mean is not None else None),
+            # Rounds in one tournament share course and conditions, so the tournaments are the independent units.
             vs_other_rounds_to_par=mean_difference([r.to_par for r in group],
-                                                   [r.to_par for r in complete if r.tournament_id != tournament_id]),
+                                                   [r.to_par for r in complete if r.tournament_id != tournament_id],
+                                                   n_clusters=n_tournaments),
             average_strokes_vs_field=sum(vs_field) / len(vs_field) if len(vs_field) == len(group) else None,
         ))
 

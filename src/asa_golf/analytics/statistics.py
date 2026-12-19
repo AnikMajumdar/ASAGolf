@@ -352,6 +352,8 @@ def paired_comparison(description: str, differences: Iterable[tuple[Hashable, fl
 
 
 def sd_with_interval(values: Sequence[float]) -> SpreadEstimate:
+    """Sample SD with a chi-square interval. Each value is one independent unit, so an interval needs
+    MIN_CLUSTERS_FOR_INTERVAL values; with fewer, the SD is reported without one."""
     n = len(values)
     if n == 0:
         return SpreadEstimate(n=0, sd=None, ci=None, status="no_data", warnings=("no observations",))
@@ -359,6 +361,9 @@ def sd_with_interval(values: Sequence[float]) -> SpreadEstimate:
         return SpreadEstimate(n=n, sd=None, ci=None, status="insufficient", warnings=("a spread needs at least 2 values",))
     sd = sample_sd(values)
     assert sd is not None  # n >= 2
+    if n < MIN_CLUSTERS_FOR_INTERVAL:
+        return SpreadEstimate(n=n, sd=sd, ci=None, status="insufficient",
+                              warnings=(f"fewer than {MIN_CLUSTERS_FOR_INTERVAL} values ({n}), so no interval",))
     df = n - 1
     alpha = 1.0 - CONFIDENCE_LEVEL
     ci = Interval(low=math.sqrt(df * sd * sd / chi2_ppf(1.0 - alpha / 2.0, df)),
@@ -384,18 +389,26 @@ def intraclass_correlation(groups: Mapping[Hashable, Sequence[float]]) -> float 
     return max(0.0, (msb - msw) / denominator)
 
 
-def mean_difference(a: Sequence[float], b: Sequence[float]) -> Difference:
+def mean_difference(a: Sequence[float], b: Sequence[float], *, n_clusters: int | None = None) -> Difference:
+    """Welch difference a minus b. An interval needs MIN_CLUSTERS_FOR_INTERVAL values in each group and, when
+    the values are grouped into clusters (for example rounds within tournaments), that many clusters in all."""
     n_a, n_b = len(a), len(b)
     mean_a, mean_b = mean(a), mean(b)
     if mean_a is None or mean_b is None:
         return Difference(n_a=n_a, n_b=n_b, mean_a=mean_a, mean_b=mean_b, difference=None, se=None, df=None, ci=None,
                           status="no_data", warnings=("both groups need observations",))
     diff = mean_a - mean_b
-    if n_a < 2 or n_b < 2:
+    if n_a < MIN_CLUSTERS_FOR_INTERVAL or n_b < MIN_CLUSTERS_FOR_INTERVAL:
         return Difference(n_a=n_a, n_b=n_b, mean_a=mean_a, mean_b=mean_b, difference=diff, se=None, df=None, ci=None,
-                          status="insufficient", warnings=("each group needs at least 2 values for an interval",))
+                          status="insufficient",
+                          warnings=(f"each group needs at least {MIN_CLUSTERS_FOR_INTERVAL} values for an interval",))
+    if n_clusters is not None and n_clusters < MIN_CLUSTERS_FOR_INTERVAL:
+        return Difference(n_a=n_a, n_b=n_b, mean_a=mean_a, mean_b=mean_b, difference=diff, se=None, df=None, ci=None,
+                          status="insufficient",
+                          warnings=(f"fewer than {MIN_CLUSTERS_FOR_INTERVAL} independent clusters ({n_clusters}), "
+                                    "so no interval",))
     sd_a, sd_b = sample_sd(a), sample_sd(b)
-    assert sd_a is not None and sd_b is not None  # each group has at least 2 values
+    assert sd_a is not None and sd_b is not None  # each group has at least MIN_CLUSTERS_FOR_INTERVAL values
     va, vb = sd_a ** 2 / n_a, sd_b ** 2 / n_b
     se = math.sqrt(va + vb)
     if se == 0.0:

@@ -219,13 +219,13 @@ Rates (`clustered_proportion`):
 
 ### Comparing tournaments
 
-- **Within one player:** a tournament's rounds are compared with the player's other rounds using a Welch difference in means (unequal variances, Welch–Satterthwaite df). With 2–3 rounds per tournament, these intervals are wide.
+- **Within one player:** a tournament's rounds are compared with the player's other rounds using a Welch difference in means (unequal variances, Welch–Satterthwaite df). Rounds in one tournament share course and conditions, so the tournaments are the independent units: an interval is given only when the player's rounds come from at least 3 tournaments and each group has at least 3 rounds. Otherwise the difference is reported without an interval (`insufficient`). With 2–3 rounds per tournament, the intervals that are given are wide.
 - **Score to par:** this adjusts for course par but not for course difficulty or weather.
 - **Field-adjusted score:** a team-level proxy for difficulty, based on the other schools only. It is lower than a true field average because only each team's best scores count. A true field scoring average per round would be a tournament-level aggregate (no player records). Storing it needs a schema change, which is proposed but not approved.
 
 ### Consistency
 
-- **Round-to-round:** the SD of round to par, with a chi-square interval [√(df·s²/χ²₀.₉₇₅), √(df·s²/χ²₀.₀₂₅)], where df = n − 1. This assumes roughly normal, independent rounds. Rounds in the same tournament share a course, so the interval is optimistic.
+- **Round-to-round:** the SD of round to par, with a chi-square interval [√(df·s²/χ²₀.₉₇₅), √(df·s²/χ²₀.₀₂₅)], where df = n − 1. It needs at least 3 rounds; with 2, the SD is reported without an interval (`insufficient`). This assumes roughly normal, independent rounds. Rounds in the same tournament share a course, so the interval is optimistic.
 - **Between players:** the between-player share (ICC(1), one-way ANOVA estimator, floored at 0) is the share of round-score variance due to differences between players rather than within a player.
 
 ### Mixed-effects models (planned, not used yet)
