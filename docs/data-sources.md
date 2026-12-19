@@ -58,6 +58,38 @@ Not yet validated: hole values against an official scorecard or a second source.
 | 2025-26 | 239367, 239598, 238705, 238679, 238990, 238634, 239116, 239863, 239375, 240004 | Round 3 of 239598 was cancelled |
 | 2026-27 | 245327, 246452, 245216, 245218 | Six more events are scheduled for Feb–Apr 2027 |
 
+### Coverage audit (2026-12-18)
+
+Official UC Davis sources were checked on 2026-12-18. For each season, the official schedule page was read for result-document links. For every event without a schedule-linked document, the final official recap was read for story links.
+
+| Season | Events (official schedule) | Hole-level data loaded | Round totals loaded | Official result PDFs | Clippd (not collected) |
+|---|---|---|---|---|---|
+| 2021-22 | 10 | – | 8 events (2 pending review) | 10 | none |
+| 2022-23 | 10 | – | 6 events (1 pending review) | 7. Hawaii, Wyoming and Big West have none | none |
+| 2023-24 | 10 (1 cancelled) | – | – | none on the schedule or in the final recaps | 9 events |
+| 2024-25 | 10 | 2 events (232994, 234273) | – | 1: Leadership & Golf Invitational "Final Stats", which has to-par per round only (no strokes, no par, no hole scores) | 8 more events |
+| 2025-26 | 10 | – | – | none. The schedule links Clippd or Golfstat live scoring | 10 events |
+| 2026-27 | 10 (4 played) | – | – | none so far | 4 events |
+
+- **Conclusion:** official UC Davis PDFs cannot fill the 2023-24 to 2025-26 gap. The only candidate gives to-par only, and strokes would need a par that it does not print, so it is not used.
+- **Other routes, which need PM approval of a new source:**
+  - Clippd, through the access request in `docs/clippd-access.md`;
+  - documents from host schools or conferences (the Big West 2024 recap links Golfstat and bigwest.org).
+- **Missing hole-level data stays missing.** No scorecard is reconstructed.
+
+### Roster completeness (2026-12-18)
+
+| Season | Official roster | With loaded results | Without loaded results |
+|---|---|---|---|
+| 2021-22 | 5 | 5 (round totals) | none. Linette Jun and Alexandra Tomita appear in the PDFs but not on the roster: held |
+| 2022-23 | 7 | 6 (round totals) | Keira Wang (only in the pending Causeway 2023 record) |
+| 2023-24 | 8 | 0 | all 8 (no data source yet) |
+| 2024-25 | 9 | 5 (hole-level) | Elina Kuang (a substitute in the loaded events), Elle Rastvortseva, Katelyn Parr, Marina Mata |
+| 2025-26 | 8 | 0 | all 8 |
+| 2026-27 | 7 | 0 | all 7 |
+
+Roster memberships exist only for players with loaded results. The official roster files in `data/roster/` remain the identity authority for every season.
+
 Every UC Davis player in these events is on that season's official roster. Name aliases (Clippd spelling → official roster name), listed in `clippd_names` in the roster files:
 - "Abigail Leighton" → Abby Leighton.
 - "Elvira Rastvortseva" → Elle Rastvortseva. Confirmed by the project manager on 2026-12-18 and added to the 2024-25 roster file. Both spellings use Clippd player id 21158 and resolve to one `player` row. Any future roster file for a season she played in must carry the same alias.
@@ -148,9 +180,9 @@ Notes:
 
 ## Open Items
 
-1. Clippd access (ToS §10.3): a Partner API key or written permission is needed before collecting the other 31 completed events. No further collection until then.
+1. Clippd access (ToS §10.3): a Partner API key or written permission is needed before collecting the other 31 completed events. No further collection until then. The request is drafted, with its status log, in `docs/clippd-access.md`; the PM still has to send it.
 2. Rosters for 2023-24, 2025-26 and 2026-27 are listed on the official site but not yet saved in `data/roster/`.
-3. 2021-22 and 2022-23 have no Clippd data. If the official result PDFs are added, they form a separate round-total-only dataset (see Historical Round Totals).
+3. 2021-22 and 2022-23 have no Clippd data. Their official result PDFs form the separate round-total dataset (see Historical Round Totals): 14 events loaded and 3 pending review.
 4. Scorecard cross-check for at least one 2025 event.
 
 Resolved on 2026-12-18:

@@ -250,7 +250,8 @@ Revisit it once several seasons are loaded (roughly 10 or more players and 20 or
 - **Starting hole:** Clippd's starting hole is taken as correct. Holes are assumed to be played in ascending order from the start, wrapping from 18 to 1.
 - **Course identity:** courses are identified as Clippd reports them. Event 231247's course discrepancy is kept as reported (see data-sources.md), and 2023-24 golfstat events use per-tournament `legacy:` course keys. Holes on differently keyed courses are never pooled.
 - **Identifiers:** team results are updated in place on their natural key (tournament, school, team label), so their ids are stable on re-ingest. The API still uses the natural key.
-- **Coverage gap:** 2021-22 and 2022-23 have no hole-level data and are not part of any analysis here.
+- **Coverage gap:** 2021-22 and 2022-23 have no hole-level data and are not part of any analysis here. Their round totals are in the separate `hist_*` tables, which this engine does not read (`docs/historical-round-totals.md`).
+- **Use of results:** no coaching conclusions are drawn from the current dataset (project manager direction, 2026-12-18). Reassess the analytics only when meaningfully more data is loaded, for example the 2023-24 to 2025-26 events if Clippd grants access.
 
 ## Running the Analytics Locally
 

@@ -64,7 +64,8 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
 - `data/roster/aliases.json`: the one alias registry (source spelling → canonical player). The roster loader applies it to every season.
 - `data/raw/clippd/`: raw HTML for the two 2025 events (`*_player.html` and `*_team.html`).
 - `data/raw/ucdavis/`: the 17 official result PDFs, schedule pages, download log and recap classification. `data/historical/round_totals/`: the generated records. `data/historical/review_decisions.json`: review decisions (applied) and proposals (awaiting the PM).
-- `docs/data-sources.md`: sources, coverage, known discrepancies, ingestion rules and schema.
+- `docs/data-sources.md`: sources, coverage audit and roster completeness, known discrepancies, ingestion rules and schema.
+- `docs/clippd-access.md`: Clippd's terms, contact, the drafted access request and its status log.
 - `docs/analytics.md`: metric definitions, formulas, statistical methods, limitations, and how to run the analytics.
 - `docs/api-proposal.md`: the implemented API. `docs/api-security.md`: read-only role (proposed) and the authentication hook.
 - `docs/validation-2025.md`: the 2025 data checked against official UC Davis recaps, plus the statistical methods review.
@@ -161,10 +162,10 @@ uv run --env-file .env python -m asa_golf.ingest --backfill --roster data/roster
 - The raw start-vs-finish difference includes hole difficulty. Use `finish_minus_start_within_hole`, which needs holes played in both positions (shotgun starts).
 
 ## Open Items
-1. Clippd access: request a Partner API key or written permission (ToS §10.3) before collecting the other 31 completed events (inventory in `docs/data-sources.md`).
+1. Clippd access: request a Partner API key or written permission (ToS §10.3) before collecting the other 31 completed events. The request is drafted, with its contact and status log, in `docs/clippd-access.md`; the PM or head coach has to send it from a UC Davis account.
 2. Review and merge PR #1, then retarget PR #2 to `main` and merge it after review.
 3. Historical round totals: 3 events are pending PM decisions (The Show 2022, Gunrock 2022, Causeway 2023; proposals in `data/historical/review_decisions.json`). 3 recap-only 2022-23 events need official result documents.
-4. An official hole-by-hole scorecard for one 2025 event, and the Royal Ka'anapali tournament yardage (`docs/validation-2025.md`).
+4. An official hole-by-hole scorecard for one 2025 event, and the Royal Ka'anapali tournament yardage. Official UC Davis sources have no tournament document for it, so it is unresolved and needs a PM-approved source (`docs/validation-2025.md`). Official PDFs cannot fill the 2023-24 to 2025-26 gap (coverage audit in `docs/data-sources.md`).
 5. Before sharing the API: approval to create the read-only Neon role, authentication, and hosting (`docs/api-security.md`).
 6. A true field scoring average per round (tournament-level aggregate) needs a schema change; it would replace the team-score proxy.
 7. Mixed-effects models once there is enough data (see `docs/analytics.md`).
