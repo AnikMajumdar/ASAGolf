@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PAGES = [ROOT / "data/raw/clippd/234273_2025_big_west_women_team.html",
          ROOT / "data/raw/clippd/232994_2025_thompson_invitational_team.html"]
 ROSTER = ROOT / "data/roster/ucdavis_womens_golf_2024-25.json"
+LOCAL = {"base_url": "http://127.0.0.1:8000", "client": ("127.0.0.1", 50000)}
 LOADED_COUNTS = {
     "season": 1, "source_document": 2, "tournament": 2, "course": 2, "tournament_round": 6, "hole_par_yards": 108,
     "player": 5, "roster_membership": 5, "round_score": 30, "hole_score": 540, "school_team": 22, "team_result": 26,
@@ -149,3 +150,25 @@ def test_historical_load_is_idempotent_and_needs_roster_membership(migrated):
                                      review_status="validated"))
         with pytest.raises(IntegrityError, match="roster_membership"):
             session.flush()
+
+
+def load_everything(engine: Engine) -> None:
+    ingest_pages(engine)
+    with Session(engine) as session, session.begin():
+        load_all(session, ROOT)
+
+
+def test_historical_api_on_postgres(migrated):
+    load_everything(migrated)
+    with TestClient(create_app(migrated), **LOCAL) as client:
+        seasons = {s["label"]: s for s in client.get("/api/v1/seasons").json()["data"]}
+        assert [(label, s["data_granularity"], s["historical_events"]) for label, s in seasons.items()] == [
+            ("2021-22", "round_totals", 10), ("2022-23", "round_totals", 7), ("2024-25", "hole_level", 0)]
+        assert len(client.get("/api/v1/historical/events").json()["data"]) == 17
+        gunrock = client.get("/api/v1/historical/events/2022-02-28-gunrock-invitational").json()["data"]
+        assert [(t["school_name"], t["total_strokes"], t["rounds_sum"]) for t in gunrock["teams"] if t["total_minus_rounds"]] \
+            == [("Sacramento State", 866, 865)]
+        danner = next(p for p in client.get("/api/v1/players").json()["data"]["players"] if p["name"] == "Naomi Danner")
+        summary = client.get(f"/api/v1/historical/players/{danner['player_id']}").json()["data"]["summary"]
+        assert (summary["n_events"], summary["n_rounds"], summary["scoring_average"]["status"]) == (17, 49, "ok")
+

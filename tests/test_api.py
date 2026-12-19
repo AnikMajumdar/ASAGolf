@@ -4,11 +4,15 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, event
+from sqlalchemy.engine import URL, Engine
+from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from asa_golf.api import create_app
 from asa_golf.clippd import parse_team_results, parse_tournament, read_board
+from asa_golf.historical.load import load_all
+from asa_golf.historical.pdf_records import PDF_DIR, competitor_name_keys, parse_pdf
 from asa_golf.ingest import ingest_team_results, ingest_tournament, load_roster, register_source
 from asa_golf.models import Base
 
@@ -18,12 +22,17 @@ PAGES = [ROOT / "data/raw/clippd/234273_2025_big_west_women_team.html",
 LOCAL = {"base_url": "http://127.0.0.1:8000", "client": ("127.0.0.1", 50000)}
 
 
-@pytest.fixture(scope="module")
-def client():
-    """The API over an in-memory database holding the two real 2025 events, parsed from the saved pages."""
+HELD = ("Linette Jun", "Alexandra Tomita")
+
+
+def memory_engine() -> Engine:
     engine = create_engine("sqlite://", poolclass=StaticPool, connect_args={"check_same_thread": False})
     event.listen(engine, "connect", lambda conn, _: conn.execute("PRAGMA foreign_keys=ON"))
     Base.metadata.create_all(engine)
+    return engine
+
+
+def load_2025(engine: Engine) -> None:
     roster = load_roster(ROOT / "data/roster/ucdavis_womens_golf_2024-25.json")
     with Session(engine) as session:
         for page in PAGES:
@@ -31,6 +40,25 @@ def client():
             data, source = parse_tournament(board), register_source(session, page, board)
             ingest_tournament(session, data, roster, source)
             ingest_team_results(session, data, parse_team_results(board), source)
+        session.commit()
+
+
+@pytest.fixture(scope="module")
+def client():
+    """The API over an in-memory database holding the two real 2025 events, parsed from the saved pages."""
+    engine = memory_engine()
+    load_2025(engine)
+    with TestClient(create_app(engine), **LOCAL) as test_client:
+        yield test_client
+
+
+@pytest.fixture(scope="module")
+def full_client():
+    """The 2025 events plus the 17 historical round-total events, loaded with the committed review decisions."""
+    engine = memory_engine()
+    load_2025(engine)
+    with Session(engine) as session:
+        load_all(session, ROOT)
         session.commit()
     with TestClient(create_app(engine), **LOCAL) as test_client:
         yield test_client
@@ -43,10 +71,12 @@ def get(client, path, status=200, **params):
 
 
 def test_health_and_catalog(client):
-    assert get(client, "/health") == {"status": "ok", "database": "ok", "api_version": "1.0.0"}
+    assert get(client, "/health") == {"status": "ok", "database": "ok", "api_version": "1.1.0"}
     seasons = get(client, "/seasons")
     assert seasons["data"] == [{"label": "2024-25", "start_year": 2024, "tournaments": 2, "player_rounds": 30,
-                                "team_results": 26, "roster_players": 5}]
+                                "team_results": 26, "roster_players": 5, "historical_events": 0,
+                                "historical_team_results": 0, "historical_player_rounds": 0,
+                                "data_granularity": "hole_level"}]
     assert seasons["meta"]["data_version"] is not None
     tournaments = get(client, "/tournaments", season="2024-25")["data"]
     assert [(t["tournament_id"], t["uc_davis_finish"]) for t in tournaments] == [("232994", "T11"), ("234273", "2")]
@@ -159,3 +189,195 @@ def test_scorecards_show_holes_in_play_order(client):
     assert [h["hole_number"] for h in first_seven] == [8, 9, 10, 11, 12, 13, 14]
     assert sum(h["score_type"] == "bogey" for h in first_seven) == 4  # as the official recap describes
     assert get(client, "/tournaments/232994/scorecards", 404, player_id=999)["error"]["code"] == "player_not_found"
+
+
+# --- Historical round totals ---------------------------------------------------------------------------------
+
+def player_id(client, name: str) -> int:
+    return next(p["player_id"] for p in get(client, "/players")["data"]["players"] if p["name"] == name)
+
+
+def test_historical_seasons_are_no_longer_shown_as_empty(full_client):
+    seasons = {s["label"]: s for s in get(full_client, "/seasons")["data"]}
+    assert [(s["historical_events"], s["data_granularity"]) for s in seasons.values()] == [
+        (10, "round_totals"), (7, "round_totals"), (0, "hole_level")]
+    assert seasons["2021-22"]["tournaments"] == 0 and seasons["2021-22"]["historical_player_rounds"] > 0
+    danner = player_id(full_client, "Naomi Danner")
+    listed = next(p for p in get(full_client, "/players", season="2021-22")["data"]["players"] if p["player_id"] == danner)
+    assert listed["rounds"] == 0 and listed["historical_events"] == 10
+    summary = get(full_client, f"/players/{danner}/summary")["data"]
+    assert (summary["n_rounds"], summary["historical_events"], summary["historical_rounds"]) == (0, 17, 49)
+
+
+def test_historical_events_keep_source_values_and_expose_discrepancies(full_client):
+    events = get(full_client, "/historical/events")["data"]
+    assert len(events) == 17 and {e["data_granularity"] for e in events} == {"round_totals"}
+    assert sum(e["review_status"] == "reviewed" for e in events) == 8
+    assert [e["event_id"] for e in get(full_client, "/historical/events", season="2022-23")["data"]][0] == \
+        "2022-09-12-hobble-creek-fall-classic"
+
+    gunrock = get(full_client, "/historical/events/2022-02-28-gunrock-invitational")["data"]
+    flagged = [t for t in gunrock["teams"] if t["review_status"] != "validated"]
+    assert [(t["school_name"], t["total_strokes"], [r["strokes"] for r in t["rounds"]], t["rounds_sum"],
+             t["total_minus_rounds"]) for t in flagged] == [("Sacramento State", 866, [285, 292, 288], 865, 1)]
+    assert "865" in flagged[0]["review_note"]
+    assert {t["total_minus_rounds"] for t in gunrock["teams"] if t is not flagged[0]} == {0}
+
+    causeway = get(full_client, "/historical/events/2023-02-27-the-causeway-invitational")["data"]
+    california = [t for t in causeway["teams"] if t["school_name"] == "California"]
+    assert [(t["listing_order"], t["clippd_school_id"]) for t in california] == [(3, None), (6, None)]
+    assert causeway["rounds"] == 1 and causeway["uc_davis_finish"] == "7" and causeway["uc_davis_round_strokes"] == [303]
+    ucd = next(t for t in causeway["teams"] if t["is_uc_davis"])
+    assert ucd["clippd_school_id"] == "3540"
+
+    show = get(full_client, "/historical/events/2022-02-14-the-show")["data"]
+    team = next(t for t in show["teams"] if t["is_uc_davis"])
+    by_round = [sum(p["rounds"][i]["strokes"] for p in show["players"]) for i in range(3)]
+    assert len(show["players"]) == 4 and by_round == [r["strokes"] for r in team["rounds"]] == [305, 301, 322]
+
+
+def test_held_identities_appear_only_as_unresolved_event_entries(full_client):
+    badger = get(full_client, "/historical/events/2021-09-19-badger-invitational")["data"]
+    assert [(e["name_as_printed"], e["identity_status"]) for e in badger["unresolved_entries"]] == [
+        ("Linette Jun *", "held"), ("Alexandra Tomita", "held")]
+    assert all("player_id" not in e for e in badger["unresolved_entries"])
+    assert not any(name in json.dumps(badger["players"]) for name in HELD)
+
+    ids = [p["player_id"] for p in get(full_client, "/players")["data"]["players"]]
+    responses = [get(full_client, "/players"), get(full_client, "/seasons"), get(full_client, "/historical/events")]
+    responses += [get(full_client, f"/historical/players/{i}") for i in ids]
+    responses += [get(full_client, f"/players/{i}/summary") for i in ids]
+    for event_id in [e["event_id"] for e in get(full_client, "/historical/events")["data"]]:
+        detail = get(full_client, f"/historical/events/{event_id}")["data"]
+        responses.append({k: v for k, v in detail.items() if k != "unresolved_entries"})
+    text = json.dumps(responses)
+    assert not [name for name in HELD if name in text]
+
+
+def test_historical_player_summary_treats_each_event_as_one_unit(full_client):
+    danner = get(full_client, f"/historical/players/{player_id(full_client, 'Naomi Danner')}")["data"]
+    summary = danner["summary"]
+    assert (len(danner["events"]), summary["n_events"], summary["n_rounds"]) == (17, 17, 49)
+    assert summary["scoring_average"]["n_clusters"] == 17 and summary["scoring_average"]["status"] == "ok"
+    assert summary["average_to_par"]["n"] == summary["n_rounds_with_par"] == 49
+    assert summary["warnings"][0].startswith("round totals only")
+    mata = get(full_client, f"/historical/players/{player_id(full_client, 'Marina Mata')}", season="2022-23")["data"]
+    assert {e["name_as_printed"] for e in mata["events"] if e["identity_basis"] == "alias"} == {"Marina Mata De La Barata *"}
+    wang = get(full_client, f"/historical/players/{player_id(full_client, 'Keira Wang')}")["data"]["summary"]
+    assert (wang["n_events"], wang["scoring_average"]["status"], wang["scoring_average"]["ci"]) == (1, "insufficient", None)
+    vani = get(full_client, f"/historical/players/{player_id(full_client, 'Vani Karimanal')}")["data"]
+    assert vani["events"] == [] and vani["summary"]["scoring_average"]["status"] == "no_data"
+
+
+def test_no_competitor_player_appears_in_historical_responses(full_client):
+    keys = set().union(*(competitor_name_keys(parse_pdf(pdf)) for pdf in sorted((ROOT / PDF_DIR).glob("*/*.pdf"))))
+    assert len(keys) > 600
+    events = [e["event_id"] for e in get(full_client, "/historical/events")["data"]]
+    ids = [p["player_id"] for p in get(full_client, "/players")["data"]["players"]]
+    responses = ([get(full_client, f"/historical/events/{e}")["data"] for e in events]
+                 + [get(full_client, f"/historical/players/{i}")["data"] for i in ids])
+    # Some competitors share a UC Davis player's name (e.g. a Skyler May at Santa Clara in 2021-22), so UC Davis
+    # names are removed first, as the parser's own privacy audit does.
+    ucd_names = {p["name"] for p in get(full_client, "/players")["data"]["players"]}
+    ucd_names |= {e[k] for r in responses for group in ("players", "unresolved_entries", "events") for e in r.get(group, [])
+                  for k in ("player_name", "name_as_printed") if k in e}
+    text = json.dumps(responses)
+    for name in sorted(ucd_names, key=len, reverse=True):
+        text = text.replace(name, " ")
+    assert not [key for key in keys if key in text]
+
+
+# --- Input validation, missing records, empty data and database failures ---------------------------------------
+
+@pytest.mark.parametrize(("path", "params", "code"), [
+    ("/tournaments", {"season": "2025"}, "invalid_season"),
+    ("/historical/events", {"season": "22-23"}, "invalid_season"),
+    ("/players", {"season": ["2024-25", "2024-2025"]}, "invalid_season"),
+    ("/players/0/summary", {}, "invalid_request"),
+    ("/players/abc/trends", {}, "invalid_request"),
+    ("/historical/players/-1", {}, "invalid_request"),
+    ("/team/scoring", {"entry_type": "coach"}, "invalid_request"),
+    ("/team/segments", {"player_id": "0"}, "invalid_request"),
+    ("/tournaments/232994/holes", {"min_scores": "0"}, "invalid_request"),
+    ("/courses/EB-USA-207/holes", {"min_scores": "1001"}, "invalid_request"),
+    ("/tournaments/232994/scorecards", {"round_number": "11"}, "invalid_request"),
+    ("/tournaments/bad id!/holes", {}, "invalid_request"),
+    (f"/courses/{'X' * 41}/holes", {}, "invalid_request"),
+    ("/historical/events/stanford-intercollegiate", {}, "invalid_request"),
+    ("/historical/events/2022-10-21-Stanford", {}, "invalid_request"),
+])
+def test_invalid_input_is_rejected_with_details(client, path, params, code):
+    error = get(client, path, 422, **params)["error"]
+    assert error["code"] == code
+    if code == "invalid_request":
+        assert error["details"] and {"location", "message", "type"} <= set(error["details"][0])
+
+
+@pytest.mark.parametrize(("path", "params", "code"), [
+    ("/players/999/summary", {}, "player_not_found"),
+    ("/players/999/scoring", {}, "player_not_found"),
+    ("/historical/players/999", {}, "player_not_found"),
+    ("/team/segments", {"player_id": 999}, "player_not_found"),
+    ("/tournaments/999999/team-results", {}, "tournament_not_found"),
+    ("/tournaments/999999/scorecards", {}, "tournament_not_found"),
+    ("/courses/NOPE-1/holes", {}, "course_not_found"),
+    ("/historical/events/2019-01-01-no-such-event", {}, "historical_event_not_found"),
+])
+def test_missing_records_are_404(full_client, path, params, code):
+    assert get(full_client, path, 404, **params)["error"]["code"] == code
+
+
+def test_valid_filters_that_select_nothing_return_empty_results(full_client):
+    assert get(full_client, "/tournaments", season="2021-22")["data"] == []  # hole-level only: see /historical/events
+    assert get(full_client, "/historical/events", season="2024-25")["data"] == []
+    assert get(full_client, "/historical/events", season="2019-20")["data"] == []
+
+
+def test_an_empty_database_returns_empty_results_not_errors():
+    with TestClient(create_app(memory_engine()), **LOCAL) as empty:
+        assert get(empty, "/health")["status"] == "ok"
+        assert get(empty, "/seasons")["data"] == [] and get(empty, "/seasons")["meta"]["data_version"] is None
+        assert get(empty, "/tournaments")["data"] == [] and get(empty, "/historical/events")["data"] == []
+        players = get(empty, "/players")["data"]
+        assert players["players"] == [] and players["comparison"]["n_rounds"] == 0
+        team = get(empty, "/team/results")["data"]
+        assert team["n_tournaments"] == 0 and team["average_finish_percentile"]["status"] == "no_data"
+        assert get(empty, "/team/scoring")["data"]["overall"]["average_to_par"]["status"] == "no_data"
+        assert get(empty, "/team/segments")["data"]["n_rounds_used"] == 0
+        assert get(empty, "/players/1/summary", 404)["error"]["code"] == "player_not_found"
+        assert get(empty, "/historical/events/2022-10-21-stanford-intercollegiate", 404)["error"]["code"] == \
+            "historical_event_not_found"
+
+
+def test_unreachable_database_returns_503_without_details(tmp_path):
+    missing = tmp_path / "no-such-directory" / "asa.db"
+    with TestClient(create_app(create_engine(f"sqlite:///{missing}")), **LOCAL) as broken:
+        health = broken.get("/api/v1/health")
+        assert health.status_code == 503 and health.json() == {"status": "degraded", "database": "unavailable",
+                                                               "api_version": "1.1.0"}
+        for path in ("/seasons", "/historical/events", "/players/1/summary"):
+            response = broken.get(f"/api/v1{path}")
+            assert response.status_code == 503 and response.json() == {"error": {
+                "code": "database_unavailable", "message": "the database could not be reached or queried"}}
+            assert "no-such-directory" not in response.text
+
+
+def test_a_failing_query_returns_503_without_its_message(client, monkeypatch):
+    def fail(*args, **kwargs):
+        raise OperationalError("SELECT secret_table", {}, Exception("password=hunter2 host=db.internal.example"))
+
+    monkeypatch.setattr("asa_golf.api.routes.list_historical_events", fail)
+    response = client.get("/api/v1/historical/events")
+    assert response.status_code == 503 and response.json()["error"]["code"] == "database_unavailable"
+    assert not any(secret in response.text for secret in ("hunter2", "db.internal", "secret_table"))
+
+
+def test_postgres_connection_failures_do_not_leak_the_connection_string():
+    # A made-up credential; nothing listens on port 1, so the connection is refused at once.
+    url = URL.create("postgresql+psycopg", username="asa_user", password="s3cr3t-pw", host="127.0.0.1", port=1,
+                     database="asa_db", query={"connect_timeout": "3"})
+    with TestClient(create_app(create_engine(url)), **LOCAL) as broken:
+        for path in ("/health", "/seasons", "/historical/events"):
+            response = broken.get(f"/api/v1{path}")
+            assert response.status_code == 503
+            assert not any(part in response.text for part in ("s3cr3t-pw", "asa_user", "asa_db", "127.0.0.1"))

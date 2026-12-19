@@ -21,6 +21,8 @@ DESCRIPTION = """Read-only analytics for UC Davis women's golf.
 
 * Individual data covers UC Davis roster players only. Other schools appear only as teams.
 * Hole-level analytics use rounds with hole-by-hole scores only.
+* `/historical` serves the 2021-22 and 2022-23 official results, which have round totals only. They never enter
+  hole-level analytics. UC Davis results whose identity is held appear only as an event's `unresolved_entries`.
 * Every statistic carries its sample size (`n`, `n_clusters`), a `status` (`ok`, `insufficient`, `no_data`)
   and `warnings`. Do not show intervals unless the status is `ok`.
 """
