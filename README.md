@@ -29,7 +29,8 @@ cp .env.example .env    # then set DATABASE_URL in .env
 | Variable | Used by | Notes |
 |---|---|---|
 | `DATABASE_URL` | Alembic, ingest, report | `postgresql+psycopg://USER:PASSWORD@HOST/DBNAME?sslmode=require`. Keep it only in `.env`, which is git-ignored. Never commit or print it. |
-| `ASA_GOLF_API_DATABASE_URL` | Local API | Optional. Intended for a dedicated read-only role (proposed in [docs/api-security.md](docs/api-security.md), not created yet). Falls back to `DATABASE_URL`. |
+| `ASA_GOLF_API_DATABASE_URL` | Local API | Optional. Intended for a dedicated read-only role (SQL ready in [docs/api-security.md](docs/api-security.md), not created on Neon). Falls back to `DATABASE_URL`. |
+| `ASA_GOLF_AUTH_MODE` | Local API | `local` (default; no credentials, this machine only) or `oidc` (bearer tokens; also set `ASA_GOLF_OIDC_ISSUER`, `ASA_GOLF_OIDC_AUDIENCE`, `ASA_GOLF_OIDC_JWKS_URL`). See [docs/api-security.md](docs/api-security.md). |
 | `ASA_GOLF_TEST_DATABASE_URL` | PostgreSQL integration tests | A disposable database whose name contains `test`. The tests drop and recreate its `public` schema, so never point it at Neon. |
 
 Load `.env` with `uv run --env-file .env …`. The Neon URL contains `&`, so `source .env` does not work.
@@ -95,17 +96,20 @@ limitations (for example, intervals need at least three independent clusters) ar
 uv run --env-file .env python -m asa_golf.api    # http://127.0.0.1:8000, documentation at /api/v1/docs
 ```
 
-The API is for local development only. It is not deployed and must not be exposed until authentication and
-the read-only database role are in place ([docs/api-security.md](docs/api-security.md)):
+The API is for local development only. It is not deployed, and it must not be exposed until the checklist in
+[docs/deployment.md](docs/deployment.md) is complete, including the read-only database role and authentication:
 
 - Only `GET` routes. On PostgreSQL every request runs in a read-only transaction.
 - The server binds to `127.0.0.1`. The app also refuses (403 `local_only`) any request whose client address
   is not this machine or whose `Host` header is not `127.0.0.1` or `localhost`, even if it is started on
-  another interface.
-- There is no authentication yet: `asa_golf.api.security.current_viewer` is a development stub.
+  another interface. This guard applies in every authentication mode.
+- Authentication: `local` mode (default) needs no credentials. `oidc` mode needs a bearer token from the
+  identity provider with the `coach` or `analyst` role ([docs/api-security.md](docs/api-security.md)).
 - Database errors return a generic 503 without connection details.
+- Hole-level data and the 2021-23 round totals are served separately: the round totals only under
+  `/api/v1/historical`.
 
-Endpoints and response formats are in [docs/api-proposal.md](docs/api-proposal.md).
+The API contract (v1.1: endpoints, fields and errors) is in [docs/api-proposal.md](docs/api-proposal.md).
 
 ## Tests and checks
 
@@ -117,8 +121,9 @@ bash scripts/check_secrets.sh    # fails if credentials are committed
 ```
 
 SQLite tests do not prove PostgreSQL compatibility. The integration tests in `tests/test_postgres.py` apply
-the migrations, check them against the models, ingest the saved 2025 events twice and check constraints and
-the read-only transactions of the report and the API. Run them against a throwaway database:
+the migrations, check them against the models, ingest the saved 2025 events and the historical records twice,
+check constraints, the read-only transactions of the report and the API, and the historical routes, and run the
+documented read-only role SQL. Run them against a throwaway database:
 
 ```
 createdb asa_golf_test   # or: docker run --rm -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=asa_golf_test -p 5432:5432 postgres:18.7
@@ -147,7 +152,7 @@ PostgreSQL 18.7 service container.
 | `data/raw/ucdavis/` | Official UC Davis result PDFs, schedule pages, download log and recap classification |
 | `data/historical/` | Parsed round-total records (generated) and the review decisions |
 | `data/roster/` | Official UC Davis rosters (2021-22 to 2026-27) and the alias registry `aliases.json` |
-| `docs/` | Data sources, analytics, API, security, validation, dashboard requirements, historical data and project summary |
+| `docs/` | Data sources, analytics, API contract, security, deployment and rollback, validation, dashboard requirements, historical data, Clippd access and project summary |
 | `tests/` | Unit, SQLite integration and PostgreSQL integration tests |
 
 ## Working rules
