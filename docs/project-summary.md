@@ -31,7 +31,7 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
 
 ## Repository
 - Remote: https://github.com/AnikMajumdar/ASAGolf.
-  - `main` holds all merged work. PRs #1 (team results, analytics), #2 (rosters, API) and #3 (historical dataset) were merged in that order with merge commits on 2026-12-18 (`543d9d4`, `871439a`, `a4f274d`).
+  - `main` holds all merged work. PRs #1 (team results, analytics), #2 (rosters, API) and #3 (historical dataset) were merged in that order with merge commits on 2026-12-18 (`543d9d4`, `871439a`, `a4f274d`). PRs #4 (the PM's historical decisions) and #5 (Sprint 4: historical API, authentication, read-only role SQL) followed on 2026-12-20 (`39266b5`, `27f24bc`). No pull requests are open.
   - New work goes on a branch from `main`, one pull request each. A branch that builds on another open branch targets that branch (a stacked PR) and is retargeted to `main` after it merges.
   - Merge only after the PM explicitly authorizes it, in stack order, with merge commits. Before each merge, check CI, the head SHA, review comments and mergeability.
   - Changes to a lower branch reach the branches above it by merging. Never rebase or force-push shared branches.
@@ -166,13 +166,12 @@ uv run --env-file .env python -m asa_golf.ingest --backfill --roster data/roster
 
 ## Open Items
 1. Clippd access: a Partner API key or written permission (ToS §10.3) is needed before collecting the other 31 completed events. The PM will send the drafted request from an official UC Davis account (status log in `docs/clippd-access.md`). Collection stays paused, and no permission is assumed until Clippd replies in writing.
-2. Open pull requests: #4, the PM's historical decisions (`feat/historical-decisions` → `main`), and #5, Sprint 4 (`feat/sprint4-api` → `feat/historical-decisions`, stacked on #4). Merge only with the PM's explicit authorization: #4 first, then retarget #5 to `main` and merge it.
-3. Historical round totals: all 17 events with an official PDF are loaded (the PM approved the last three on 2026-12-18; `data/historical/review_decisions.json`). 3 recap-only 2022-23 events need official result documents.
-4. An official hole-by-hole scorecard for one 2025 event, and the Royal Ka'anapali tournament yardage (5,993 stored vs 6,013 in the recap). PM decision: the host school's (University of Hawaiʻi at Mānoa) official tournament scorecard is the primary source; the value stays flagged and unchanged until it confirms the set-up (`docs/validation-2025.md`). Official PDFs cannot fill the 2023-24 to 2025-26 gap (coverage audit in `docs/data-sources.md`).
-5. Before sharing the API: the checklist in `docs/deployment.md`. It needs the PM's approval of the read-only Neon role SQL (ready and tested), the identity provider for `oidc` mode, athlete access (`player` role), and hosting. The dashboard waits for the PM's Sprint 4 backend readiness checkpoint.
-6. A true field scoring average per round (tournament-level aggregate) needs a schema change; it would replace the team-score proxy.
-7. Mixed-effects models once there is enough data (see `docs/analytics.md`).
-8. `.gitignore` covers `.venv`, caches, and `.env`. Add `*.db` if local SQLite files appear.
+2. Historical round totals: all 17 events with an official PDF are loaded (the PM approved the last three on 2026-12-18; `data/historical/review_decisions.json`). 3 recap-only 2022-23 events need official result documents.
+3. An official hole-by-hole scorecard for one 2025 event, and the Royal Ka'anapali tournament yardage (5,993 stored vs 6,013 in the recap). PM decision: the host school's (University of Hawaiʻi at Mānoa) official tournament scorecard is the primary source; the value stays flagged and unchanged until it confirms the set-up (`docs/validation-2025.md`). Official PDFs cannot fill the 2023-24 to 2025-26 gap (coverage audit in `docs/data-sources.md`).
+4. Before sharing the API: the checklist in `docs/deployment.md`. It needs the PM's approval of the read-only Neon role SQL (ready and tested), the identity provider for `oidc` mode, athlete access (`player` role), and hosting. The dashboard waits for the PM's Sprint 4 backend readiness checkpoint.
+5. A true field scoring average per round (tournament-level aggregate) needs a schema change; it would replace the team-score proxy.
+6. Mixed-effects models once there is enough data (see `docs/analytics.md`).
+7. `.gitignore` covers `.venv`, caches, and `.env`. Add `*.db` if local SQLite files appear.
 
 ## Working Preferences
 - Keep changes surgical. Do not commit secrets. Use Conventional Commits without a `Co-authored-by` trailer.
