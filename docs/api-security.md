@@ -1,6 +1,9 @@
 # ASA Golf: API Security and Read-Only Database Access
 
-Status: the API runs locally only. Nothing in this document has been applied to Neon. Creating the role or changing any permission needs approval.
+Status (2026-12-18):
+- **Local only:** the API runs only on one machine, and that guard cannot be switched off.
+- **Authentication:** implemented (`asa_golf/api/security.py`). Local mode is the default; OIDC bearer tokens are ready once an identity provider is chosen.
+- **Read-only role:** the SQL below is ready and tested on PostgreSQL, but it is **not applied to Neon**. Creating the role or changing any permission needs the project manager's approval.
 
 ## What protects the database today
 
@@ -15,7 +18,7 @@ Status: the API runs locally only. Nothing in this document has been applied to 
   - It is never logged or returned. Database errors become a generic `503 database_unavailable` with no details.
   - `.env` is git-ignored.
 
-## Dedicated read-only Neon role (proposed, not applied)
+## Dedicated read-only Neon role (ready for approval, not applied)
 
 The API should not use the owner role that runs migrations and ingestion. Proposed role: `asa_golf_api_readonly`.
 - Create it with SQL rather than in the Neon console, so it does not join `neon_superuser`.
@@ -33,46 +36,86 @@ ALTER ROLE asa_golf_api_readonly CONNECTION LIMIT 10;
 GRANT CONNECT ON DATABASE neondb TO asa_golf_api_readonly;
 GRANT USAGE ON SCHEMA public TO asa_golf_api_readonly;
 GRANT SELECT ON season, tournament, course, tournament_round, hole_par_yards, player, roster_membership,
-                round_score, hole_score, school_team, team_result, team_round_result, source_document
+                round_score, hole_score, school_team, team_result, team_round_result, source_document,
+                hist_event, hist_team_result, hist_team_round, hist_player_result, hist_player_round,
+                hist_unresolved_player_result, hist_unresolved_player_round
     TO asa_golf_api_readonly;
 ```
 
 - **New tables:** each new table needs an explicit grant. Default privileges are deliberately not used, so new tables are not exposed automatically.
-  - The `hist_*` tables (historical round totals, migration `37671f2ff250`) are not granted, because the API does not read them yet.
+  - The `hist_*` tables (migration `37671f2ff250`) are granted because the `/historical` routes read them. `tests/test_api_security.py` checks that this list names exactly the application's tables.
 - **Excluded:** `alembic_version` is not granted.
 
-Verification, which should return false for every write privilege:
+Verification, run as the database owner: `can_read` should be true for every table except `alembic_version`, and `can_write` false for all. The schema check should return false.
 
 ```sql
-SELECT t, has_table_privilege('asa_golf_api_readonly', t, 'INSERT,UPDATE,DELETE,TRUNCATE') AS can_write
-FROM unnest(ARRAY['round_score', 'hole_score', 'team_result', 'player']) AS t;
+SELECT tablename,
+       has_table_privilege('asa_golf_api_readonly', quote_ident(tablename), 'SELECT') AS can_read,
+       has_table_privilege('asa_golf_api_readonly', quote_ident(tablename), 'INSERT,UPDATE,DELETE,TRUNCATE') AS can_write
+FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;
 SELECT has_schema_privilege('asa_golf_api_readonly', 'public', 'CREATE');
 ```
 
 The API then gets its own connection string, `ASA_GOLF_API_DATABASE_URL` (scheme `postgresql+psycopg://`, `sslmode=require`). Ingestion and migrations keep using the owner's `DATABASE_URL`.
 
-## Authentication (designed, not implemented)
+Tested, without touching Neon: `tests/test_postgres.py` runs the statements above verbatim, except for a test password and the database name, on the throwaway PostgreSQL in CI (version 18.7, as on Neon). It checks the privileges, that a write fails, and that the API serves every route type through the role.
 
-- **Hook:** every route depends on `asa_golf.api.security.current_viewer`. In local development it always returns a local viewer. To add authentication, replace that one function: for example, verify a signed token from the university's identity provider (SSO / OIDC) and map it to roles. No route changes are needed.
-- **Suggested roles:**
+After approval:
+1. Generate the password in the secret manager.
+2. Run the statements as the owner, then the verification query.
+3. Point `ASA_GOLF_API_DATABASE_URL` at the new role.
 
-| Role | Access |
+Rollback is in `docs/deployment.md`.
+
+## Authentication (implemented)
+
+Every route depends on `asa_golf.api.security.current_viewer`. The mode comes from `ASA_GOLF_AUTH_MODE`. Start-up fails on an unknown mode or incomplete settings, so a misconfigured API never runs.
+
+| Mode | Use | How a request is authenticated |
+|---|---|---|
+| `local` (default) | Development on one machine | No credentials: every request is the local developer (`analyst` role). Safe only because of the local-only guard, which stays on in every mode |
+| `oidc` | Any shared use, after the deployment checklist in `docs/deployment.md` | `Authorization: Bearer <access token>`: a JWT from the university's OpenID Connect identity provider |
+
+OIDC settings:
+
+| Variable | Meaning |
 |---|---|
-| `coach` | Everything |
-| `player` | Their own profile and team-level views |
-| `analyst` | Everything, read only |
+| `ASA_GOLF_OIDC_ISSUER` | The provider's issuer URL; tokens must carry exactly this `iss` |
+| `ASA_GOLF_OIDC_AUDIENCE` | The API's client or application id; tokens must carry this `aud` |
+| `ASA_GOLF_OIDC_JWKS_URL` | The provider's published signing keys (`https` only). The key set is cached for 5 minutes, so a key the provider withdraws stops working within 5 minutes. A token with an unknown key id triggers a re-fetch, which PyJWT rate-limits |
+| `ASA_GOLF_OIDC_ROLES_CLAIM` | The claim that lists the viewer's roles (default `roles`) |
 
-- **Before the API is shared beyond one machine:**
-  1. authentication enabled;
-  2. HTTPS;
-  3. CORS limited to the dashboard's origin;
-  4. rate limiting;
-  5. the read-only role above;
-  6. the local-only guard in `asa_golf/api/app.py` (`LOCAL_CLIENTS`, `LOCAL_HOSTS`) deliberately replaced by the deployment's allowed host names and proxy settings.
+Token checks (PyJWT):
+- **Algorithms:** only `RS256` and `ES256`. HMAC-signed and unsigned tokens are refused, so knowing the provider's public key cannot forge a token.
+- **Required claims:** `exp`, `iat`, `iss`, `aud` and `sub`. Issuer and audience must match. Clock leeway is 30 seconds.
+- **Signature:** checked against the provider's published key, chosen by the token's `kid`. The token's `alg` must be that key's algorithm, so a token cannot pair an allowed algorithm with a key of another type.
 
-  The dashboard shows named student-athletes' performance data. Even though tournament scores are public, analytics about individuals should be limited to authorised staff and the athlete.
+| Response | When |
+|---|---|
+| `401 not_authenticated` (`WWW-Authenticate: Bearer`) | No bearer token |
+| `401 invalid_token` (`WWW-Authenticate: Bearer error="invalid_token"`) | Bad signature, expired, wrong issuer or audience, or a missing claim |
+| `403 forbidden` | Valid token, but no role that may read |
+| `403 local_only` | Request not made on this machine, in any mode |
+| `503 authentication_unavailable` | The provider's keys could not be fetched |
+
+Roles (from the roles claim; other values are ignored):
+
+| Role | Access now | Notes |
+|---|---|---|
+| `coach` | Every route | |
+| `analyst` | Every route | The local development viewer has this role |
+| `player` | **Refused (403)** | Self-service needs a PM decision on how an athlete's account maps to her player record. Until then the API does not expose athletes' data to athletes, including other athletes' data |
+
+What is still needed for OIDC:
+- **Identity provider:** the university's provider (an IT decision) and an application registration for the API.
+- **Roles:** app roles `coach`, `analyst` and, later, `player`, assigned to accounts.
+- **Settings:** the issuer, audience and JWKS URL above.
+- **Docs and spec:** `/api/v1/docs` and `/api/v1/openapi.json` are served without a token. They contain no data, but they should be disabled or protected in a deployment (`docs/deployment.md`).
+
+The dashboard shows named student-athletes' performance data. Even though tournament scores are public, analytics about individuals should be limited to authorised staff and, once approved, the athlete.
 
 ## Data the API will never return
 
-- **Competitor players:** no competitor player data. None is stored, and a test scans the API responses for competitor names taken from the source pages.
+- **Competitor players:** no competitor player data. None is stored, and tests scan the responses for competitor names taken from the Clippd pages and from the 17 historical PDFs.
+- **Held identities as players:** UC Davis results whose identity is held (Linette Jun, Alexandra Tomita) appear only in an event's `unresolved_entries`, marked `held`. They have no player id and are never in player lists, summaries or statistics, and a test checks every player and season response for their names.
 - **Database details:** no connection details, credentials or stack traces.

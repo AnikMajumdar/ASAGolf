@@ -26,7 +26,7 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
 - Python 3.12, Pydantic, SQLAlchemy 2.x (2.1 installed), Alembic, Neon PostgreSQL (server 18.7).
 - Pandas was listed but is not used.
 - The analytics statistics use the standard library only.
-- API: FastAPI and uvicorn (local only). Tests use FastAPI's test client with `httpx2` (dev dependency).
+- API: FastAPI and uvicorn (local only), PyJWT (`pyjwt[crypto]`) for OIDC bearer tokens. Tests use FastAPI's test client with `httpx2` (dev dependency).
 - Tooling: `uv` (system Python is 3.9, too old).
 
 ## Repository
@@ -55,7 +55,8 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
   - It loads rounds of players on that season's roster, through their hole scores only.
   - It also loads team-level results.
 - `src/asa_golf/report.py`: `python -m asa_golf.report` prints the analytics as text or JSON (read-only transaction).
-- `src/asa_golf/api/`: the FastAPI app (15 GET routes under `/api/v1`, envelope responses, one error format, read-only sessions, bound to 127.0.0.1). `python -m asa_golf.api` runs it.
+- `src/asa_golf/api/`: the FastAPI app, contract v1.1 (18 GET routes under `/api/v1`, including `/historical/events`, `/historical/events/{event_id}` and `/historical/players/{player_id}`). It has envelope responses, one error format and read-only sessions, binds to 127.0.0.1, and refuses requests from other machines. `security.py`: `local` (default) or `oidc` bearer-token authentication; coach/analyst may read, player is refused. `python -m asa_golf.api` runs it.
+- `src/asa_golf/analytics/round_totals.py`: round-total summary for historical players (each event is one cluster).
 - `alembic/`: migrations `8007b6d10455` (initial), `237f7fc627f8` (team results and round details) and `37671f2ff250` (historical round totals). All are applied to Neon.
 - `src/asa_golf/historical/`: `pdf_records.py` parses the official 2021-23 PDFs into reviewable JSON records (deterministic, with a competitor-name privacy audit); `load.py` re-validates them and loads accepted records into the `hist_*` tables.
 - `data/roster/ucdavis_womens_golf_{season}.json`: official rosters for 2021-22 through 2026-27.
@@ -66,7 +67,7 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
 - `docs/data-sources.md`: sources, coverage audit and roster completeness, known discrepancies, ingestion rules and schema.
 - `docs/clippd-access.md`: Clippd's terms, contact, the drafted access request and its status log.
 - `docs/analytics.md`: metric definitions, formulas, statistical methods, limitations, and how to run the analytics.
-- `docs/api-proposal.md`: the implemented API. `docs/api-security.md`: read-only role (proposed) and the authentication hook.
+- `docs/api-proposal.md`: the API contract (v1.1). `docs/api-security.md`: authentication and the read-only role SQL (tested, not applied). `docs/deployment.md`: environment, deployment checklist, release and rollback.
 - `docs/validation-2025.md`: the 2025 data checked against official UC Davis recaps, plus the statistical methods review.
 - `docs/historical-round-totals.md`: the 2021-23 round-total dataset: schema, validation, identity decisions and the status of every event.
 - `docs/dashboard-requirements.md`: dashboard metrics, endpoints, charts, filters and limitations.
@@ -74,10 +75,13 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
   - `test_clippd_ingest.py`: ingestion, team results, backfill, and the name alias.
   - `test_analytics_*.py`: the engine, using synthetic data from `synthetic_rounds.py`.
   - `test_analytics_queries_report.py`: integration on the saved 2025 pages in SQLite, plus the no-database-imports check.
-  - `test_api.py`: every API route, errors, read-only behaviour, the local-only guard, and a scan for competitor names in responses.
+  - `test_api.py`: every API route including `/historical`, input validation, missing records, an empty database, database failures, the local-only guard, held identities only in `unresolved_entries`, and scans for competitor names (Clippd pages and historical PDFs).
+  - `test_api_auth.py`: OIDC tokens (valid, expired, wrong issuer/audience, other key, HMAC, unsigned), roles, provider outage, fail-closed settings.
+  - `test_api_security.py` (with `role_sql.py`): the documented read-only role SQL grants exactly the application tables.
+  - `test_analytics_round_totals.py`: event clustering and par handling of round totals.
   - `test_rosters.py`: roster files and the alias registry.
   - `test_historical.py`: byte-identical regeneration of the records, alias provenance, held identities, validation, duplicates, review decisions and idempotent loading.
-  - `test_postgres.py` (marked `postgres`, skipped unless `ASA_GOLF_TEST_DATABASE_URL` names a disposable test database): migrations up/check/down/up, idempotent ingest, constraints, and the read-only transactions of the report and API on real PostgreSQL. Fixtures are in `conftest.py`.
+  - `test_postgres.py` (marked `postgres`, skipped unless `ASA_GOLF_TEST_DATABASE_URL` names a disposable test database): migrations up/check/down/up, idempotent ingest, constraints, and the read-only transactions of the report and API on real PostgreSQL. It also covers the historical API, and runs the documented read-only role SQL on PostgreSQL. Fixtures are in `conftest.py`.
 
 ## Schema (Postgres, Neon at `37671f2ff250`)
 - `season(id, label UNIQUE, start_year UNIQUE)`. Seasons run Aug–Jul and are labelled by starting year, so spring 2025 = `2024-25`.
@@ -162,10 +166,10 @@ uv run --env-file .env python -m asa_golf.ingest --backfill --roster data/roster
 
 ## Open Items
 1. Clippd access: a Partner API key or written permission (ToS §10.3) is needed before collecting the other 31 completed events. The PM will send the drafted request from an official UC Davis account (status log in `docs/clippd-access.md`). Collection stays paused, and no permission is assumed until Clippd replies in writing.
-2. Review and merge PR #1, then retarget PR #2 to `main` and merge it after review.
+2. Open pull requests: #4, the PM's historical decisions (`feat/historical-decisions` → `main`), and #5, Sprint 4 (`feat/sprint4-api` → `feat/historical-decisions`, stacked on #4). Merge only with the PM's explicit authorization: #4 first, then retarget #5 to `main` and merge it.
 3. Historical round totals: all 17 events with an official PDF are loaded (the PM approved the last three on 2026-12-18; `data/historical/review_decisions.json`). 3 recap-only 2022-23 events need official result documents.
 4. An official hole-by-hole scorecard for one 2025 event, and the Royal Ka'anapali tournament yardage (5,993 stored vs 6,013 in the recap). PM decision: the host school's (University of Hawaiʻi at Mānoa) official tournament scorecard is the primary source; the value stays flagged and unchanged until it confirms the set-up (`docs/validation-2025.md`). Official PDFs cannot fill the 2023-24 to 2025-26 gap (coverage audit in `docs/data-sources.md`).
-5. Before sharing the API: approval to create the read-only Neon role, authentication, and hosting (`docs/api-security.md`).
+5. Before sharing the API: the checklist in `docs/deployment.md`. It needs the PM's approval of the read-only Neon role SQL (ready and tested), the identity provider for `oidc` mode, athlete access (`player` role), and hosting. The dashboard waits for the PM's Sprint 4 backend readiness checkpoint.
 6. A true field scoring average per round (tournament-level aggregate) needs a schema change; it would replace the team-score proxy.
 7. Mixed-effects models once there is enough data (see `docs/analytics.md`).
 8. `.gitignore` covers `.venv`, caches, and `.env`. Add `*.db` if local SQLite files appear.

@@ -32,6 +32,7 @@ database ──► asa_golf.queries ──► analytics records ──► asa_go
 | `analytics/holes.py` | Hole-by-hole statistics and rankings |
 | `analytics/player_trends.py` | Player trends, tournament comparisons, consistency, player comparison |
 | `analytics/team.py` | UC Davis team results, the field, and cross-tournament summary |
+| `analytics/round_totals.py` | Historical round totals (2021-22, 2022-23): `RoundTotalRecord` (no holes) and a player's round-total summary |
 | `queries.py` | Loads analytics records from the database (outside the analytics package) |
 | `report.py` | Command line report (text or JSON) |
 
@@ -162,6 +163,16 @@ Across tournaments:
 
 Each tournament is one independent unit.
 
+### Historical round totals (`round_totals.round_total_summary`)
+
+The 2021-22 and 2022-23 official results give round totals only. `RoundTotalRecord` has no holes, so the hole-level functions above can never receive one. The API serves these under `/historical` (`docs/api-proposal.md`).
+
+- **Records:** only recorded rounds of players on that season's official roster. Results whose identity is held are never read.
+- **Scoring average:** strokes per round.
+- **Average to par:** strokes minus the event's par per round, which is printed in the PDF or derived consistently from every row's score to par. Rounds from an event without a usable par are left out, with a warning.
+- **Independence:** a player's rounds in one event share the course and conditions, so each event is one cluster (CR1, t on k − 1 df). An interval needs at least 3 events.
+- **Not available:** par-type, score-type, hole and segment statistics, because these rounds have no hole data.
+
 ## Statistical Methodology
 
 ### Descriptive and inferential results
@@ -250,7 +261,7 @@ Revisit it once several seasons are loaded (roughly 10 or more players and 20 or
 - **Starting hole:** Clippd's starting hole is taken as correct. Holes are assumed to be played in ascending order from the start, wrapping from 18 to 1.
 - **Course identity:** courses are identified as Clippd reports them. Event 231247's course discrepancy is kept as reported (see data-sources.md), and 2023-24 golfstat events use per-tournament `legacy:` course keys. Holes on differently keyed courses are never pooled.
 - **Identifiers:** team results are updated in place on their natural key (tournament, school, team label), so their ids are stable on re-ingest. The API still uses the natural key.
-- **Coverage gap:** 2021-22 and 2022-23 have no hole-level data and are not part of any analysis here. Their round totals are in the separate `hist_*` tables, which this engine does not read (`docs/historical-round-totals.md`).
+- **Coverage gap:** 2021-22 and 2022-23 have no hole-level data and are not part of any hole-level analysis. Their round totals are in the separate `hist_*` tables (`docs/historical-round-totals.md`). Only `round_totals.round_total_summary` uses them, and it never combines them with hole-level rounds.
 - **Use of results:** no coaching conclusions are drawn from the current dataset (project manager direction, 2026-12-18). Reassess the analytics only when meaningfully more data is loaded, for example the 2023-24 to 2025-26 events if Clippd grants access.
 
 ## Running the Analytics Locally
