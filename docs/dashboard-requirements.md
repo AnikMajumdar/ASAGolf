@@ -120,7 +120,7 @@ Status: requirements only. The frontend is not built, and no frontend framework 
 
 ## Later: historical round totals (2021-22, 2022-23)
 
-The round-total dataset is approved and loaded in Neon (14 events, 2026-12-18; see `docs/historical-round-totals.md`), but the API does not expose it yet. A separate "Historical (round totals)" tab can show:
+The round-total dataset is approved and loaded in Neon (17 events, 2026-12-18; see `docs/historical-round-totals.md`), but the API does not expose it yet. A separate "Historical (round totals)" tab can show:
 - scoring average, score to par (where the course par is known), round consistency, team finishes and season trends.
 
 Rules for that tab:

@@ -136,8 +136,8 @@ def test_historical_load_is_idempotent_and_needs_roster_membership(migrated):
         with Session(migrated) as session, session.begin():
             outcomes = load_all(session, ROOT)
     counts = table_counts(migrated)
-    assert sum(o.startswith("loaded") for _, o, _ in outcomes) == 14
-    assert (counts["hist_event"], counts["hist_team_result"], counts["hist_unresolved_player_result"]) == (14, 204, 8)
+    assert sum(o.startswith("loaded") for _, o, _ in outcomes) == 17
+    assert (counts["hist_event"], counts["hist_team_result"], counts["hist_unresolved_player_result"]) == (17, 244, 8)
     assert {t: counts[t] for t in ("round_score", "hole_score", "team_result", "tournament")} == \
         {t: before[t] for t in ("round_score", "hole_score", "team_result", "tournament")}
 

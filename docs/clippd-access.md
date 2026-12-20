@@ -2,9 +2,9 @@
 
 ## Status (2026-12-18)
 
-- **Request not sent yet.** The request below is drafted and ready.
-  - It must be sent by the project manager or the head coach from an official UC Davis account.
+- **Request approved for sending, not yet confirmed sent.** The project manager reviewed the draft below and will send it from an official UC Davis account (2026-12-18).
   - The development agent does not send email on the program's behalf.
+  - Until Clippd replies in writing, **no API permission is assumed**: no key, no endpoint use, and no change to the pause below.
 - **Automated collection stays paused** (project manager decision, 2026-12-18) until Clippd grants Partner API access or written permission. Ingestion only parses the pages already saved for two 2025 events.
 - **Independent work:** none of the historical (2021-23) work depends on Clippd. It uses official UC Davis documents only.
 
@@ -42,9 +42,10 @@
 |---|---|---|---|
 | 2026-12-18 | Terms of Service reviewed: §10.3 prohibits crawlers | Development agent | Collection paused by the PM |
 | 2026-12-18 | Partner API checked: every endpoint returns 401 without a key | Development agent | No key |
-| 2026-12-18 | Contact identified (ToS §17.6); request drafted below | Development agent | Waiting for the PM to send it |
-| | Request sent | PM or head coach | |
-| | Clippd's response | | |
+| 2026-12-18 | Contact identified (ToS §17.6); request drafted below | Development agent | Draft ready |
+| 2026-12-18 | Draft reviewed; the PM will send it from an official UC Davis account | PM | Not yet confirmed sent |
+| | Request sent (record the date, sender and recipient) | PM | |
+| | Clippd's response (record who replied, what is permitted and any restrictions) | | |
 
 Update this log when the request is sent and when Clippd replies. Record who replied, what was permitted and any restrictions. Store any signed agreement outside the repository.
 

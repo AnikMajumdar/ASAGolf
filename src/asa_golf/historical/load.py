@@ -153,6 +153,7 @@ class EventPlan:
     decisions: list[Decision]
     players: list[PlayerPlan]
     discrepant_schools: dict[str, str] = field(default_factory=dict)  # school -> note
+    unlinked_schools: set[str] = field(default_factory=set)  # printed names never linked to a Clippd team
 
     @property
     def review_status(self) -> str:
@@ -248,6 +249,7 @@ def plan_event(record: Record, record_path: Path, record_sha256: str, identities
             players.append(PlayerPlan(p, canonical))
 
     discrepant: dict[str, str] = {}
+    unlinked: set[str] = set()
     for issue in check_record(record):
         if issue.code == "rounds_sum_mismatch":
             keep = next((d for d in by_code.get(issue.code, []) if d.action == "keep_as_printed"
@@ -257,14 +259,20 @@ def plan_event(record: Record, record_path: Path, record_sha256: str, identities
                 problems.append(f"{issue.detail} (only another school's printed total may be kept, by decision)")
             else:
                 discrepant[issue.subject or ""] = keep.describe()
-        elif issue.code in ("duplicate_team_name", "best4_cannot_verify"):
+        elif issue.code == "duplicate_team_name":
+            # The decision must name the school; repeated names are kept as separate rows and never linked to Clippd.
+            if not any(d.action == "accept" and issue.subject in d.subjects for d in by_code.get(issue.code, [])):
+                problems.append(f"{issue.detail} (needs an accept decision naming {issue.subject!r})")
+            else:
+                unlinked.add(issue.subject or "")
+        elif issue.code == "best4_cannot_verify":
             if not any(d.action == "accept" for d in by_code.get(issue.code, [])):
                 problems.append(f"{issue.detail} (needs an accept decision)")
         else:
             problems.append(issue.detail)
     if problems:
         return Pending(record.slug, problems)
-    return EventPlan(record, record_path, record_sha256, mine, players, discrepant)
+    return EventPlan(record, record_path, record_sha256, mine, players, discrepant, unlinked)
 
 
 def read_records(root: Path, records_dir: Path | None = None) -> list[tuple[Path, Record, str]]:
@@ -384,7 +392,7 @@ def load_event(session: Session, plan: EventPlan, rosters: dict[str, RosterFile]
         session.add(team)
         team.school_name_reported = row.school
         team.is_uc_davis = row.is_uc_davis
-        team.school_team_id = links.get(row.school)
+        team.school_team_id = None if row.school in plan.unlinked_schools else links.get(row.school)
         team.position = row.position
         team.is_tied = bool(row.tied)
         team.total_strokes = row.recorded.total
