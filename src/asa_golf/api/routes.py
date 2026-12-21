@@ -9,11 +9,14 @@ the hole-level routes. Results whose identity is held appear only in an event's 
 """
 
 import re
-from datetime import datetime, timezone
+from collections import defaultdict
+from datetime import date, datetime, timezone
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Path, Query, Request
+from fastapi.dependencies.models import Dependant
 from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from pydantic import BaseModel
 from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -40,15 +43,20 @@ from ..analytics import (
     team_summary,
     team_tournament_result,
 )
+from ..analytics.round_totals import RoundTotalRecord
+from ..data_quality import source_discrepancy_note, tournament_notes
+from ..ingest import season_for
 from ..models import Course
 from ..queries import (
     data_version,
+    dataset_status,
     get_historical_event,
     get_player,
     historical_player_results,
     list_historical_events,
     list_players,
     list_tournaments,
+    load_historical_team_results,
     load_player_rounds,
     load_round_total_records,
     load_team_results,
@@ -56,41 +64,82 @@ from ..queries import (
 )
 from .database import DatabaseNotConfigured, get_engine, get_session, open_read_only_session
 from .models import (
+    Coverage,
+    Dataset,
+    DatasetStatus,
     Envelope,
     ErrorResponse,
     Health,
     HistoricalEventDetail,
     HistoricalEventItem,
     HistoricalPlayerEvent,
+    HistoricalPlayerItem,
     HistoricalPlayerOut,
     Meta,
+    Pagination,
     PlayerItem,
     PlayerList,
     PlayerSummaryOut,
+    SeasonCoverage,
     SeasonItem,
+    TeamPeriodSummary,
+    TeamTimeline,
+    TimelineEvent,
+    TimelineRound,
     TournamentItem,
 )
 from .security import current_viewer
 
-API_VERSION = "1.1.0"
+API_VERSION = "1.2.0"
 SEASON_PATTERN = re.compile(r"^\d{4}-\d{2}$")
 ID_PATTERN = r"^[A-Za-z0-9:_-]{1,40}$"
 EVENT_ID_PATTERN = r"^\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,100}$"
+DEFAULT_LIMIT, MAX_LIMIT = 100, 500
 
 ERRORS: dict[int | str, dict[str, Any]] = {
     401: {"model": ErrorResponse, "description": "oidc mode: missing, invalid or expired access token"},
     403: {"model": ErrorResponse, "description": "Request not made on this machine (local_only), or no role that may read"},
     404: {"model": ErrorResponse, "description": "Unknown player, tournament, course or historical event"},
-    422: {"model": ErrorResponse, "description": "Invalid filter or parameter"},
+    422: {"model": ErrorResponse, "description": "Invalid or unknown parameter"},
     503: {"model": ErrorResponse, "description": "Database not configured or unreachable, or identity provider unreachable"},
 }
-router = APIRouter(prefix="/api/v1", dependencies=[Depends(current_viewer)], responses=ERRORS)
 
 
 class ApiError(Exception):
     def __init__(self, status_code: int, code: str, message: str):
         super().__init__(message)
         self.status_code, self.code, self.message = status_code, code, message
+
+
+def _query_names(dependant: Dependant) -> frozenset[str]:
+    names = {param.alias for param in dependant.query_params}
+    for sub in dependant.dependencies:
+        names |= _query_names(sub)
+    return frozenset(names)
+
+
+def _query_parameters(route: APIRoute) -> frozenset[str]:
+    cached = getattr(route, "_accepted_query_parameters", None)
+    if cached is None:
+        cached = _query_names(route.dependant)
+        setattr(route, "_accepted_query_parameters", cached)
+    return cached
+
+
+def reject_unknown_parameters(request: Request) -> None:
+    """A misspelt filter (`?seson=2024-25`) would otherwise be ignored and return unfiltered data."""
+    route = request.scope.get("route")
+    if not isinstance(route, APIRoute):
+        return
+    allowed = _query_parameters(route)
+    unknown = sorted(set(request.query_params.keys()) - allowed)
+    if unknown:
+        accepted = ", ".join(sorted(allowed)) or "none"
+        raise ApiError(422, "unknown_parameter", f"unknown query parameter: {', '.join(unknown)} (accepted: {accepted})")
+
+
+router = APIRouter(prefix="/api/v1", dependencies=[Depends(current_viewer), Depends(reject_unknown_parameters)],
+                   responses=ERRORS)
 
 
 class HoleReport(BaseModel):
@@ -120,11 +169,22 @@ PlayerPath = Annotated[int, Path(ge=1, description="Player id from /players")]
 CoursePath = Annotated[str, Path(pattern=ID_PATTERN, description="Clippd course id, e.g. EB-USA-207")]
 EventPath = Annotated[str, Path(pattern=EVENT_ID_PATTERN,
                                 description="Historical event id from /historical/events, e.g. 2022-10-21-stanford-intercollegiate")]
+Limit = Annotated[int, Query(ge=1, le=MAX_LIMIT, description=f"Most items to return (at most {MAX_LIMIT})")]
+Offset = Annotated[int, Query(ge=0, le=100_000, description="Items to skip")]
+Order = Annotated[Literal["asc", "desc"], Query(description="Date order: asc (oldest first) or desc (newest first)")]
+DatasetFilter = Annotated[Dataset | None, Query(
+    description="hole_level (Clippd, hole by hole) or round_totals (official PDFs); both when omitted")]
 
 
-def envelope(session: Session, data: Any, **filters: Any) -> Envelope:
+def page(items: list, limit: int, offset: int) -> tuple[list, Pagination]:
+    chunk = items[offset:offset + limit]
+    return chunk, Pagination(limit=limit, offset=offset, total=len(items), returned=len(chunk))
+
+
+def envelope(session: Session, data: Any, *, pagination: Pagination | None = None, **filters: Any) -> Envelope:
     return Envelope(data=data, meta=Meta(filters={k: v for k, v in filters.items() if v is not None},
-                                         data_version=data_version(session), generated_at=datetime.now(timezone.utc)))
+                                         data_version=data_version(session), generated_at=datetime.now(timezone.utc),
+                                         pagination=pagination))
 
 
 def require_player(session: Session, player_id: int) -> dict:
@@ -143,6 +203,7 @@ def require_tournament(session: Session, tournament_id: str) -> dict:
 
 @router.get("/health", response_model=Health, responses={503: {"model": Health}}, tags=["system"])
 def health(request: Request) -> Health | JSONResponse:
+    """Liveness and database reachability. Returns 503 with status 'degraded' when the database is unavailable."""
     try:
         with open_read_only_session(get_engine(request)) as session:
             session.execute(text("select 1"))
@@ -157,19 +218,51 @@ def health(request: Request) -> Health | JSONResponse:
 
 @router.get("/seasons", response_model=Envelope[list[SeasonItem]], tags=["catalog"])
 def seasons(session: SessionDep) -> Envelope:
+    """Every season in the database with how much data of each kind it has."""
     return envelope(session, [SeasonItem(**s) for s in season_overview(session)])
 
 
+def _coverage(overview: list[dict], today: date) -> Coverage:
+    current_year, current = season_for(today)
+    by_year = {s["start_year"]: s for s in overview}
+    with_data = [s for s in overview if s["data_granularity"] != "none"]
+    if not with_data:
+        return Coverage(first_season_with_data=None, latest_season_with_data=None, current_season=current, seasons=[],
+                        missing_seasons=[])
+    items = []
+    for year in range(min(s["start_year"] for s in with_data), max(current_year, *by_year) + 1):
+        stored = by_year.get(year)
+        items.append(SeasonCoverage(label=f"{year}-{str(year + 1)[-2:]}", in_database=stored is not None,
+                                    data_granularity=stored["data_granularity"] if stored else "none"))
+    return Coverage(first_season_with_data=min(with_data, key=lambda s: s["start_year"])["label"],
+                    latest_season_with_data=max(with_data, key=lambda s: s["start_year"])["label"], current_season=current,
+                    seasons=items, missing_seasons=[s.label for s in items if s.data_granularity == "none"])
+
+
+@router.get("/dataset", response_model=Envelope[DatasetStatus], tags=["system"])
+def dataset(session: SessionDep) -> Envelope:
+    """The dataset version and the loads behind it, and which seasons have data (including seasons with none)."""
+    status = dataset_status(session)
+    status["coverage"] = _coverage(season_overview(session), datetime.now(timezone.utc).date())
+    return envelope(session, DatasetStatus(**status))
+
+
 @router.get("/tournaments", response_model=Envelope[list[TournamentItem]], tags=["catalog"])
-def tournaments(session: SessionDep, season: Seasons) -> Envelope:
+def tournaments(session: SessionDep, season: Seasons, order: Order = "asc", limit: Limit = DEFAULT_LIMIT,
+                offset: Offset = 0) -> Envelope:
+    """Hole-level (Clippd) tournaments with their rounds, UC Davis finish and any data-quality notes."""
     finishes = {t.tournament_id: t.finish_label for t in team_summary(load_team_results(session, seasons=season)).tournaments}
-    items = [TournamentItem(**t, uc_davis_finish=finishes.get(t["tournament_id"]))
+    items = [TournamentItem(**t, uc_davis_finish=finishes.get(t["tournament_id"]), data_quality=tournament_notes(t["tournament_id"]))
              for t in list_tournaments(session, seasons=season)]
-    return envelope(session, items, season=season)
+    if order == "desc":
+        items.reverse()
+    chunk, pagination = page(items, limit, offset)
+    return envelope(session, chunk, pagination=pagination, season=season, order=order)
 
 
 @router.get("/players", response_model=Envelope[PlayerList], tags=["players"])
 def players(session: SessionDep, season: Seasons) -> Envelope:
+    """UC Davis roster players with their round counts, and a hole-level comparison of their scoring."""
     listed = [PlayerItem(**p) for p in list_players(session, seasons=season)]
     comparison = compare_players(load_player_rounds(session, seasons=season))
     return envelope(session, PlayerList(players=listed, comparison=comparison), season=season)
@@ -184,6 +277,7 @@ def _player_trend(session: Session, player: dict, seasons: list[str] | None) -> 
 
 @router.get("/players/{player_id}/summary", response_model=Envelope[PlayerSummaryOut], tags=["players"])
 def player_summary(player_id: PlayerPath, session: SessionDep, season: Seasons) -> Envelope:
+    """One player's hole-level scoring summary (with sample sizes) and her round-total (historical) counts."""
     player = require_player(session, player_id)
     trend = _player_trend(session, player, season)
     historical = historical_player_results(session, player_id, seasons=season)
@@ -200,12 +294,14 @@ def player_summary(player_id: PlayerPath, session: SessionDep, season: Seasons) 
 
 @router.get("/players/{player_id}/trends", response_model=Envelope[PlayerTrend], tags=["players"])
 def player_trends(player_id: PlayerPath, session: SessionDep, season: Seasons) -> Envelope:
+    """One player's hole-level rounds in date order, per-tournament comparisons and her scoring trend."""
     player = require_player(session, player_id)
     return envelope(session, _player_trend(session, player, season), player_id=player_id, season=season)
 
 
 @router.get("/players/{player_id}/scoring", response_model=Envelope[ScoringBreakdown], tags=["players"])
 def player_scoring(player_id: PlayerPath, session: SessionDep, season: Seasons, tournament_id: TournamentFilter = None) -> Envelope:
+    """One player's hole-level scoring by par type (par 3, 4 and 5), clustered by round."""
     require_player(session, player_id)
     rounds = load_player_rounds(session, player_ids=[player_id], seasons=season,
                                 tournament_ids=[tournament_id] if tournament_id else None)
@@ -215,7 +311,81 @@ def player_scoring(player_id: PlayerPath, session: SessionDep, season: Seasons, 
 
 @router.get("/team/results", response_model=Envelope[TeamSummary], tags=["team"])
 def team_results(session: SessionDep, season: Seasons) -> Envelope:
+    """UC Davis team results in hole-level (Clippd) tournaments, each compared with its field (team level)."""
     return envelope(session, team_summary(load_team_results(session, seasons=season)), season=season)
+
+
+TIMELINE_METHODOLOGY = [
+    "Team level only: every figure compares team results. No individual data of other schools is stored or used.",
+    "strokes_vs_field: UC Davis team strokes in a round minus the mean of the other teams' strokes in that round "
+    "(negative is better). It compares team totals and is not a player-versus-field statistic.",
+    "finish_percentile: (field size - position) / (field size - 1), so 1 means won and 0 means last.",
+    "Each event is one independent unit. An interval needs at least 3 events; with fewer the estimate is "
+    "'insufficient' and has no interval.",
+    "round_totals events come from the official 2021-22 and 2022-23 result PDFs: round totals only, no par for team "
+    "rounds, values exactly as printed. hole_level events come from Clippd (2024-25).",
+    "Seasons without any event (see /dataset coverage) have no data; they are not zero.",
+]
+
+
+def _period(period: str, summary: TeamSummary, datasets: dict[str, Dataset]) -> TeamPeriodSummary:
+    placed = [r for r in summary.tournaments if r.position is not None]
+    best = min(placed, key=lambda r: (r.position, r.is_tied), default=None)
+    return TeamPeriodSummary(
+        period=period, datasets=sorted({datasets[r.tournament_id] for r in summary.tournaments}),
+        n_events=summary.n_tournaments, wins=summary.wins, top_three=summary.top_three,
+        best_finish=best.finish_label if best else None, average_finish_percentile=summary.average_finish_percentile,
+        average_round_vs_field=summary.average_round_vs_field, average_round_to_par=summary.average_round_to_par,
+    )
+
+
+@router.get("/team/timeline", response_model=Envelope[TeamTimeline], tags=["team"])
+def team_timeline(session: SessionDep, season: Seasons, dataset: DatasetFilter = None, order: Order = "asc",
+                  limit: Limit = DEFAULT_LIMIT, offset: Offset = 0) -> Envelope:
+    """Every UC Davis team result of both datasets on one timeline, at team level: finish, field size, strokes and
+    strokes versus the field per round, with per-season and overall summaries. Events are paged; summaries cover
+    every event that matches the filters."""
+    clippd = load_team_results(session, seasons=season) if dataset in (None, "hole_level") else []
+    historical, meta = load_historical_team_results(session, seasons=season) if dataset in (None, "round_totals") else ([], {})
+    datasets: dict[str, Dataset] = {r.tournament_id: "hole_level" for r in clippd}
+    datasets |= {r.tournament_id: "round_totals" for r in historical}
+    records = clippd + historical
+    summary = team_summary(records)
+    tournaments = {t["tournament_id"]: t for t in list_tournaments(session, seasons=season)} if clippd else {}
+
+    def event(result: TeamTournamentResult) -> TimelineEvent:
+        tid, kind = result.tournament_id, datasets[result.tournament_id]
+        if kind == "hole_level":
+            t = tournaments[tid]
+            end, venue, review_status, review_note = t["end_date"], t["venue"], None, None
+            notes, path = tournament_notes(tid), f"/api/v1/tournaments/{tid}"
+        else:
+            m = meta[tid]
+            end, venue, review_status, review_note = m["end_date"], m["venue"], m["review_status"], m["review_note"]
+            notes = [source_discrepancy_note(d["school_name"], d["note"]) for d in m["source_discrepancies"]]
+            path = f"/api/v1/historical/events/{tid}"
+        vs_field = [r.strokes_vs_field for r in result.rounds if r.strokes_vs_field is not None]
+        return TimelineEvent(
+            event_id=tid, dataset=kind, detail_path=path, name=result.tournament_name, season=result.season,
+            start_date=result.tournament_start, end_date=end, venue=venue, field_size=result.field_size,
+            position=result.position, is_tied=result.is_tied, finish_label=result.finish_label,
+            finish_percentile=result.finish_percentile, teams_beaten=result.teams_beaten,
+            rounds_played=result.rounds_counted, total_strokes=result.total_strokes, total_to_par=result.total_to_par,
+            strokes_behind_winner=result.strokes_behind_winner,
+            average_strokes_vs_field=sum(vs_field) / len(vs_field) if vs_field else None,
+            rounds=[TimelineRound(**r.model_dump()) for r in result.rounds], review_status=review_status,
+            review_note=review_note, data_quality=notes, warnings=list(result.warnings),
+        )
+
+    events = [event(r) for r in summary.tournaments]
+    if order == "desc":
+        events.reverse()
+    chunk, pagination = page(events, limit, offset)
+    seasons_out = [_period(label, team_summary(records, seasons=[label]), datasets)
+                   for label in sorted({r.season for r in summary.tournaments})]
+    timeline = TeamTimeline(events=chunk, seasons=seasons_out, overall=_period("all", summary, datasets),
+                            methodology=TIMELINE_METHODOLOGY)
+    return envelope(session, timeline, pagination=pagination, season=season, dataset=dataset, order=order)
 
 
 def _team_rounds(session: Session, season: list[str] | None, tournament_id: str | None, player_id: int | None,
@@ -230,6 +400,7 @@ def _team_rounds(session: Session, season: list[str] | None, tournament_id: str 
 @router.get("/team/scoring", response_model=Envelope[ScoringBreakdown], tags=["team"])
 def team_scoring(session: SessionDep, season: Seasons, tournament_id: TournamentFilter = None,
                  entry_type: EntryType = None) -> Envelope:
+    """UC Davis hole-level scoring by par type across players, optionally for one tournament or entry type."""
     rounds = _team_rounds(session, season, tournament_id, None, entry_type)
     return envelope(session, scoring_by_par_type(rounds), season=season, tournament_id=tournament_id, entry_type=entry_type)
 
@@ -237,6 +408,7 @@ def team_scoring(session: SessionDep, season: Seasons, tournament_id: Tournament
 @router.get("/team/segments", response_model=Envelope[SegmentAnalysis], tags=["team"])
 def team_segments(session: SessionDep, season: Seasons, tournament_id: TournamentFilter = None,
                   player_id: PlayerFilter = None, entry_type: EntryType = None) -> Envelope:
+    """UC Davis hole-level scoring by segment of the round (front and back nine, opening and closing holes)."""
     rounds = _team_rounds(session, season, tournament_id, player_id, entry_type)
     return envelope(session, segment_analysis(rounds), season=season, tournament_id=tournament_id, player_id=player_id,
                     entry_type=entry_type)
@@ -244,6 +416,7 @@ def team_segments(session: SessionDep, season: Seasons, tournament_id: Tournamen
 
 @router.get("/tournaments/{tournament_id}/team-results", response_model=Envelope[TeamTournamentResult], tags=["tournaments"])
 def tournament_team_results(tournament_id: TournamentPath, session: SessionDep) -> Envelope:
+    """The UC Davis team result in one hole-level tournament, with every team's result (team level)."""
     require_tournament(session, tournament_id)
     result = team_tournament_result(load_team_results(session, tournament_ids=[tournament_id]))
     if result is None:
@@ -254,6 +427,7 @@ def tournament_team_results(tournament_id: TournamentPath, session: SessionDep) 
 @router.get("/tournaments/{tournament_id}/segments", response_model=Envelope[SegmentAnalysis], tags=["tournaments"])
 def tournament_segments(tournament_id: TournamentPath, session: SessionDep, player_id: PlayerFilter = None,
                         entry_type: EntryType = None) -> Envelope:
+    """UC Davis scoring by segment of the round in one hole-level tournament."""
     require_tournament(session, tournament_id)
     rounds = _team_rounds(session, None, tournament_id, player_id, entry_type)
     return envelope(session, segment_analysis(rounds), tournament_id=tournament_id, player_id=player_id, entry_type=entry_type)
@@ -270,6 +444,7 @@ MinScores = Annotated[int, Query(ge=1, le=1000, description="Fewest scores for a
 @router.get("/tournaments/{tournament_id}/holes", response_model=Envelope[HoleReport], tags=["tournaments"])
 def tournament_holes(tournament_id: TournamentPath, session: SessionDep, player_id: PlayerFilter = None,
                      entry_type: EntryType = None, min_scores: MinScores = 5) -> Envelope:
+    """UC Davis scoring on each hole of one hole-level tournament, and the holes ranked by difficulty."""
     require_tournament(session, tournament_id)
     rounds = _team_rounds(session, None, tournament_id, player_id, entry_type)
     return envelope(session, _hole_report(rounds, min_scores), tournament_id=tournament_id, player_id=player_id,
@@ -279,6 +454,7 @@ def tournament_holes(tournament_id: TournamentPath, session: SessionDep, player_
 @router.get("/courses/{course_id}/holes", response_model=Envelope[HoleReport], tags=["courses"])
 def course_holes(course_id: CoursePath, session: SessionDep, season: Seasons, player_id: PlayerFilter = None,
                  entry_type: EntryType = None, min_scores: MinScores = 5) -> Envelope:
+    """UC Davis scoring on each hole of one course across tournaments, and the holes ranked by difficulty."""
     if session.scalar(select(Course.id).where(Course.clippd_course_id == course_id)) is None:
         raise ApiError(404, "course_not_found", f"no course with id {course_id}")
     rounds = [r for r in _team_rounds(session, season, None, player_id, entry_type) if r.course_id == course_id]
@@ -339,10 +515,14 @@ def tournament_scorecards(tournament_id: TournamentPath, session: SessionDep, pl
 # --- Historical round totals (2021-22, 2022-23) -------------------------------------------------------------
 
 @router.get("/historical/events", response_model=Envelope[list[HistoricalEventItem]], tags=["historical"])
-def historical_events(session: SessionDep, season: Seasons) -> Envelope:
+def historical_events(session: SessionDep, season: Seasons, order: Order = "asc", limit: Limit = DEFAULT_LIMIT,
+                      offset: Offset = 0) -> Envelope:
     """Events from the official result PDFs: round totals only, no hole data."""
     items = [HistoricalEventItem(**e) for e in list_historical_events(session, seasons=season)]
-    return envelope(session, items, season=season)
+    if order == "desc":
+        items.reverse()
+    chunk, pagination = page(items, limit, offset)
+    return envelope(session, chunk, pagination=pagination, season=season, order=order)
 
 
 @router.get("/historical/events/{event_id}", response_model=Envelope[HistoricalEventDetail], tags=["historical"])
@@ -352,6 +532,21 @@ def historical_event(event_id: EventPath, session: SessionDep) -> Envelope:
     if event is None:
         raise ApiError(404, "historical_event_not_found", f"no historical event with id {event_id}")
     return envelope(session, HistoricalEventDetail(**event), event_id=event_id)
+
+
+@router.get("/historical/players", response_model=Envelope[list[HistoricalPlayerItem]], tags=["historical"])
+def historical_players(session: SessionDep, season: Seasons, limit: Limit = DEFAULT_LIMIT, offset: Offset = 0) -> Envelope:
+    """Roster players with round-total results, each with a summary that treats every event as one independent unit.
+    Results whose identity is held are never included."""
+    by_player: dict[int, list[RoundTotalRecord]] = defaultdict(list)
+    for record in load_round_total_records(session, seasons=season):
+        by_player[record.player_id].append(record)
+    items = [HistoricalPlayerItem(player_id=p["player_id"], name=p["name"], roster_seasons=p["roster_seasons"],
+                                  events=p["historical_events"], rounds=p["historical_rounds"],
+                                  summary=round_total_summary(by_player.get(p["player_id"], [])))
+             for p in list_players(session, seasons=season) if p["historical_rounds"]]
+    chunk, pagination = page(items, limit, offset)
+    return envelope(session, chunk, pagination=pagination, season=season)
 
 
 @router.get("/historical/players/{player_id}", response_model=Envelope[HistoricalPlayerOut], tags=["historical"])

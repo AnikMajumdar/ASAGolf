@@ -8,7 +8,7 @@ Status (2026-12-20):
 ## What protects the database today
 
 - **No write endpoints:** the API has only `GET` routes. A test checks the OpenAPI spec for this.
-- **Read-only transactions:** every request runs in a read-only transaction (`SET TRANSACTION READ ONLY` on PostgreSQL), so a bug cannot write even with a privileged role. A PostgreSQL integration test checks that a write in such a session fails.
+- **Read-only transactions:** every request runs in a read-only transaction (on PostgreSQL, psycopg opens it with `BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY`), so a bug cannot write even with a privileged role. A PostgreSQL integration test checks that a write in such a session fails.
 - **Local only:**
   - `python -m asa_golf.api` binds to `127.0.0.1` and has no option to bind elsewhere.
   - The app itself refuses, with `403 local_only`, any request whose client address is not `127.0.0.1` or `::1`, or whose `Host` header is not `127.0.0.1`, `localhost` or `[::1]`. The first check holds even if someone starts the server on `0.0.0.0`; the second stops web pages from reaching the local API through DNS rebinding.
@@ -38,7 +38,7 @@ GRANT USAGE ON SCHEMA public TO asa_golf_api_readonly;
 GRANT SELECT ON season, tournament, course, tournament_round, hole_par_yards, player, roster_membership,
                 round_score, hole_score, school_team, team_result, team_round_result, source_document,
                 hist_event, hist_team_result, hist_team_round, hist_player_result, hist_player_round,
-                hist_unresolved_player_result, hist_unresolved_player_round
+                hist_unresolved_player_result, hist_unresolved_player_round, data_load
     TO asa_golf_api_readonly;
 ```
 
@@ -70,6 +70,18 @@ Applied on 2026-12-20, after the project manager's approval:
 3. `ASA_GOLF_API_DATABASE_URL` in the local `.env` points at the role. Through it, 17 of the 18 routes were called, all with `200`. The last one reads tables already checked above.
 
 Neon records SQL statements in `pg_stat_statements`, so this password can be read there, but only by roles that can already read every statement (the owner and the Neon console). Before any deployment, rotate it without SQL: reset it in the Neon console (or run `neon roles reset-password asa_golf_api_readonly`), then update `.env` or the secret manager.
+
+### Pending: load history (needs the project manager's authorization)
+
+Migration `c364d60a1537` (Sprint 5) adds `data_load`, the load history that the API reads for `data_version`. The SQL above already grants it for a new database. On Neon the role was created before the table existed, so the steps are:
+1. Back up and apply the migration as described in `docs/deployment.md`.
+2. Grant the role read access to the new table:
+
+```sql
+GRANT SELECT ON data_load TO asa_golf_api_readonly;
+```
+
+Until both are done, the API detects that the role cannot read the table and falls back to ingestion times. `/dataset` then reports `load_history_available: false`. A PostgreSQL test covers both states. The loaders refuse to run until the migration is applied.
 
 Rollback is in `docs/deployment.md`.
 

@@ -27,6 +27,7 @@ from sqlalchemy import create_engine, delete, select
 from sqlalchemy.orm import Session
 
 from ..ingest import load_aliases, load_roster
+from ..loads import LoadOutcome, run_load
 from ..models import (
     HistEvent,
     HistPlayerResult,
@@ -492,18 +493,19 @@ def main(argv: Iterable[str] | None = None) -> None:
     parser.add_argument("--dry-run", action="store_true", help="check and load inside a transaction, then roll back")
     args = parser.parse_args(list(argv) if argv is not None else None)
 
-    engine = create_engine(os.environ["DATABASE_URL"])
-    with Session(engine) as session:
+    def work(session: Session) -> LoadOutcome:
         outcomes = load_all(session, args.root)
         for slug, outcome, detail in outcomes:
             print(f"{slug:<55} {outcome:<20} {json.dumps(detail)}")
         loaded = sum(o.startswith("loaded") for _, o, _ in outcomes)
         print(f"{loaded} of {len(outcomes)} records loaded; {len(outcomes) - loaded} pending review"
               + (" (dry run: rolled back)" if args.dry_run else ""))
-        if args.dry_run:
-            session.rollback()
-        else:
-            session.commit()
+        return LoadOutcome(sources_total=len(outcomes), sources_loaded=loaded,
+                           detail=[{"source": slug, "outcome": outcome} for slug, outcome, _ in outcomes])
+
+    result = run_load(create_engine(os.environ["DATABASE_URL"]), "historical", work, dry_run=args.dry_run)
+    if not args.dry_run:
+        print(f"load {result.load_id}: {result.status}; data {'changed' if result.changed else 'unchanged'}")
 
 
 if __name__ == "__main__":

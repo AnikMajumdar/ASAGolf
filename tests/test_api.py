@@ -71,7 +71,7 @@ def get(client, path, status=200, **params):
 
 
 def test_health_and_catalog(client):
-    assert get(client, "/health") == {"status": "ok", "database": "ok", "api_version": "1.1.0"}
+    assert get(client, "/health") == {"status": "ok", "database": "ok", "api_version": "1.2.0"}
     seasons = get(client, "/seasons")
     assert seasons["data"] == [{"label": "2024-25", "start_year": 2024, "tournaments": 2, "player_rounds": 30,
                                 "team_results": 26, "roster_players": 5, "historical_events": 0,
@@ -155,7 +155,8 @@ def test_no_competitor_player_appears_in_any_response(client):
     vani = next(p for p in get(client, "/players")["data"]["players"] if p["name"] == "Vani Karimanal")
     paths = ["/seasons", "/tournaments", "/players", "/team/results", "/team/scoring", "/team/segments",
              "/tournaments/234273/team-results", "/tournaments/232994/team-results", "/tournaments/234273/holes",
-             f"/players/{vani['player_id']}/trends", f"/players/{vani['player_id']}/summary"]
+             f"/players/{vani['player_id']}/trends", f"/players/{vani['player_id']}/summary", "/team/timeline",
+             "/dataset"]
     text = json.dumps([get(client, path) for path in paths])
     assert not [name for name in competitors if name in text]
 
@@ -244,7 +245,8 @@ def test_held_identities_appear_only_as_unresolved_event_entries(full_client):
     assert not any(name in json.dumps(badger["players"]) for name in HELD)
 
     ids = [p["player_id"] for p in get(full_client, "/players")["data"]["players"]]
-    responses = [get(full_client, "/players"), get(full_client, "/seasons"), get(full_client, "/historical/events")]
+    responses = [get(full_client, "/players"), get(full_client, "/seasons"), get(full_client, "/historical/events"),
+                 get(full_client, "/team/timeline"), get(full_client, "/historical/players")]
     responses += [get(full_client, f"/historical/players/{i}") for i in ids]
     responses += [get(full_client, f"/players/{i}/summary") for i in ids]
     for event_id in [e["event_id"] for e in get(full_client, "/historical/events")["data"]]:
@@ -275,16 +277,109 @@ def test_no_competitor_player_appears_in_historical_responses(full_client):
     events = [e["event_id"] for e in get(full_client, "/historical/events")["data"]]
     ids = [p["player_id"] for p in get(full_client, "/players")["data"]["players"]]
     responses = ([get(full_client, f"/historical/events/{e}")["data"] for e in events]
-                 + [get(full_client, f"/historical/players/{i}")["data"] for i in ids])
+                 + [get(full_client, f"/historical/players/{i}")["data"] for i in ids]
+                 + [get(full_client, "/historical/players")["data"], get(full_client, "/team/timeline")["data"]])
     # Some competitors share a UC Davis player's name (e.g. a Skyler May at Santa Clara in 2021-22), so UC Davis
     # names are removed first, as the parser's own privacy audit does.
     ucd_names = {p["name"] for p in get(full_client, "/players")["data"]["players"]}
-    ucd_names |= {e[k] for r in responses for group in ("players", "unresolved_entries", "events") for e in r.get(group, [])
-                  for k in ("player_name", "name_as_printed") if k in e}
+    ucd_names |= {e[k] for r in responses if isinstance(r, dict) for group in ("players", "unresolved_entries", "events")
+                  for e in r.get(group, []) for k in ("player_name", "name_as_printed") if k in e}
     text = json.dumps(responses)
     for name in sorted(ucd_names, key=len, reverse=True):
         text = text.replace(name, " ")
     assert not [key for key in keys if key in text]
+
+
+def test_team_timeline_puts_both_datasets_on_one_team_level_timeline(full_client):
+    timeline = get(full_client, "/team/timeline")
+    data, events = timeline["data"], timeline["data"]["events"]
+    assert timeline["meta"]["pagination"]["total"] == len(events) == 19
+    assert [e["start_date"] for e in events] == sorted(e["start_date"] for e in events)
+    assert {kind: sum(e["dataset"] == kind for e in events) for kind in ("hole_level", "round_totals")} == {
+        "hole_level": 2, "round_totals": 17}
+
+    # The same figures as each dataset's own endpoints.
+    big_west = next(e for e in events if e["event_id"] == "234273")
+    detail = get(full_client, "/tournaments/234273/team-results")["data"]
+    assert (big_west["finish_label"], big_west["total_strokes"], big_west["field_size"]) == (
+        detail["finish_label"], detail["total_strokes"], detail["field_size"])
+    assert [r["strokes_vs_field"] for r in big_west["rounds"]] == [r["strokes_vs_field"] for r in detail["rounds"]]
+    assert big_west["detail_path"] == "/api/v1/tournaments/234273" and all(r["to_par"] is not None for r in big_west["rounds"])
+    for item in get(full_client, "/historical/events")["data"]:
+        event = next(e for e in events if e["event_id"] == item["event_id"])
+        assert (event["finish_label"], event["total_strokes"], event["field_size"], event["review_status"]) == (
+            item["uc_davis_finish"], item["uc_davis_total_strokes"], item["field_size"], item["review_status"])
+        assert [r["strokes"] for r in event["rounds"]] == item["uc_davis_round_strokes"]
+        assert all(r["to_par"] is None for r in event["rounds"])  # the PDFs print no par for team rounds
+
+    gunrock = next(e for e in events if e["event_id"] == "2022-02-28-gunrock-invitational")
+    assert [(n["code"], n["status"]) for n in gunrock["data_quality"]] == [
+        ("printed_total_differs_from_rounds", "source_discrepancy")]
+    assert "Sacramento State" in gunrock["data_quality"][0]["message"]
+    assert [n["code"] for n in next(e for e in events if e["event_id"] == "232994")["data_quality"]] == ["yardage_discrepancy"]
+
+    periods = {s["period"]: s for s in data["seasons"]}
+    assert list(periods) == ["2021-22", "2022-23", "2024-25"]
+    assert periods["2021-22"]["n_events"] == 10 and periods["2021-22"]["average_round_vs_field"]["status"] == "ok"
+    two_events = periods["2024-25"]["average_finish_percentile"]
+    assert (two_events["n_clusters"], two_events["status"], two_events["ci"]) == (2, "insufficient", None)
+    assert periods["2021-22"]["average_round_to_par"]["status"] == "no_data"  # historical team rounds have no par
+    assert data["overall"]["n_events"] == 19 and data["overall"]["datasets"] == ["hole_level", "round_totals"]
+    assert any("not a player-versus-field" in note for note in data["methodology"])
+
+
+def test_timeline_filters_and_pages_without_changing_its_summaries(full_client):
+    newest = get(full_client, "/team/timeline", order="desc", limit=5)
+    assert newest["meta"]["pagination"] == {"limit": 5, "offset": 0, "total": 19, "returned": 5}
+    assert newest["data"]["events"][0]["event_id"] == "234273" and newest["data"]["overall"]["n_events"] == 19
+    historical = get(full_client, "/team/timeline", dataset="round_totals", season="2022-23")["data"]
+    assert len(historical["events"]) == 7 and historical["overall"]["datasets"] == ["round_totals"]
+    assert get(full_client, "/team/timeline", season="2023-24")["data"]["events"] == []
+
+
+def test_lists_are_paginated_and_ordered(full_client):
+    everything = get(full_client, "/historical/events")["data"]
+    page = get(full_client, "/historical/events", limit=5, offset=15)
+    assert [e["event_id"] for e in page["data"]] == [e["event_id"] for e in everything[15:]]
+    assert page["meta"]["pagination"] == {"limit": 5, "offset": 15, "total": 17, "returned": 2}
+    newest_first = get(full_client, "/historical/events", order="desc")["data"]
+    assert [e["event_id"] for e in newest_first] == [e["event_id"] for e in reversed(everything)]
+    assert get(full_client, "/tournaments", order="desc")["data"][0]["tournament_id"] == "234273"
+    assert get(full_client, "/historical/events", offset=40)["data"] == []
+
+
+def test_tournaments_report_documented_data_quality_notes(client):
+    tournaments = {t["tournament_id"]: t for t in get(client, "/tournaments")["data"]}
+    note = tournaments["232994"]["data_quality"][0]
+    assert (note["code"], note["stored_value"], note["reported_value"], note["status"]) == (
+        "yardage_discrepancy", "5993", "6013", "flagged")
+    assert {r["yards"] for r in tournaments["232994"]["rounds"]} == {5993}  # the stored value is unchanged
+    assert tournaments["234273"]["data_quality"] == []
+
+
+def test_historical_players_list_matches_each_players_detail(full_client):
+    listed = get(full_client, "/historical/players")
+    by_name = {p["name"]: p for p in listed["data"]}
+    assert "Vani Karimanal" not in by_name and "Yu Bai" not in by_name  # no round-total results
+    danner = by_name["Naomi Danner"]
+    detail = get(full_client, f"/historical/players/{danner['player_id']}")["data"]
+    assert (danner["events"], danner["rounds"]) == (17, 49) and danner["summary"] == detail["summary"]
+    assert listed["meta"]["pagination"]["total"] == len(listed["data"])
+    assert {p["name"] for p in get(full_client, "/historical/players", season="2021-22")["data"]} == {
+        "Abby Leighton", "Andrea Gomez Lloret", "Elle Rastvortseva", "Marina Mata", "Naomi Danner"}
+
+
+def test_dataset_reports_coverage_including_seasons_without_data(full_client):
+    data = get(full_client, "/dataset")["data"]
+    coverage = data["coverage"]
+    assert (coverage["first_season_with_data"], coverage["latest_season_with_data"]) == ("2021-22", "2024-25")
+    labels = [s["label"] for s in coverage["seasons"]]
+    assert labels[0] == "2021-22" and labels[-1] == coverage["current_season"]
+    assert "2023-24" in coverage["missing_seasons"] and "2024-25" not in coverage["missing_seasons"]
+    gap = next(s for s in coverage["seasons"] if s["label"] == "2023-24")
+    assert (gap["data_granularity"], gap["in_database"]) == ("none", False)
+    # This database was filled by calling the loaders' functions directly, so it has no load history.
+    assert (data["version_basis"], data["load_history_available"], data["recent_loads"]) == ("source_documents", True, [])
 
 
 # --- Input validation, missing records, empty data and database failures ---------------------------------------
@@ -305,12 +400,22 @@ def test_no_competitor_player_appears_in_historical_responses(full_client):
     (f"/courses/{'X' * 41}/holes", {}, "invalid_request"),
     ("/historical/events/stanford-intercollegiate", {}, "invalid_request"),
     ("/historical/events/2022-10-21-Stanford", {}, "invalid_request"),
+    ("/tournaments", {"seson": "2024-25"}, "unknown_parameter"),  # a typo must not return unfiltered data
+    ("/health", {"verbose": "1"}, "unknown_parameter"),
+    ("/players/1/summary", {"tournament_id": "232994"}, "unknown_parameter"),  # accepted elsewhere, not here
+    ("/historical/events", {"limit": "0"}, "invalid_request"),
+    ("/team/timeline", {"limit": "501"}, "invalid_request"),
+    ("/team/timeline", {"offset": "-1"}, "invalid_request"),
+    ("/team/timeline", {"dataset": "holes"}, "invalid_request"),
+    ("/tournaments", {"order": "newest"}, "invalid_request"),
 ])
 def test_invalid_input_is_rejected_with_details(client, path, params, code):
     error = get(client, path, 422, **params)["error"]
     assert error["code"] == code
     if code == "invalid_request":
         assert error["details"] and {"location", "message", "type"} <= set(error["details"][0])
+    if code == "unknown_parameter":
+        assert next(iter(params)) in error["message"] and "accepted:" in error["message"]
 
 
 @pytest.mark.parametrize(("path", "params", "code"), [
@@ -347,6 +452,15 @@ def test_an_empty_database_returns_empty_results_not_errors():
         assert get(empty, "/players/1/summary", 404)["error"]["code"] == "player_not_found"
         assert get(empty, "/historical/events/2022-10-21-stanford-intercollegiate", 404)["error"]["code"] == \
             "historical_event_not_found"
+        timeline = get(empty, "/team/timeline")
+        assert timeline["data"]["events"] == [] and timeline["data"]["seasons"] == []
+        assert timeline["data"]["overall"]["n_events"] == 0
+        assert timeline["data"]["overall"]["average_round_vs_field"]["status"] == "no_data"
+        assert timeline["meta"]["pagination"] == {"limit": 100, "offset": 0, "total": 0, "returned": 0}
+        assert get(empty, "/historical/players")["data"] == []
+        status = get(empty, "/dataset")["data"]
+        assert (status["data_version"], status["version_basis"], status["recent_loads"]) == (None, "none", [])
+        assert status["coverage"]["seasons"] == [] and status["coverage"]["current_season"]
 
 
 def test_unreachable_database_returns_503_without_details(tmp_path):
@@ -354,7 +468,7 @@ def test_unreachable_database_returns_503_without_details(tmp_path):
     with TestClient(create_app(create_engine(f"sqlite:///{missing}")), **LOCAL) as broken:
         health = broken.get("/api/v1/health")
         assert health.status_code == 503 and health.json() == {"status": "degraded", "database": "unavailable",
-                                                               "api_version": "1.1.0"}
+                                                               "api_version": "1.2.0"}
         for path in ("/seasons", "/historical/events", "/players/1/summary"):
             response = broken.get(f"/api/v1{path}")
             assert response.status_code == 503 and response.json() == {"error": {

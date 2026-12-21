@@ -9,6 +9,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from .clippd import has_team_results, parse_team_results, parse_tournament, read_board, source_url
+from .loads import LoadOutcome, run_load
 from .models import (
     Course,
     HoleScore,
@@ -370,8 +371,9 @@ def main() -> None:
     args = parser.parse_args()
 
     roster = load_roster(args.roster)
-    engine = make_engine()
-    with Session(engine) as session, session.begin():
+
+    def work(session: Session) -> LoadOutcome:
+        detail = []
         for path in args.files:
             board = read_board(path)
             data = parse_tournament(board)
@@ -383,6 +385,12 @@ def main() -> None:
             if has_team_results(board):
                 counts |= ingest_team_results(session, data, parse_team_results(board), source)
             print(f"{data.name}: {counts}")
+            detail.append({"source": Path(path).name, "sha256": source.sha256,
+                           "tournament_id": data.clippd_tournament_id, "counts": counts})
+        return LoadOutcome(sources_total=len(args.files), sources_loaded=len(detail), detail=detail)
+
+    result = run_load(make_engine(), "clippd_backfill" if args.backfill else "clippd", work)
+    print(f"load {result.load_id}: {result.status}; data {'changed' if result.changed else 'unchanged'}")
 
 
 if __name__ == "__main__":
