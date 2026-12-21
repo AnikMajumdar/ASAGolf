@@ -114,6 +114,14 @@ The API is for local development only. It is not deployed, and it must not be ex
 - Hole-level data and the 2021-23 round totals are served separately: the round totals only under
   `/api/v1/historical`.
 
+## Dashboard
+
+```
+cd frontend && npm install && npm run dev    # http://localhost:3000, with the API running on this machine
+```
+
+The dashboard ([frontend/README.md](frontend/README.md)) has the Overview, Players, Tournaments and Historical results. It fetches the API on the server, so the browser never calls the API, and it never reads the database. Set `ASA_GOLF_API_URL` if the API is not on `http://127.0.0.1:8000`. Design: [docs/design-system.md](docs/design-system.md); architecture: [docs/architecture.md](docs/architecture.md); screenshots: [docs/screenshots/](docs/screenshots/).
+
 The API contract (v1.2: endpoints, fields, paging and errors) is in [docs/api-proposal.md](docs/api-proposal.md).
 Measured latencies are in [docs/performance.md](docs/performance.md); rerun them with
 `uv run --env-file .env python scripts/bench_api.py /tmp/bench.json`.
@@ -156,6 +164,8 @@ PostgreSQL 18.7 service container.
 | `src/asa_golf/report.py` | Read-only analytics report (CLI) |
 | `src/asa_golf/api/` | Local read-only FastAPI app |
 | `src/asa_golf/historical/` | Parser for the official 2021-23 result PDFs and the `hist_*` loader |
+| `frontend/` | The dashboard (Next.js, TypeScript, Tailwind CSS, Recharts) and its tests |
+| `scripts/` | Secret scan, API benchmark, OpenAPI export for the dashboard's types, end-to-end database builder |
 | `alembic/` | Migrations |
 | `data/raw/clippd/` | Saved source pages for the loaded events |
 | `data/raw/ucdavis/` | Official UC Davis result PDFs, schedule pages, download log and recap classification |

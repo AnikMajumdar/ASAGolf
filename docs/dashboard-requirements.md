@@ -1,8 +1,22 @@
 # ASA Golf: Coaching Dashboard Requirements
 
-Status: requirements only. The frontend is not built, and no frontend framework has been chosen. Dashboard work starts only after the project manager approves the Sprint 4 backend readiness checkpoint.
+Status (2026-12-20): the first dashboard is built (Sprint 5, `frontend/`): Overview, Players, Tournaments and Historical results, on the real data through the API. It runs locally only. Design: `docs/design-system.md`; architecture: `docs/architecture.md`; screenshots: `docs/screenshots/`.
 
-Every metric below is served by the local API (contract v1.1, `docs/api-proposal.md`); the formulas are in `docs/analytics.md`. The dashboard reads data only through the API, never from database tables.
+Every metric below is served by the local API (contract v1.2, `docs/api-proposal.md`); the formulas are in `docs/analytics.md`. The dashboard reads data only through the API, never from database tables. The requirements below remain the reference; "Implemented (Sprint 5)" maps them to the pages.
+
+## Implemented (Sprint 5)
+
+| Page | Route | API |
+|---|---|---|
+| Overview: KPIs, team timeline (both datasets, team level, gaps for seasons without data), season cards (including missing seasons), recent results, players of each dataset, coverage and data version | `/?season=` | `/team/timeline`, `/dataset`, `/players`, `/historical/players` |
+| Players: every roster player with both datasets side by side | `/players?season=` | `/players`, `/historical/players`, `/seasons` |
+| Player: round totals (events, scoring average with interval, every round, events as printed with aliases) and hole-by-hole rounds (averages, to par by round, proxy labelled) | `/players/{id}` | `/players/{id}/summary`, `/players/{id}/trends`, `/historical/players/{id}` |
+| Tournaments: every event of both datasets, newest first, with data and season filters | `/tournaments?data=&season=` | `/team/timeline`, `/dataset` |
+| Tournament (hole by hole): data notes, finish and totals, round by round against the field, the field at team level, UC Davis players by round | `/tournaments/{id}` | `/tournaments`, `/tournaments/{id}/team-results`, `/tournaments/{id}/scorecards` |
+| Historical: season comparison, events with review status and held counts, player round-total averages | `/historical?season=` | `/team/timeline?dataset=round_totals`, `/historical/events`, `/historical/players`, `/dataset` |
+| Historical event: review decision, source discrepancies as printed, team rows, UC Davis players (aliases shown), held entries | `/historical/{id}` | `/historical/events/{id}` |
+
+Not built yet: hole difficulty, segments and par-type views (`/tournaments/{id}/holes`, `/team/segments`, `/team/scoring` and the player equivalents exist in the API); sign-in (Clerk, not set up); athlete access.
 
 ## Rules for every view
 
@@ -20,7 +34,7 @@ Every metric below is served by the local API (contract v1.1, `docs/api-proposal
 6. **Coverage:**
    - A banner shows the data version (`meta.data_version`) and what is loaded: hole-level data for 2024-25 (2 tournaments, because Clippd collection is paused) and round totals for 2021-22 and 2022-23 (17 events).
    - Use `/seasons` (`data_granularity`) to decide which views a season can have. Seasons with round totals only (2021-22, 2022-23) are shown separately and labelled. They are never mixed into hole-level charts.
-   - Refresh cached data after any load: `data_version` changes when a new source document is loaded, but not when an existing one is re-loaded.
+   - `data_version` changes exactly when the data changes (load history, API v1.2); `/dataset` says what it is based on and lists the seasons without data.
 7. **No causal language:** no "fatigue", "pressure" and so on. Describe what happened and how certain it is.
 8. **Access:** the dashboard shows named student-athletes. It must sit behind authentication before it is shared (`docs/api-security.md`).
    - In `oidc` mode it sends the signed-in user's access token as `Authorization: Bearer <token>`.
