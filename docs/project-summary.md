@@ -37,7 +37,7 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
   - Changes to a lower branch reach the branches above it by merging. Never rebase or force-push shared branches.
 - Commits use Conventional Commits (`feat(scope): …`, `fix: …`, `docs: …`, `ci: …`). Do not add a `Co-authored-by` trailer: commits are attributed to AnikMajumdar only (owner's request, 2026-12-18).
 - CI (`.github/workflows/ci.yml`) runs on every pull request and on pushes to `main`: secret scan (`scripts/check_secrets.sh`), ruff, mypy, pytest, then migrations and `tests/test_postgres.py` on PostgreSQL 18.7.
-- `.env` holds `DATABASE_URL` (Neon). It is git-ignored and must never be committed or printed.
+- `.env` holds `DATABASE_URL` (Neon owner) and `ASA_GOLF_API_DATABASE_URL` (the API's read-only role, since 2026-12-20). It is git-ignored and must never be committed or printed.
   - Load it with `uv run --env-file .env …`. The value contains `&`, so `source .env` silently fails.
 - `.env.example` documents the variable. `postgresql+psycopg://` is the explicit scheme. With SQLAlchemy 2.1, plain `postgresql://` also selects psycopg 3.
 
@@ -165,10 +165,14 @@ uv run --env-file .env python -m asa_golf.ingest --backfill --roster data/roster
 - The raw start-vs-finish difference includes hole difficulty. Use `finish_minus_start_within_hole`, which needs holes played in both positions (shotgun starts).
 
 ## Open Items
-1. Clippd access: a Partner API key or written permission (ToS §10.3) is needed before collecting the other 31 completed events. The PM will send the drafted request from an official UC Davis account (status log in `docs/clippd-access.md`). Collection stays paused, and no permission is assumed until Clippd replies in writing.
+1. Clippd access: a Partner API key or written permission (ToS §10.3) is needed before collecting the other 31 completed events. The PM will send the drafted request from an official UC Davis account (status log in `docs/clippd-access.md`). Collection stays paused, and no permission is assumed until Clippd replies in writing. No reply as of 2026-12-20.
 2. Historical round totals: all 17 events with an official PDF are loaded (the PM approved the last three on 2026-12-18; `data/historical/review_decisions.json`). 3 recap-only 2022-23 events need official result documents.
-3. An official hole-by-hole scorecard for one 2025 event, and the Royal Ka'anapali tournament yardage (5,993 stored vs 6,013 in the recap). PM decision: the host school's (University of Hawaiʻi at Mānoa) official tournament scorecard is the primary source; the value stays flagged and unchanged until it confirms the set-up (`docs/validation-2025.md`). Official PDFs cannot fill the 2023-24 to 2025-26 gap (coverage audit in `docs/data-sources.md`).
-4. Before sharing the API: the checklist in `docs/deployment.md`. It needs the PM's approval of the read-only Neon role SQL (ready and tested), the identity provider for `oidc` mode, athlete access (`player` role), and hosting. The dashboard waits for the PM's Sprint 4 backend readiness checkpoint.
+3. An official hole-by-hole scorecard for one 2025 event, and the Royal Ka'anapali tournament yardage (5,993 stored vs 6,013 in the recap). PM decision: the host school's (University of Hawaiʻi at Mānoa) official tournament scorecard is the primary source; the value stays flagged and unchanged until it confirms the set-up (`docs/validation-2025.md`). The PM does not have it (2026-12-20). Official PDFs cannot fill the 2023-24 to 2025-26 gap (coverage audit in `docs/data-sources.md`).
+4. Before sharing the API: the checklist in `docs/deployment.md`.
+   - Done: the read-only Neon role (applied 2026-12-20; the local API uses it; rotate its password with Neon before deploying).
+   - Chosen: Clerk for `oidc` mode (PM, 2026-12-20). The set-up steps are in `docs/api-security.md`; not done yet.
+   - Open: athlete access (`player` role) and hosting.
+   - The PM approved the Sprint 4 backend readiness checkpoint on 2026-12-20. The dashboard can start once the PM confirms its frontend stack, metrics and filters, missing-data handling, roles and hosting.
 5. A true field scoring average per round (tournament-level aggregate) needs a schema change; it would replace the team-score proxy.
 6. Mixed-effects models once there is enough data (see `docs/analytics.md`).
 7. `.gitignore` covers `.venv`, caches, and `.env`. Add `*.db` if local SQLite files appear.

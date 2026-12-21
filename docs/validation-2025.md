@@ -42,6 +42,7 @@ Further checks against the narrative:
    - **Status:** unresolved, kept as stored (5,993, the sum of the hole yardages) and flagged.
    - **Primary source (project manager, 2026-12-18):** the host school's official tournament scorecard. The host is the University of Hawaiʻi at Mānoa (the saved Clippd tournament record gives host type "SCHOOL", host "University of Hawaii at Manoa").
    - The discrepancy stays flagged until that scorecard, or another source the PM approves, confirms the tournament set-up. The stored value (5,993) is not changed by inference. If the scorecard confirms 6,013, the hole yardages themselves must be corrected from it, not just the total.
+   - 2026-12-20: the PM does not have the scorecard, so the value stays 5,993 and flagged.
 3. **Lauren Calderon's Big West place.** The recap says 24th and Clippd's leaderboard has T23. Individual places are not stored, so no stored data is affected.
 
 No stored value was changed because of this validation.

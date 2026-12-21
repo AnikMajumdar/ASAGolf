@@ -156,8 +156,10 @@ Every metric below is served by the local API (contract v1.1, `docs/api-proposal
 - Three 2022-23 events have no official PDF and are not shown.
 - Analytics across historical team results (such as the average finish) are not served yet; show per-event data.
 
-## Remaining gaps (2026-12-18)
+## Remaining gaps (2026-12-20)
 
+- **Backend readiness:** the project manager approved the Sprint 4 checkpoint on 2026-12-20. Before building, confirm the frontend stack, the metrics and filters, missing-data handling, user roles and hosting.
+- **Sign-in:** Clerk (project manager, 2026-12-20). The dashboard gets a token from the `asa-golf-api` JWT template and sends it as a bearer token (`docs/api-security.md`). The Clerk application is not set up yet.
 - **Data coverage:** 2023-24, 2025-26 and most of 2024-25 have no data until Clippd grants access.
 - **Athlete access:** the `player` role is refused; the PM must decide how athletes see their own data.
 - **Historical team analytics:** no summary statistics across events yet.

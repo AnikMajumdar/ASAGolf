@@ -29,8 +29,8 @@ cp .env.example .env    # then set DATABASE_URL in .env
 | Variable | Used by | Notes |
 |---|---|---|
 | `DATABASE_URL` | Alembic, ingest, report | `postgresql+psycopg://USER:PASSWORD@HOST/DBNAME?sslmode=require`. Keep it only in `.env`, which is git-ignored. Never commit or print it. |
-| `ASA_GOLF_API_DATABASE_URL` | Local API | Optional. Intended for a dedicated read-only role (SQL ready in [docs/api-security.md](docs/api-security.md), not created on Neon). Falls back to `DATABASE_URL`. |
-| `ASA_GOLF_AUTH_MODE` | Local API | `local` (default; no credentials, this machine only) or `oidc` (bearer tokens; also set `ASA_GOLF_OIDC_ISSUER`, `ASA_GOLF_OIDC_AUDIENCE`, `ASA_GOLF_OIDC_JWKS_URL`). See [docs/api-security.md](docs/api-security.md). |
+| `ASA_GOLF_API_DATABASE_URL` | Local API | The API's read-only Neon role, created 2026-12-20 (see [docs/api-security.md](docs/api-security.md)). Keep it only in `.env`. Without it the API falls back to `DATABASE_URL`. |
+| `ASA_GOLF_AUTH_MODE` | Local API | `local` (default; no credentials, this machine only) or `oidc` (bearer tokens from Clerk; also set `ASA_GOLF_OIDC_ISSUER`, `ASA_GOLF_OIDC_AUDIENCE`, `ASA_GOLF_OIDC_JWKS_URL`). See [docs/api-security.md](docs/api-security.md). |
 | `ASA_GOLF_TEST_DATABASE_URL` | PostgreSQL integration tests | A disposable database whose name contains `test`. The tests drop and recreate its `public` schema, so never point it at Neon. |
 
 Load `.env` with `uv run --env-file .env …`. The Neon URL contains `&`, so `source .env` does not work.

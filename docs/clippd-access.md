@@ -44,6 +44,7 @@
 | 2026-12-18 | Partner API checked: every endpoint returns 401 without a key | Development agent | No key |
 | 2026-12-18 | Contact identified (ToS §17.6); request drafted below | Development agent | Draft ready |
 | 2026-12-18 | Draft reviewed; the PM will send it from an official UC Davis account | PM | Not yet confirmed sent |
+| 2026-12-20 | The PM has no reply from Clippd | PM | Waiting; collection stays paused |
 | | Request sent (record the date, sender and recipient) | PM | |
 | | Clippd's response (record who replied, what is permitted and any restrictions) | | |
 
