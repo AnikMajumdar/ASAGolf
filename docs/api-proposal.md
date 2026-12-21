@@ -1,11 +1,11 @@
-# ASA Golf: Analytics API Contract (v1.1)
+# ASA Golf: Analytics API Contract (v1.2)
 
-Status (2026-12-18):
+Status (2026-12-20):
 - Implemented for **local development** with FastAPI (`src/asa_golf/api/`). It is not deployed; deployment requirements are in `docs/deployment.md`.
 - Read-only, served only to requests made on the same machine.
 - Authentication and the read-only database role are in `docs/api-security.md`.
 
-This is the contract the future dashboard consumes; it should read data only through these routes, never from database tables. Version 1.1 only adds routes and fields to 1.0.
+This is the contract the dashboard (`frontend/`) consumes; it reads data only through these routes, never from database tables. Versions 1.1 and 1.2 only add routes, fields and parameters, except that 1.2 refuses unknown query parameters (see below).
 
 ## Running it
 
@@ -25,7 +25,7 @@ uv run pytest -q tests/test_api.py tests/test_api_auth.py # API tests on in-memo
   1. validate parameters;
   2. load records with `asa_golf.queries`, the only database code;
   3. call an `asa_golf.analytics` function, which is pure calculation, and return its model.
-- **Read-only:** every request runs in a read-only transaction, and there are no write routes.
+- **Read-only:** every request runs in one read-only transaction (`REPEATABLE READ`, so all its statements see the same snapshot), and there are no write routes.
 - **Competitors:** they appear only as schools in team results. No competitor player data exists in the database or any response; tests scan every response for competitor names.
 - **Two datasets, never mixed:**
   - Hole-level data (Clippd, 2024-25 so far) feeds every hole, segment and par-type statistic.
@@ -51,22 +51,25 @@ Internal row ids are never exposed.
 | Path | Filters | Returns |
 |---|---|---|
 | `/health` | – | `Health`: API and database status |
+| `/dataset` | – | `DatasetStatus`: `data_version`, what it is based on, the latest loads, and `coverage` (every season from the first with data to the current one, with the seasons that have none) |
 | `/seasons` | – | `SeasonItem[]`: counts of both datasets and `data_granularity` |
-| `/tournaments` | `season` | `TournamentItem[]`: hole-level tournaments with dates, venue, round and course set-up, and the UC Davis finish |
+| `/tournaments` | `season`, `order`, `limit`, `offset` | `TournamentItem[]`: hole-level tournaments with dates, venue, round and course set-up, the UC Davis finish and `data_quality` notes |
 | `/tournaments/{tournament_id}/team-results` | – | `TeamTournamentResult`: UC Davis finish, totals, rounds against the field, and the field at team level |
 | `/tournaments/{tournament_id}/scorecards` | `player_id`, `round_number` | `Scorecard[]`: UC Davis rounds hole by hole, with starting hole and `play_position` (order played) |
 | `/tournaments/{tournament_id}/segments` | `player_id`, `entry_type` | `SegmentAnalysis` for that event |
 | `/tournaments/{tournament_id}/holes` | `player_id`, `entry_type`, `min_scores` | `HoleReport`: hole statistics and best and worst holes |
 | `/courses/{course_id}/holes` | `season`, `player_id`, `entry_type`, `min_scores` | `HoleReport` pooled across events on that course |
 | `/team/results` | `season` | `TeamSummary`: every hole-level tournament plus wins, top three and averages |
+| `/team/timeline` | `season`, `dataset`, `order`, `limit`, `offset` | `TeamTimeline`: every UC Davis team result of both datasets on one timeline (team level), per-season and overall summaries, and the methodology |
 | `/team/scoring` | `season`, `tournament_id`, `entry_type` | `ScoringBreakdown`: par 3/4/5 scoring for all UC Davis rounds |
 | `/team/segments` | `season`, `tournament_id`, `player_id`, `entry_type` | `SegmentAnalysis` across tournaments |
 | `/players` | `season` | `PlayerList`: roster players with hole-level and historical counts, plus a side-by-side comparison of hole-level rounds |
 | `/players/{player_id}/summary` | `season` | `PlayerSummaryOut`: hole-level scoring average, to par, vs field (team-score proxy), consistency, warnings, plus historical counts |
 | `/players/{player_id}/trends` | `season` | `PlayerTrend`: hole-level rounds in date order, tournament comparisons, trend, par types |
 | `/players/{player_id}/scoring` | `season`, `tournament_id` | `ScoringBreakdown` for one player (clustered by round) |
-| `/historical/events` | `season` | `HistoricalEventItem[]`: official-PDF events with provenance, review status, field size and UC Davis finish |
+| `/historical/events` | `season`, `order`, `limit`, `offset` | `HistoricalEventItem[]`: official-PDF events with provenance, review status, field size and UC Davis finish |
 | `/historical/events/{event_id}` | – | `HistoricalEventDetail`: every team row (team level), UC Davis player results and `unresolved_entries` |
+| `/historical/players` | `season`, `limit`, `offset` | `HistoricalPlayerItem[]`: roster players with round-total results, each with a `RoundTotalSummary` |
 | `/historical/players/{player_id}` | `season` | `HistoricalPlayerOut`: a roster player's round-total results and a `RoundTotalSummary` |
 
 Filter values:
@@ -76,6 +79,28 @@ Filter values:
 - `min_scores`: 1–1000, default 5.
 - `round_number`: 1–10.
 - `event_id`: `YYYY-MM-DD-` followed by lowercase letters, digits and hyphens.
+- `dataset`: `hole_level` or `round_totals`; both when omitted.
+- `order`: `asc` (oldest first, the default) or `desc`.
+- `limit`: 1–500, default 100. `offset`: 0 or more, default 0. Paged responses carry `meta.pagination` (`limit`, `offset`, `total`, `returned`).
+- Any other query parameter is refused with `422 unknown_parameter`, so a misspelt filter cannot silently return unfiltered data.
+
+### What changed in v1.2 (2026-12-20)
+
+- **New routes:** `/dataset`, `/team/timeline` and `/historical/players`.
+- **`data_version`** now comes from the load history (below), so a reload that changes data moves it and an identical reload does not.
+- **Paging and order** on `/tournaments`, `/historical/events`, `/historical/players` and `/team/timeline`. The defaults return what 1.1 returned.
+- **`TournamentItem.data_quality`:** documented, unresolved discrepancies, such as the Royal Ka'anapali yardage (stored 5,993; recap 6,013). The stored value is unchanged.
+- **Unknown query parameters** are refused (`422 unknown_parameter`). This is the only change that can reject a request 1.1 accepted.
+- **Faster:** about half the database statements per request (benchmark in `docs/performance.md`).
+
+### Team timeline
+
+- **One team-level view of both datasets.** Each event gives the finish, field size, finish percentile, totals, and per round the UC Davis strokes, the other teams' mean and the difference (`strokes_vs_field`, negative is better). Both datasets use the same calculation (`asa_golf.analytics.team`).
+- **Team level only:** `strokes_vs_field` compares team totals. It is not a player-versus-field statistic.
+- **Round totals:** historical team rounds have no par (`to_par: null`), because the PDFs do not print how many scores count. Values are as printed; a printed total that disagrees with its rounds is listed in `data_quality`, not corrected.
+- **Summaries:** per season and overall, with each event as one independent unit. An interval needs 3 events; the two 2024-25 events give `status: "insufficient"` and no interval.
+- **Paging** applies to `events` only. `seasons` and `overall` always cover every event that matches the filters.
+- **Gaps:** seasons with no events are absent from `seasons`; `/dataset` lists them under `coverage.missing_seasons`.
 
 ### What changed in v1.1 (2026-12-18)
 
@@ -99,13 +124,18 @@ Filter values:
 Every success response is an envelope:
 
 ```json
-{"data": {...}, "meta": {"filters": {"season": ["2024-25"]}, "data_version": "2026-12-18T22:07:20Z", "generated_at": "..."}}
+{"data": {...}, "meta": {"filters": {"season": ["2024-25"]}, "data_version": "2026-12-18T22:07:20Z", "generated_at": "...",
+          "pagination": {"limit": 100, "offset": 0, "total": 17, "returned": 17}}}
 ```
 
-- **`data_version`:** the latest time a new source document was ingested.
-  - It changes when a new Clippd page or official PDF is loaded.
-  - It does not change when an existing document is re-loaded with different results, for example after a review decision. Refresh cached data after any load.
-  - A load-history table that would close this gap is deferred.
+`pagination` is present on paged lists only.
+
+- **`data_version`:** when the data last changed.
+  - Every loader run is recorded in `data_load` (`asa_golf/loads.py`) with its status: `succeeded`, `partial` (some sources not loaded, for example pending review), `failed` or `running`.
+  - A load counts as a change only when a fingerprint of the stored content differs from the previous recorded version. Identical reloads, including a full re-ingest that recreates round ids, change nothing; failed loads roll back and change nothing.
+  - `data_version` is the finish time of the latest load that changed data, or the latest ingestion for data loaded before load history existed. `/dataset` says which (`version_basis`).
+  - A change made by hand, outside a loader, is detected and recorded by the next load (`drift`). Until then `data_version` does not see it, so run a load (even an identical one) after any manual change.
+  - If the table is missing or the database role cannot read it, as on Neon until the migration and grant are authorized, the API falls back to the latest ingestion and says so (`load_history_available: false`).
 - **Statistics:** each is an `Estimate`, `Proportion`, `PairedComparison`, `Coefficient`, `SpreadEstimate`, `Difference` or `Trend`. Each carries `n`, `n_clusters`, `status` (`ok`, `insufficient`, `no_data`) and `warnings`.
   - Intervals need at least 3 independent clusters.
   - Clients must show sample sizes, and should not draw an interval unless `status` is `ok`.
@@ -125,7 +155,7 @@ Every error has one shape and never contains database details:
 | 403 | `local_only` (request not made on this machine), `forbidden` (no role that may read) |
 | 404 | `player_not_found`, `tournament_not_found`, `course_not_found`, `team_result_not_found`, `historical_event_not_found`, `not_found` |
 | 405 | `method_not_allowed` (any write method) |
-| 422 | `invalid_season`, `invalid_request` (with `details`: location, message, type) |
+| 422 | `invalid_season`, `invalid_request` (with `details`: location, message, type), `unknown_parameter` (lists the accepted parameters) |
 | 503 | `database_not_configured`, `database_unavailable`, `authentication_unavailable` |
 
 When the filters are valid but select nothing, the response is 200 with empty lists or `status: "no_data"` estimates, not an error. An empty database behaves the same way.
@@ -135,10 +165,12 @@ When the filters are valid but select nothing, the response is 200 with empty li
 - `GET /api/v1/tournaments/234273/team-results`: UC Davis finished 2nd of 9 with 881 (+17), 18.6 strokes better than the other schools' average total.
 - `GET /api/v1/seasons`: 2021-22 shows 10 historical events and `data_granularity: "round_totals"`; 2024-25 shows 2 tournaments and `"hole_level"`.
 - `GET /api/v1/historical/events/2022-02-28-gunrock-invitational`: Sacramento State has `total_strokes: 866`, `rounds_sum: 865` and `total_minus_rounds: 1`, flagged `source_discrepancy`.
+- `GET /api/v1/team/timeline`: 19 events (17 round-total, 2 hole-level). 2021-22 has 10 events, so its averages have intervals; 2024-25 has 2, so they do not.
+- `GET /api/v1/dataset`: `coverage.missing_seasons` lists 2023-24 and every season after 2024-25 up to the current one.
 
 ## Not yet done
 
 - **Deployment:** hosting, HTTPS, CORS, rate limiting and the remaining items in `docs/deployment.md`.
 - **Athlete access:** the `player` role is refused until the project manager decides how athletes see their own data.
-- **Historical team analytics:** no summary statistics across historical events yet, such as average finish or strokes against the field; the per-event data is served.
-- **Load history:** for an exact `data_version`.
+- **Load history on Neon:** migration `c364d60a1537` and `GRANT SELECT ON data_load` need the project manager's authorization (`docs/api-security.md`). Until then the API reports `version_basis: "source_documents"`.
+- **Historical player analytics** beyond round-total averages: hole-level statistics do not exist for those seasons.

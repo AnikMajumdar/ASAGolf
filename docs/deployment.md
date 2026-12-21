@@ -6,7 +6,7 @@ Status (2026-12-20): **not deployed.** The API runs on one machine only: it refu
 
 | Component | What | State |
 |---|---|---|
-| Database | Neon PostgreSQL 18.7, database `neondb` | Production data. Migrations at `37671f2ff250` (head) |
+| Database | Neon PostgreSQL 18.7, database `neondb` | Production data. Migrations at `37671f2ff250`; `c364d60a1537` (load history) awaits authorization |
 | API | FastAPI app `asa_golf.api.app:app`, run with uvicorn | Local development only (`python -m asa_golf.api`, bound to 127.0.0.1) |
 | Ingestion | `python -m asa_golf.ingest` (Clippd pages) and `python -m asa_golf.historical.load` (official PDFs) | Run by the database owner, by hand |
 | CI | GitHub Actions (`.github/workflows/ci.yml`) | Every pull request and every push to `main` |
@@ -54,7 +54,7 @@ Every item needs the project manager's approval. Status on 2026-12-20:
    2. Back up: create a Neon branch (an instant copy) or take a row-level snapshot.
    3. Review the SQL: `uv run alembic upgrade <current>:<target> --sql`.
    4. Apply: `uv run --env-file .env alembic upgrade head`, then `alembic check`. Confirm that every pre-existing row is unchanged.
-3. **Data loads:** dry run first (`python -m asa_golf.historical.load --dry-run`), then the load, then the load again to confirm it changes nothing.
+3. **Data loads:** each run is recorded in `data_load`; check the last row's `status` and `changed`. Dry run first (`python -m asa_golf.historical.load --dry-run`), then the load, then the load again to confirm it changes nothing.
 4. **API**, once hosted: deploy the new version, then check `/api/v1/health` and a few routes.
 
 ## Rollback
@@ -70,6 +70,7 @@ Use them only with a backup in hand and the project manager's approval. To recov
 
 | Revision | Downgrade command | What is lost, and how to recover it |
 |---|---|---|
+| `c364d60a1537` load history and lookup indexes | `alembic downgrade 37671f2ff250` | Drops `data_load` (the load history) and the three indexes. No golf data is touched. The API falls back to ingestion times for `data_version`; the loaders refuse to run until the migration is applied again. The lost history cannot be recovered, except from a backup |
 | `37671f2ff250` historical round totals | `alembic downgrade 237f7fc627f8` | Drops the seven `hist_*` tables and every historical row. The seasons, players, roster memberships and source documents the historical load added stay. To recover: `alembic upgrade head`, then `python -m asa_golf.historical.load` (the records and decisions are in the repository) |
 | `237f7fc627f8` team results | `alembic downgrade 8007b6d10455` | Drops the team-result tables and the added columns. To recover: upgrade, then re-ingest the saved Clippd pages |
 | `8007b6d10455` initial schema | Never in production | Drops everything |
@@ -80,6 +81,7 @@ Use them only with a backup in hand and the project manager's approval. To recov
 - **Historical review decisions:** edit `data/historical/review_decisions.json` and run the loader again. It updates rows in place, keyed by event, team listing order and player.
 - **Clippd tournaments:** running the ingest for a tournament again replaces its rounds and updates its team results in place.
 - **Everything:** use Neon's point-in-time restore (or a branch taken before the load). Verify the restored branch before making it the primary one.
+- **After any manual change** (including the deletes above): run a loader once, so that the load history records the change and `data_version` moves. Otherwise clients keep the old version.
 
 ### Read-only role
 

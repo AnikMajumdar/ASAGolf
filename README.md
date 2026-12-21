@@ -80,6 +80,11 @@ uv run --env-file .env python -m asa_golf.historical.load             # load val
 A record loads only if it is validated or every review reason has a decision in
 `data/historical/review_decisions.json`.
 
+Both loaders record every run except a dry run in the `data_load` table: its status (`succeeded`, `partial`,
+`failed`) and whether it changed the data. An identical reload is recorded as unchanged. They need the database
+at the latest migration (`alembic upgrade head`) and stop with a clear message otherwise. The API's
+`data_version` comes from this history; see [docs/api-proposal.md](docs/api-proposal.md).
+
 ## Analytics report
 
 ```
@@ -109,7 +114,9 @@ The API is for local development only. It is not deployed, and it must not be ex
 - Hole-level data and the 2021-23 round totals are served separately: the round totals only under
   `/api/v1/historical`.
 
-The API contract (v1.1: endpoints, fields and errors) is in [docs/api-proposal.md](docs/api-proposal.md).
+The API contract (v1.2: endpoints, fields, paging and errors) is in [docs/api-proposal.md](docs/api-proposal.md).
+Measured latencies are in [docs/performance.md](docs/performance.md); rerun them with
+`uv run --env-file .env python scripts/bench_api.py /tmp/bench.json`.
 
 ## Tests and checks
 
@@ -142,6 +149,8 @@ PostgreSQL 18.7 service container.
 | `src/asa_golf/schemas.py` | Pydantic validation of parsed data |
 | `src/asa_golf/models.py` | SQLAlchemy models |
 | `src/asa_golf/ingest.py` | Roster matching and idempotent ingest (CLI) |
+| `src/asa_golf/loads.py` | Load history: records every loader run and fingerprints the stored data |
+| `src/asa_golf/data_quality.py` | Documented, unresolved data-quality notes that the API reports |
 | `src/asa_golf/analytics/` | Pure analytics engine (no database imports) |
 | `src/asa_golf/queries.py` | The only analytics code that reads the database |
 | `src/asa_golf/report.py` | Read-only analytics report (CLI) |
