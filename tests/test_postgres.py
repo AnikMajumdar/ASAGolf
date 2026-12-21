@@ -196,6 +196,26 @@ def test_load_history_on_postgres(migrated):
     assert table_counts(migrated)["hist_event"] == 17
 
 
+def test_a_reload_from_a_client_in_another_time_zone_is_not_a_change(migrated, postgres_url):
+    """PostgreSQL returns timestamps in the session's TimeZone. The fingerprint must not depend on it, or a reload from
+    another machine (or onto a restored backup on another server) would be recorded as a data change."""
+    def historical(session: Session) -> LoadOutcome:
+        outcomes = load_all(session, ROOT)
+        return LoadOutcome(len(outcomes), sum(o.startswith("loaded") for _, o, _ in outcomes))
+
+    ingest_pages(migrated)
+    engines = [create_engine(postgres_url, connect_args={"options": f"-c timezone={zone}"})
+               for zone in ("UTC", "America/Los_Angeles")]
+    try:
+        first, second = (run_load(engine, "historical", historical) for engine in engines)
+        with engines[1].connect() as connection:
+            assert connection.scalar(text("SHOW timezone")) == "America/Los_Angeles"
+    finally:
+        for engine in engines:
+            engine.dispose()
+    assert (first.changed, second.changed, second.fingerprint) == (True, False, first.fingerprint)
+
+
 def drop_role(connection: Connection) -> None:
     if connection.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = :role"), {"role": ROLE}):
         connection.execute(text(f"DROP OWNED BY {ROLE}"))  # also revokes its database privileges

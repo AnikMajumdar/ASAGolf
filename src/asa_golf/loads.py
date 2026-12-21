@@ -55,7 +55,13 @@ class LoadResult:
 
 
 def _plain(value: Any) -> Any:
-    return value.isoformat() if isinstance(value, (date, datetime)) else value
+    """A JSON value that does not depend on the connection. PostgreSQL returns timestamps in the session's TimeZone
+    and SQLite returns naive UTC, so every timestamp is rendered in UTC: the same data always has the same
+    fingerprint, whichever client, server or restored copy computes it."""
+    if isinstance(value, datetime):
+        utc = value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+        return utc.isoformat()
+    return value.isoformat() if isinstance(value, date) else value
 
 
 def _rows(session: Session, table: Table) -> list[str]:
