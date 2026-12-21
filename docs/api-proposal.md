@@ -5,7 +5,7 @@ Status (2026-12-20):
 - Read-only, served only to requests made on the same machine.
 - Authentication and the read-only database role are in `docs/api-security.md`.
 
-This is the contract the dashboard (`frontend/`) consumes; it reads data only through these routes, never from database tables. Versions 1.1 and 1.2 only add routes, fields and parameters, except that 1.2 refuses unknown query parameters (see below).
+This is the contract the dashboard (`frontend/`) consumes; it reads data only through these routes, never from database tables. The dashboard calls the API from its server and generates its TypeScript types from `/api/v1/openapi.json` (`scripts/export_openapi.py`, `npm run gen:api`); CI fails when they drift. Versions 1.1 and 1.2 only add routes, fields and parameters, except that 1.2 refuses unknown query parameters (see below).
 
 ## Running it
 

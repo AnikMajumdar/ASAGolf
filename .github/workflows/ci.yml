@@ -81,3 +81,59 @@ jobs:
           uv run alembic check
       - name: PostgreSQL integration tests
         run: uv run pytest -q -m postgres
+
+  frontend:
+    name: Dashboard (contract, lint, types, unit tests, build, end-to-end)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install API dependencies from the lock file
+        working-directory: .
+        run: uv sync --locked
+      - name: Install dashboard dependencies from the lock file
+        run: npm ci
+      - name: The dashboard's API types match the API contract
+        run: |
+          uv run python ../scripts/export_openapi.py
+          npm run gen:api
+          git diff --exit-code -- src/lib/api
+      - name: Lint (ESLint)
+        run: npm run lint
+      - name: Type check (TypeScript)
+        run: npm run typecheck
+      - name: Unit and component tests (Vitest)
+        run: npm test
+      - name: Production build
+        run: npm run build
+      - name: Build the end-to-end database from the repository's own sources
+        run: uv run python ../scripts/build_e2e_db.py ../.e2e/asa.db
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+      - name: End-to-end tests (real API and the production build; desktop, tablet and phone)
+        run: npm run e2e
+        env:
+          CI: "true"
+          E2E_SKIP_BUILD: "1"
+      - name: Keep the Playwright report when the end-to-end tests fail
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 7
