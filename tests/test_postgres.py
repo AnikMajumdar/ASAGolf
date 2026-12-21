@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from asa_golf.api import create_app
 from asa_golf.api.database import open_read_only_session
+from asa_golf.loads import LoadOutcome, run_load
 from asa_golf.clippd import parse_team_results, parse_tournament, read_board
 from asa_golf.historical.load import load_all
 from asa_golf.ingest import ingest_team_results, ingest_tournament, load_roster, register_source
@@ -36,6 +37,7 @@ LOADED_COUNTS = {
     "player": 5, "roster_membership": 5, "round_score": 30, "hole_score": 540, "school_team": 22, "team_result": 26,
     "team_round_result": 78,
     **{name: 0 for name in Base.metadata.tables if name.startswith("hist_")},  # Clippd ingest never writes these
+    "data_load": 0,  # only the command-line loaders record loads; these tests call the ingest functions directly
 }
 
 
@@ -174,6 +176,26 @@ def test_historical_api_on_postgres(migrated):
         assert (summary["n_events"], summary["n_rounds"], summary["scoring_average"]["status"]) == (17, 49, "ok")
 
 
+def test_load_history_on_postgres(migrated):
+    def historical(session: Session) -> LoadOutcome:
+        outcomes = load_all(session, ROOT)
+        return LoadOutcome(len(outcomes), sum(o.startswith("loaded") for _, o, _ in outcomes))
+
+    def fail(session: Session) -> LoadOutcome:
+        raise ValueError("a record failed validation")
+
+    ingest_pages(migrated)
+    first, second = run_load(migrated, "historical", historical), run_load(migrated, "historical", historical)
+    assert (first.status, first.changed, second.changed, second.fingerprint) == ("succeeded", True, False, first.fingerprint)
+    with pytest.raises(ValueError):
+        run_load(migrated, "historical", fail)
+    with TestClient(create_app(migrated), **LOCAL) as client:
+        status = client.get("/api/v1/dataset").json()["data"]
+    assert [load["status"] for load in status["recent_loads"]] == ["failed", "succeeded", "succeeded"]
+    assert (status["version_basis"], status["last_change"]["load_id"]) == ("load_history", first.load_id)
+    assert table_counts(migrated)["hist_event"] == 17
+
+
 def drop_role(connection: Connection) -> None:
     if connection.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = :role"), {"role": ROLE}):
         connection.execute(text(f"DROP OWNED BY {ROLE}"))  # also revokes its database privileges
@@ -203,8 +225,17 @@ def test_the_documented_read_only_role_reads_everything_and_writes_nothing(migra
             connection.execute(text("DELETE FROM hole_score"))
         with TestClient(create_app(role_engine), **LOCAL) as client:
             for path in ("/health", "/seasons", "/players", "/team/results", "/historical/events",
-                         "/historical/events/2023-02-27-the-causeway-invitational"):
+                         "/historical/events/2023-02-27-the-causeway-invitational", "/team/timeline",
+                         "/historical/players", "/dataset"):
                 assert client.get(f"/api/v1{path}").status_code == 200, path
+            assert client.get("/api/v1/dataset").json()["data"]["load_history_available"] is True
+        # Neon until the PM authorizes the grant: the migration has run, but the role cannot read data_load.
+        with migrated.begin() as connection:
+            connection.execute(text(f"REVOKE SELECT ON data_load FROM {ROLE}"))
+        with TestClient(create_app(role_engine), **LOCAL) as client:
+            status = client.get("/api/v1/dataset").json()["data"]
+            assert (status["load_history_available"], status["version_basis"]) == (False, "source_documents")
+            assert client.get("/api/v1/seasons").json()["meta"]["data_version"] == status["data_version"]
     finally:
         role_engine.dispose()
         with migrated.begin() as connection:

@@ -9,7 +9,7 @@ import os
 from collections.abc import Iterator
 
 from fastapi import Request
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
@@ -35,11 +35,12 @@ def get_engine(request: Request) -> Engine:
 
 
 def open_read_only_session(engine: Engine) -> Session:
-    session = Session(engine)
     if engine.dialect.name == "postgresql":
-        # Defence in depth: even with a privileged role, this transaction cannot write.
-        session.execute(text("SET TRANSACTION READ ONLY"))
-    return session
+        # Defence in depth: even with a privileged role, this transaction cannot write. psycopg sends
+        # BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY with the first statement's round trip, and every
+        # statement of the request reads the same snapshot.
+        return Session(engine.execution_options(isolation_level="REPEATABLE READ", postgresql_readonly=True))
+    return Session(engine)
 
 
 def get_session(request: Request) -> Iterator[Session]:

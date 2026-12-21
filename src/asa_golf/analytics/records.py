@@ -115,7 +115,7 @@ class PlayerRoundRecord(Record):
 class TeamRoundRecord(Record):
     round_number: int = Field(ge=1)
     strokes: int = Field(gt=0)
-    to_par: int
+    to_par: int | None = None  # None when the source gives no par for the team's counting scores
 
 
 class TeamResultRecord(Record):

@@ -55,9 +55,11 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
   - It loads rounds of players on that season's roster, through their hole scores only.
   - It also loads team-level results.
 - `src/asa_golf/report.py`: `python -m asa_golf.report` prints the analytics as text or JSON (read-only transaction).
-- `src/asa_golf/api/`: the FastAPI app, contract v1.1 (18 GET routes under `/api/v1`, including `/historical/events`, `/historical/events/{event_id}` and `/historical/players/{player_id}`). It has envelope responses, one error format and read-only sessions, binds to 127.0.0.1, and refuses requests from other machines. `security.py`: `local` (default) or `oidc` bearer-token authentication; coach/analyst may read, player is refused. `python -m asa_golf.api` runs it.
+- `src/asa_golf/api/`: the FastAPI app, contract v1.2 (21 GET routes under `/api/v1`, including `/dataset`, `/team/timeline`, `/historical/events`, `/historical/events/{event_id}`, `/historical/players` and `/historical/players/{player_id}`). Lists can be paged and ordered; unknown query parameters are refused. It has envelope responses, one error format and read-only sessions, binds to 127.0.0.1, and refuses requests from other machines. `security.py`: `local` (default) or `oidc` bearer-token authentication; coach/analyst may read, player is refused. `python -m asa_golf.api` runs it.
 - `src/asa_golf/analytics/round_totals.py`: round-total summary for historical players (each event is one cluster).
-- `alembic/`: migrations `8007b6d10455` (initial), `237f7fc627f8` (team results and round details) and `37671f2ff250` (historical round totals). All are applied to Neon.
+- `src/asa_golf/loads.py`: load history. Both loader CLIs record each run in `data_load`; a content fingerprint decides whether the data changed, and the API's `data_version` follows it.
+- `src/asa_golf/data_quality.py`: documented, unresolved discrepancies (Royal Ka'anapali yardage) that the API attaches to the data.
+- `alembic/`: migrations `8007b6d10455` (initial), `237f7fc627f8` (team results and round details), `37671f2ff250` (historical round totals) and `c364d60a1537` (load history and three lookup indexes). The first three are applied to Neon; `c364d60a1537` awaits the PM's authorization.
 - `src/asa_golf/historical/`: `pdf_records.py` parses the official 2021-23 PDFs into reviewable JSON records (deterministic, with a competitor-name privacy audit); `load.py` re-validates them and loads accepted records into the `hist_*` tables.
 - `data/roster/ucdavis_womens_golf_{season}.json`: official rosters for 2021-22 through 2026-27.
   - Each entry has the canonical name, the printed name (when it differs), the official profile link and the source URL.
@@ -172,6 +174,7 @@ uv run --env-file .env python -m asa_golf.ingest --backfill --roster data/roster
    - Done: the read-only Neon role (applied 2026-12-20; the local API uses it; rotate its password with Neon before deploying).
    - Chosen: Clerk for `oidc` mode (PM, 2026-12-20). The set-up steps are in `docs/api-security.md`; not done yet.
    - Open: athlete access (`player` role) and hosting.
+   - Awaiting authorization (Sprint 5): apply migration `c364d60a1537` on Neon, then `GRANT SELECT ON data_load TO asa_golf_api_readonly`. Until then the API's `data_version` falls back to ingestion times, and the loaders refuse to run against Neon.
    - The PM approved the Sprint 4 backend readiness checkpoint on 2026-12-20. The dashboard can start once the PM confirms its frontend stack, metrics and filters, missing-data handling, roles and hosting.
 5. A true field scoring average per round (tournament-level aggregate) needs a schema change; it would replace the team-score proxy.
 6. Mixed-effects models once there is enough data (see `docs/analytics.md`).

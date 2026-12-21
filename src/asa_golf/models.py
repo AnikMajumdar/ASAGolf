@@ -6,6 +6,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    JSON,
     ForeignKeyConstraint,
     Integer,
     String,
@@ -18,6 +19,35 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 class Base(DeclarativeBase):
     pass
+
+
+class DataLoad(Base):
+    """One run of a loader. It is written through its own connection, so a failed load is recorded even though its
+    data changes roll back. `changed` says whether the dataset's content fingerprint differs from the last
+    recorded version (`asa_golf.loads`); identical reloads never count as changes."""
+
+    __tablename__ = "data_load"
+    __table_args__ = (
+        CheckConstraint("loader IN ('clippd', 'clippd_backfill', 'historical')", name="ck_data_load_loader"),
+        CheckConstraint("status IN ('running', 'succeeded', 'partial', 'failed')", name="ck_data_load_status"),
+        CheckConstraint("(status = 'running') = (finished_at IS NULL)", name="ck_data_load_finished"),
+        CheckConstraint("status IN ('succeeded', 'partial') OR NOT changed", name="ck_data_load_changed"),
+        CheckConstraint("(status IN ('succeeded', 'partial')) = (dataset_fingerprint IS NOT NULL)",
+                        name="ck_data_load_fingerprint"),
+        CheckConstraint("sources_loaded BETWEEN 0 AND sources_total", name="ck_data_load_sources"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    loader: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(10))
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    sources_total: Mapped[int] = mapped_column(Integer)
+    sources_loaded: Mapped[int] = mapped_column(Integer)
+    changed: Mapped[bool] = mapped_column(Boolean)
+    dataset_fingerprint: Mapped[str | None] = mapped_column(String(64))  # sha256 of the content after the load
+    detail: Mapped[dict | None] = mapped_column(JSON)  # per-source outcomes and drift; for operators, never served
+    error: Mapped[str | None] = mapped_column(String(400))  # exception type, and the message unless it is a database error
 
 
 class Season(Base):
@@ -47,7 +77,7 @@ class Tournament(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     clippd_tournament_id: Mapped[str] = mapped_column(String(32), unique=True)
-    season_id: Mapped[int] = mapped_column(ForeignKey("season.id"))
+    season_id: Mapped[int] = mapped_column(ForeignKey("season.id"), index=True)
     name: Mapped[str] = mapped_column(String(255))
     venue: Mapped[str] = mapped_column(String(255))
     start_date: Mapped[date] = mapped_column(Date)
@@ -130,7 +160,7 @@ class RoundScore(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     tournament_id: Mapped[int] = mapped_column(ForeignKey("tournament.id", ondelete="CASCADE"))
-    player_id: Mapped[int] = mapped_column(ForeignKey("player.id"))
+    player_id: Mapped[int] = mapped_column(ForeignKey("player.id"), index=True)
     round_number: Mapped[int] = mapped_column(Integer)
     total_strokes: Mapped[int] = mapped_column(Integer)
     entry_type: Mapped[str] = mapped_column(String(16))  # "team" (lineup) or "individual"
@@ -314,7 +344,7 @@ class HistPlayerResult(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     hist_event_id: Mapped[int] = mapped_column(Integer)
     season_id: Mapped[int] = mapped_column(Integer)  # the event's season, so the roster key is that season's
-    player_id: Mapped[int] = mapped_column(Integer)
+    player_id: Mapped[int] = mapped_column(Integer, index=True)
     name_as_printed: Mapped[str] = mapped_column(String(255))  # exactly as printed, e.g. "Abigail Leighton"
     identity_basis: Mapped[str] = mapped_column(String(16))  # the roster name, or an alias from the registry
     entry_type: Mapped[str] = mapped_column(String(16))

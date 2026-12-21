@@ -163,6 +163,12 @@ Across tournaments:
 
 Each tournament is one independent unit.
 
+**Team timeline across both datasets** (`/api/v1/team/timeline`, Sprint 5). The historical team rows (official PDFs, 2021-22 and 2022-23) are converted to the same team records (`queries.load_historical_team_results`) and go through the same functions as the Clippd team results. This is valid because both datasets hold the same team-level facts: positions, team round totals and totals for every team.
+- **Team round to par:** unknown for historical events, because the PDFs do not print how many scores count. It is `None`, so averages to par use hole-level events only.
+- **Printed values:** used exactly as printed. Gunrock 2022's Sacramento State total (866, rounds sum 865) is kept, and the event carries a `data_quality` note.
+- **Schools:** those not linked to a Clippd id are identified by their row in the PDF. UC Davis is identified by the PDF's own UC Davis flag.
+- **Not a player measure:** strokes vs field compares team totals with the other teams' totals. It is not a player-versus-field measure, and the API's `methodology` says so.
+
 ### Historical round totals (`round_totals.round_total_summary`)
 
 The 2021-22 and 2022-23 official results give round totals only. `RoundTotalRecord` has no holes, so the hole-level functions above can never receive one. The API serves these under `/historical` (`docs/api-proposal.md`).

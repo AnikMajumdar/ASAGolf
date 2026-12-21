@@ -28,6 +28,9 @@ DESCRIPTION = """Read-only analytics for UC Davis women's golf.
   a bearer access token from the identity provider with the `coach` or `analyst` role.
 * Every statistic carries its sample size (`n`, `n_clusters`), a `status` (`ok`, `insufficient`, `no_data`)
   and `warnings`. Do not show intervals unless the status is `ok`.
+* `meta.data_version` changes only when the data changes (see `/dataset`). Paged lists carry `meta.pagination`.
+* Unknown query parameters are refused with `422 unknown_parameter`, so a misspelt filter never returns
+  unfiltered data.
 """
 
 # Until authentication and a read-only database role exist, the API answers this machine only
