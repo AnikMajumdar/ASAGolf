@@ -1,0 +1,106 @@
+@import "tailwindcss";
+
+/* ASA Golf design tokens: dark-first, restrained. See docs/design-system.md. */
+@theme {
+  --color-ink-950: #05080f;
+  --color-ink-900: #090e19;
+  --color-ink-850: #0d1322;
+  --color-ink-800: #111a2d;
+  --color-ink-700: #1a253d;
+  --color-line: rgb(255 255 255 / 0.07);
+  --color-line-strong: rgb(255 255 255 / 0.12);
+
+  --color-text: #e9eef7;
+  --color-text-dim: #a4b0c3;
+  --color-text-faint: #6d7b92;
+
+  /* UC Davis Aggie Gold, used sparingly for UC Davis and focus. */
+  --color-gold-300: #ffd873;
+  --color-gold-400: #ffca3a;
+  --color-gold-500: #ffbf00;
+  --color-gold-600: #c99600;
+  /* UC Davis Aggie Blue, for depth only. */
+  --color-aggie-700: #0a3a6b;
+  --color-aggie-800: #022851;
+
+  /* Data semantics: better (under par, ahead of the field) and worse. */
+  --color-fairway-300: #8af0bd;
+  --color-fairway-400: #4fdc98;
+  --color-fairway-500: #22c27a;
+  --color-clay-300: #f8b4a0;
+  --color-clay-400: #f2876b;
+  --color-sky-300: #a9cdff;
+  --color-sky-400: #7cb3ff;
+  --color-amber-300: #fcd581;
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+
+  --shadow-card: inset 0 1px 0 0 rgb(255 255 255 / 0.04), 0 18px 40px -24px rgb(0 0 0 / 0.75);
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ink-950);
+  }
+  body {
+    color: var(--color-text);
+    font-family: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+    font-feature-settings: "ss01", "cv11";
+  }
+  ::selection {
+    background: rgb(255 191 0 / 0.25);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-gold-400);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+}
+
+@utility num {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+@utility eyebrow {
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-text-faint);
+}
+
+@utility surface {
+  border: 1px solid var(--color-line);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.035), rgb(255 255 255 / 0.012));
+  box-shadow: var(--shadow-card);
+  backdrop-filter: blur(14px);
+}
+
+.backdrop-glow {
+  background:
+    radial-gradient(900px 520px at 8% -10%, rgb(10 58 107 / 0.55), transparent 60%),
+    radial-gradient(700px 420px at 100% -5%, rgb(255 191 0 / 0.06), transparent 55%),
+    var(--color-ink-950);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in {
+    animation: fade-in 420ms var(--ease-out-soft) both;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
