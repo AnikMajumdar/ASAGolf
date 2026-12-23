@@ -35,6 +35,16 @@ describe("states", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("unknown_parameter");
   });
 
+  it("explains sign-in, access and rate-limit problems", () => {
+    const { rerender } = render(<ApiErrorState status={401} code="invalid_token" message="the access token is invalid or has expired" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Sign-in required");
+    rerender(<ApiErrorState status={403} code="forbidden" message="athlete access to the API is not enabled yet" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("No access");
+    expect(screen.getByRole("alert")).toHaveTextContent("athlete access to the API is not enabled yet");
+    rerender(<ApiErrorState status={429} code="rate_limited" message="too many requests" retryAfter={20} />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Try again in 20 seconds.");
+  });
+
   it("renders an empty state as a status message", () => {
     render(<EmptyState title="No events">Nothing stored.</EmptyState>);
     expect(screen.getByRole("status")).toHaveTextContent("No eventsNothing stored.");

@@ -36,4 +36,21 @@ describe("API client", () => {
     const fetcher = vi.fn().mockResolvedValue(new Response("<html>bad gateway</html>", { status: 502 }));
     await expect(apiGet("/seasons", undefined, fetcher)).rejects.toMatchObject({ status: 502, code: "http_error" });
   });
+
+  it("sends the access token only when there is one", async () => {
+    const ok = () => response(200, { data: [], meta: { filters: {}, data_version: null, generated_at: "x" } });
+    const fetcher = vi.fn().mockImplementation(async () => ok());
+    await apiGet("/seasons", undefined, fetcher, async () => "token-123");
+    await apiGet("/seasons", undefined, fetcher, async () => undefined);
+    expect(fetcher.mock.calls[0][1].headers).toMatchObject({ authorization: "Bearer token-123" });
+    expect(fetcher.mock.calls[1][1].headers).not.toHaveProperty("authorization");
+  });
+
+  it("keeps the wait from a rate-limited answer", async () => {
+    const limited = new Response(JSON.stringify({ error: { code: "rate_limited", message: "too many requests; retry after 20 s" } }),
+      { status: 429, headers: { "content-type": "application/json", "retry-after": "20" } });
+    await expect(apiGet("/seasons", undefined, vi.fn().mockResolvedValue(limited), async () => undefined))
+      .rejects.toMatchObject({ status: 429, code: "rate_limited", retryAfter: 20 });
+  });
 });
+

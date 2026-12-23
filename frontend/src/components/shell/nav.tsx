@@ -2,6 +2,10 @@ import { Flag, History, LayoutDashboard, Users } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 
+import { allowedSections } from "@/lib/access";
+import { api } from "@/lib/api";
+import { attempt } from "@/lib/load";
+
 import { ActiveMarker } from "./active-marker";
 
 export const NAV = [
@@ -10,6 +14,46 @@ export const NAV = [
   { href: "/tournaments", label: "Tournaments", icon: Flag },
   { href: "/historical", label: "Historical", icon: History },
 ] as const;
+
+type NavItem = (typeof NAV)[number];
+
+/** The sections the viewer's permissions open (from /me). If /me cannot be read, every section is offered and each
+ * page shows its own error (sign-in, no access or API unavailable). The API enforces access either way. */
+async function allowedNav(): Promise<readonly NavItem[]> {
+  const loaded = await attempt(() => api.me());
+  if (!loaded.ok) return NAV;
+  const allowed = allowedSections(loaded.data.permissions);
+  return NAV.filter((item) => allowed.includes(item.href));
+}
+
+function SidebarLinks({ items }: { items: readonly NavItem[] }) {
+  return items.map(({ href, label, icon: Icon }) => (
+    <Link key={href} href={href}
+      className="group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] text-text-dim transition-colors duration-200 hover:bg-white/[0.03] hover:text-text has-data-active:bg-white/[0.06] has-data-active:text-text">
+      <Suspense fallback={null}><ActiveMarker href={href} bar /></Suspense>
+      <Icon aria-hidden className="h-4 w-4 text-text-faint group-hover:text-text-dim group-has-data-active:text-gold-400" strokeWidth={1.75} />
+      {label}
+    </Link>
+  ));
+}
+
+function MobileLinks({ items }: { items: readonly NavItem[] }) {
+  return items.map(({ href, label }) => (
+    <Link key={href} href={href}
+      className="whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] text-text-dim transition-colors hover:text-text has-data-active:bg-white/[0.08] has-data-active:text-text">
+      <Suspense fallback={null}><ActiveMarker href={href} /></Suspense>
+      {label}
+    </Link>
+  ));
+}
+
+async function AllowedSidebarLinks() {
+  return <SidebarLinks items={await allowedNav()} />;
+}
+
+async function AllowedMobileLinks() {
+  return <MobileLinks items={await allowedNav()} />;
+}
 
 export function BrandMark({ className, id = "brand" }: { className?: string; id?: string }) {
   return (
@@ -40,14 +84,7 @@ export function Sidebar({ status }: { status: ReactNode }) {
         </span>
       </Link>
       <nav aria-label="Main" className="mt-9 flex flex-col gap-0.5">
-        {NAV.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href}
-            className="group relative flex items-center gap-3 rounded-lg px-3 py-2 text-[13.5px] text-text-dim transition-colors duration-200 hover:bg-white/[0.03] hover:text-text has-data-active:bg-white/[0.06] has-data-active:text-text">
-            <Suspense fallback={null}><ActiveMarker href={href} bar /></Suspense>
-            <Icon aria-hidden className="h-4 w-4 text-text-faint group-hover:text-text-dim group-has-data-active:text-gold-400" strokeWidth={1.75} />
-            {label}
-          </Link>
-        ))}
+        <Suspense fallback={<SidebarLinks items={NAV} />}><AllowedSidebarLinks /></Suspense>
       </nav>
       <div className="mt-auto">{status}</div>
     </aside>
@@ -62,13 +99,7 @@ export function MobileNav() {
         <span className="text-[14px] font-semibold tracking-tight">ASA Golf</span>
       </div>
       <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-4 py-2.5">
-        {NAV.map(({ href, label }) => (
-          <Link key={href} href={href}
-            className="whitespace-nowrap rounded-full px-3 py-1.5 text-[13px] text-text-dim transition-colors hover:text-text has-data-active:bg-white/[0.08] has-data-active:text-text">
-            <Suspense fallback={null}><ActiveMarker href={href} /></Suspense>
-            {label}
-          </Link>
-        ))}
+        <Suspense fallback={<MobileLinks items={NAV} />}><AllowedMobileLinks /></Suspense>
       </nav>
     </div>
   );

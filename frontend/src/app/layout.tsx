@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { DataStatus, DataStatusSkeleton } from "@/components/shell/data-status";
 import { MobileNav, Sidebar } from "@/components/shell/nav";
+import { ViewerStatus, ViewerStatusSkeleton } from "@/components/shell/viewer-status";
 
 import "./globals.css";
 
@@ -20,7 +21,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
       <body className="backdrop-glow min-h-screen">
         <div className="flex min-h-screen">
-          <Sidebar status={<Suspense fallback={<DataStatusSkeleton />}><DataStatus /></Suspense>} />
+          <Sidebar status={
+            <div className="flex flex-col gap-3">
+              <Suspense fallback={<ViewerStatusSkeleton />}><ViewerStatus /></Suspense>
+              <Suspense fallback={<DataStatusSkeleton />}><DataStatus /></Suspense>
+            </div>
+          } />
           <div className="flex min-w-0 flex-1 flex-col">
             <MobileNav />
             <main className="mx-auto w-full max-w-[1240px] flex-1 px-5 pb-16 pt-8 sm:px-8 lg:px-10 lg:pt-10">{children}</main>
