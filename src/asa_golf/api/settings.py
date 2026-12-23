@@ -3,9 +3,10 @@ API never starts (fail closed). Every variable is listed in docs/operations.md.
 
 Environments (ASA_GOLF_ENVIRONMENT):
 - `local` (the default): one developer's machine. Requests from other machines are refused.
-- `staging`: the restricted staging deployment. It refuses to start unless authentication is `oidc`, the allowed host
-  names are listed, the API has its own (read-only) database URL, the database owner's DATABASE_URL is absent from its
-  environment, and rate limiting is on. A public `production` environment is not approved and does not exist.
+- `staging`: the restricted, deployed API (on Vercel, both its preview and production deployments). It refuses to
+  start unless authentication is `oidc`, the allowed host names are known, the API has its own (read-only) database
+  URL, the database owner's DATABASE_URL is absent from its environment, and rate limiting is on. A public
+  `production` environment is not approved and does not exist.
 """
 
 import math
@@ -23,6 +24,9 @@ Environment = Literal["local", "staging"]
 RateClass = Literal["unauthenticated", "auth_failure", "read", "expensive", "admin"]
 RATE_CLASSES: tuple[RateClass, ...] = ("unauthenticated", "auth_failure", "read", "expensive", "admin")
 RATE_PATTERN = re.compile(r"^(\d{1,6})/(\d{1,5})s(?::(\d{1,6}))?$")
+# Host names Vercel gives a deployment, as system environment variables: the deployment's own URL, its git branch
+# alias and the project's production domain. Each holds a host name without a scheme.
+VERCEL_HOST_VARIABLES = ("VERCEL_URL", "VERCEL_BRANCH_URL", "VERCEL_PROJECT_PRODUCTION_URL")
 
 
 @dataclass(frozen=True)
@@ -126,8 +130,12 @@ class ApiSettings:
         staging = environment == "staging"
         hosts = frozenset(host.lower() for host in read_list(env, "ASA_GOLF_ALLOWED_HOSTS"))
         proxies = parse_networks(read_list(env, "ASA_GOLF_TRUSTED_PROXIES"), "ASA_GOLF_TRUSTED_PROXIES")
-        if not staging and (hosts or proxies):
-            raise ValueError("ASA_GOLF_ALLOWED_HOSTS and ASA_GOLF_TRUSTED_PROXIES apply to the staging environment only")
+        vercel_hosts = read_flag(env, "ASA_GOLF_ALLOW_VERCEL_HOSTS", False)
+        if not staging and (hosts or proxies or vercel_hosts):
+            raise ValueError("ASA_GOLF_ALLOWED_HOSTS, ASA_GOLF_ALLOW_VERCEL_HOSTS and ASA_GOLF_TRUSTED_PROXIES apply to "
+                             "the staging environment only")
+        if vercel_hosts:
+            hosts |= {name for name in (read_text(env, var).lower() for var in VERCEL_HOST_VARIABLES) if name}
         if staging:
             if not read_text(env, "ASA_GOLF_API_DATABASE_URL"):
                 raise ValueError("staging needs ASA_GOLF_API_DATABASE_URL (the read-only role)")
@@ -150,6 +158,7 @@ class ApiSettings:
         if auth_mode != "oidc":
             raise ValueError("staging needs ASA_GOLF_AUTH_MODE=oidc")
         if not self.allowed_hosts or any("*" in host or not host for host in self.allowed_hosts):
-            raise ValueError("staging needs ASA_GOLF_ALLOWED_HOSTS: the exact host names, without wildcards")
+            raise ValueError("staging needs ASA_GOLF_ALLOWED_HOSTS (or ASA_GOLF_ALLOW_VERCEL_HOSTS on Vercel): the exact "
+                             "host names, without wildcards")
         if not self.rate_limits.enabled:
             raise ValueError("staging needs rate limiting (ASA_GOLF_RATE_LIMIT_ENABLED)")

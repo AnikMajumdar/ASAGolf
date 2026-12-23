@@ -169,6 +169,23 @@ def test_staging_answers_its_host_names_only_and_requires_a_token():
         assert client.get("/api/v1/docs").status_code == 404 and client.get("/api/v1/openapi.json").status_code == 404
 
 
+def test_on_vercel_staging_also_answers_the_deployments_own_host_names():
+    vercel = {"ASA_GOLF_ALLOW_VERCEL_HOSTS": "true", "VERCEL_URL": "asa-golf-api-a1b2c3-ucd.vercel.app",
+              "VERCEL_BRANCH_URL": "asa-golf-api-git-main-ucd.vercel.app", "VERCEL_PROJECT_PRODUCTION_URL": "",
+              "ASA_GOLF_ENVIRONMENT": "staging", "ASA_GOLF_API_DATABASE_URL": "postgresql+psycopg://ro@db.example/x"}
+    settings = ApiSettings.from_env(vercel)
+    assert settings.allowed_hosts == {"asa-golf-api-a1b2c3-ucd.vercel.app", "asa-golf-api-git-main-ucd.vercel.app"}
+    assert ApiSettings.from_env({**vercel, "ASA_GOLF_ALLOWED_HOSTS": HOST}).allowed_hosts == settings.allowed_hosts | {HOST}
+    with TestClient(create_app(memory_engine(), authenticator(), settings),
+                    base_url="https://asa-golf-api-a1b2c3-ucd.vercel.app", client=("203.0.113.5", 50000)) as client:
+        assert client.get("/api/v1/seasons", headers=bearer(token())).status_code == 200
+        assert client.get("/api/v1/seasons", headers={**bearer(token()), "Host": "other-project.vercel.app"}).status_code == 400
+    # Without any host name from Vercel or the list, staging still refuses to start.
+    empty = ApiSettings.from_env({**vercel, "VERCEL_URL": "", "VERCEL_BRANCH_URL": ""})
+    with pytest.raises(ValueError, match="ASA_GOLF_ALLOW_VERCEL_HOSTS"):
+        create_app(memory_engine(), authenticator(), empty)
+
+
 def test_the_default_configuration_is_local_and_safe():
     settings = ApiSettings.from_env({})
     assert (settings.environment, settings.docs_enabled, settings.athlete_access) == ("local", True, False)
@@ -183,6 +200,7 @@ def test_the_default_configuration_is_local_and_safe():
     ({"ASA_GOLF_ENVIRONMENT": "staging"}, "ASA_GOLF_API_DATABASE_URL"),
     ({**STAGING_ENV, "DATABASE_URL": "postgresql://owner@hunter2.example/x"}, "must not have DATABASE_URL"),
     ({"ASA_GOLF_ALLOWED_HOSTS": HOST}, "staging environment only"),
+    ({"ASA_GOLF_ALLOW_VERCEL_HOSTS": "true", "VERCEL_URL": "x.vercel.app"}, "staging environment only"),
     ({"ASA_GOLF_TRUSTED_PROXIES": "10.0.0.0/8"}, "staging environment only"),
     ({"ASA_GOLF_DB_POOL_SIZE": "hunter2"}, "ASA_GOLF_DB_POOL_SIZE"),
     ({"ASA_GOLF_DB_POOL_SIZE": "500"}, "ASA_GOLF_DB_POOL_SIZE"),
