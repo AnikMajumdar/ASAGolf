@@ -1,0 +1,140 @@
+# ASA Golf: Operations
+
+How to run, configure and watch the API and dashboard. Deployment steps are in `docs/deployment.md`; procedures for specific situations are in `docs/runbooks/`.
+
+## Environment variables
+
+Everything is read at start-up. An invalid value stops start-up with a message that names the variable but never its value (`asa_golf/api/settings.py`, `asa_golf/api/security.py`).
+
+### API
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ASA_GOLF_ENVIRONMENT` | `local` | `local`: this machine only. `staging`: the restricted deployment; refuses to start unless the rules in `docs/security.md` hold |
+| `ASA_GOLF_API_DATABASE_URL` | — | The read-only role's connection string (secret). Required in staging |
+| `DATABASE_URL` | — | The database owner (secret). Used by migrations, loaders and backups. The local API falls back to it; staging refuses to start if it is set |
+| `ASA_GOLF_AUTH_MODE` | `local` | `local` or `oidc` (required in staging) |
+| `ASA_GOLF_OIDC_ISSUER`, `ASA_GOLF_OIDC_AUDIENCE`, `ASA_GOLF_OIDC_JWKS_URL` | — | Clerk's issuer, `asa-golf-api`, and the JWKS URL (https) |
+| `ASA_GOLF_OIDC_AUTHORIZED_PARTIES` | empty | Allowed `azp` origins, comma-separated; set to the dashboard's origin in staging |
+| `ASA_GOLF_OIDC_ROLES_CLAIM`, `ASA_GOLF_OIDC_PLAYER_ID_CLAIM` | `roles`, `player_id` | Claims that hold the roles and an athlete's player id |
+| `ASA_GOLF_OIDC_LEEWAY_SECONDS` | `30` | Clock skew allowed (0 to 120) |
+| `ASA_GOLF_OIDC_MAX_TOKEN_LIFETIME_SECONDS` | `900` | Longest accepted token lifetime (30 to 86,400) |
+| `ASA_GOLF_ATHLETE_ACCESS` | `disabled` | `enabled` only after the project manager approves the athlete policy |
+| `ASA_GOLF_ALLOWED_HOSTS` | — | Staging: exact host names the API answers, comma-separated |
+| `ASA_GOLF_TRUSTED_PROXIES` | empty | Staging: proxy addresses or networks whose `X-Forwarded-For` is trusted |
+| `ASA_GOLF_API_DOCS` | on locally, off in staging | Serve `/api/v1/docs` and `/api/v1/openapi.json` |
+| `ASA_GOLF_RATE_LIMIT_ENABLED` | `true` | Required in staging |
+| `ASA_GOLF_RATE_LIMIT_INSTANCES` | `1` | Instances behind the load balancer; each enforces its share of every limit |
+| `ASA_GOLF_RATE_LIMIT_READ` | `300/60s:100` | Per user: catalog and single-record routes (`requests/period:burst`) |
+| `ASA_GOLF_RATE_LIMIT_EXPENSIVE` | `120/60s:40` | Per user: routes that compute over every round or event |
+| `ASA_GOLF_RATE_LIMIT_ADMIN` | `30/60s:10` | Per user: `/admin/*` |
+| `ASA_GOLF_RATE_LIMIT_UNAUTHENTICATED` | `60/60s:20` | Per client address: probes and requests without a token |
+| `ASA_GOLF_RATE_LIMIT_AUTH_FAILURE` | `10/60s:5` | Per client address: rejected tokens |
+| `ASA_GOLF_DB_POOL_SIZE`, `ASA_GOLF_DB_MAX_OVERFLOW` | `5`, `5` | Connections per instance; the sum must stay below the role's limit (10) divided by the instances |
+| `ASA_GOLF_DB_POOL_TIMEOUT_SECONDS` | `10` | Wait for a free connection, then `503 database_busy` |
+| `ASA_GOLF_DB_POOL_RECYCLE_SECONDS` | `300` | Replace connections older than this |
+| `ASA_GOLF_DB_CONNECT_TIMEOUT_SECONDS` | `10` | Give up connecting after this |
+| `ASA_GOLF_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING` or `ERROR` |
+
+The read-only role itself sets `statement_timeout = 10s`, so no query can run longer.
+
+### Dashboard
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `ASA_GOLF_API_URL` | `http://127.0.0.1:8000` | Where the dashboard's server reaches the API. Read on the server only |
+| `ASA_GOLF_DASHBOARD_AUTH` | `none` | `none` (local) or `clerk` (fails closed until Clerk is wired; `frontend/README.md`) |
+
+### Tests and tools
+
+| Variable | Meaning |
+|---|---|
+| `ASA_GOLF_TEST_DATABASE_URL` | A disposable PostgreSQL database whose name contains `test`, for `pytest -m postgres`; Neon hosts are refused |
+| `E2E_DATABASE_URL`, `E2E_API_URL` | The end-to-end tests' database, or an API that is already running (`frontend/playwright.config.ts`) |
+
+## Health, readiness and status
+
+| Route | Token | Database | Use |
+|---|---|---|---|
+| `GET /api/v1/livez` | No | Not touched | The host's health check and any uptime monitor. `{"status": "ok"}` |
+| `GET /api/v1/readyz` | No | `select 1`, cached 2 s | Deploy checks. `200 ready` or `503 not_ready`, no detail |
+| `GET /api/v1/health` | `read:operations` | `select 1` | Database state (`ok`, `unavailable`, `not_configured`, `busy`) and the API version |
+| `GET /api/v1/dataset` | `read:operations` | Yes | Data version, recent loads, season coverage |
+| `GET /api/v1/admin/runtime` | `admin` | No | Pool use (`checked_out`, `idle`, `overflow`), rate limits per instance, uptime |
+
+**Do not point an uptime monitor at `/readyz` or `/health`.** Querying the database every few minutes keeps Neon's free compute from suspending (it suspends after 5 idle minutes) and uses up the free compute hours (`docs/hosting-comparison.md`).
+
+## Logs
+
+Each request writes one JSON line to standard error:
+```
+{"time": "...", "level": "info", "logger": "asa_golf.api", "event": "request", "request_id": "…", "method": "GET",
+ "route": "/api/v1/players/{player_id}/summary", "path": "/api/v1/players/12/summary", "status": 200,
+ "duration_ms": 41.2, "client": "203.0.113.9", "viewer": "user_2abc"}
+```
+- **Other events:** `database_error` (exception type only), `database_pool_exhausted`, and `unhandled_exception` (type and stack frames, never the message).
+- **Finding a request:** every response carries `X-Request-ID`, and error bodies repeat it as `error.request_id`. Search the logs for it.
+- **uvicorn:** run it with `--no-access-log`, so this is the only access log; its own error log stays on.
+- **Never logged:** tokens, connection strings, error messages (`docs/security.md`, "Logging and privacy").
+
+## Monitoring and alerts
+
+What to watch, once deployed (none of it is configured yet; it depends on the host):
+
+| Signal | Where | Warn | Act |
+|---|---|---|---|
+| API down | Uptime monitor on `/livez` | 2 failures in a row | `docs/runbooks/troubleshooting.md` |
+| Error rate | Logs: share of `5xx` | above 1% over 15 min | `docs/runbooks/incident-response.md` |
+| `database_busy` or `database_pool_exhausted` | Logs | any | Check `/admin/runtime`; see "Scaling" |
+| `429` from one user or address | Logs | sustained | Normal under abuse; review the limits if a real user is affected |
+| Provider usage (below) | Each provider's usage page and e-mail alerts | 75% of a monthly allowance | Quota plan below |
+
+## Quota safety plan
+
+The goal: use the free tiers fully, but never reach a hard stop by surprise. Each provider emails at its own thresholds where it can (Render does; set up the others). This project's thresholds are **warning at 75%** and **critical at 90%** of any monthly allowance. Check the usage pages weekly during staging.
+
+| Allowance (free) | Expected use | Warning (75%) | Critical (90%) | When exhausted |
+|---|---|---|---|---|
+| Neon compute: 100 CU-hours / month | 10 to 30 | 75 | 90 | Suspension of the compute (unverified for compute; documented for network transfer) |
+| Neon network transfer: 5 GB / month | under 1 GB | 3.75 GB | 4.5 GB | Compute suspended, `402`, until next month |
+| Neon storage: 1 GB | 10 MB | 750 MB | 900 MB | Writes fail |
+| Render instance hours: 750 / month | under 300 if it sleeps | 560 | 675 | Every free service suspended until next month |
+| Render bandwidth: 5 GB / month | under 1 GB | 3.75 GB | 4.5 GB | Billed, or suspended without a payment method |
+| Vercel data transfer: 100 GB / month | 1 to 2 GB | 75 GB | 90 GB | Feature paused up to 30 days |
+| Vercel function invocations: 1,000,000 / month | under 20,000 | 750,000 | 900,000 | Paused |
+| Clerk: 50,000 retained users / app | under 20 | — | — | — |
+| GitHub Actions (public repository) | free | — | — | — |
+
+Safeguards in place, which work without any provider integration:
+- **Rate limits:** per user and per address (`docs/decisions/ADR-004-rate-limiting.md`). One user cannot push more than about 7 requests a second on average.
+- **Database:** a bounded pool (10 connections), a 10 s statement timeout, and readiness checks cached for 2 s.
+- **Idle time:** probes that never touch the database, so Neon can suspend and Render can sleep.
+- **Responses:** small (about 10 KB per API response), no media, and `no-store`, so nothing is cached by mistake.
+
+At **warning**: find the cause in the logs (which route, which user or address).
+
+At **critical**, in this order:
+1. Lower the rate limits through the environment (no code change; restart).
+2. Pause invitations or remove the noisiest account in Clerk.
+3. Take the staging deployment offline until the next month, or ask the project manager to approve an upgrade.
+
+Never let the API run unauthenticated to save resources.
+
+## Scaling
+
+- **One instance** answers about 200 requests a second (`docs/performance.md`); staging needs a few a second.
+- **More instances**, if ever needed:
+  - Use the host's own load balancer.
+  - Set `ASA_GOLF_RATE_LIMIT_INSTANCES` to the instance count, so each instance enforces its share of each limit.
+  - Divide the pool so that instances × (pool size + overflow) stays below the read-only role's limit of 10. For example, 2 instances × (3 + 2).
+  - The API keeps no session state, and authentication is a token check on each request, so any instance can answer any request.
+- **Graceful shutdown:** uvicorn stops accepting connections on `SIGTERM` and finishes requests in flight (`--timeout-graceful-shutdown 20`). Then the app closes its pool.
+
+## Proxies and client addresses (staging)
+
+Behind a host's proxy, every request arrives from the proxy's address.
+1. Leave `ASA_GOLF_TRUSTED_PROXIES` empty at first. Every unauthenticated request then counts against one shared budget (the proxy's address); signed-in users are limited per user, so they are unaffected.
+2. From the host's documentation, or by logging the `client` field during a smoke test, find the proxy's address range.
+3. Set it, and confirm that the `client` field shows real addresses.
+
+Run uvicorn with `--no-proxy-headers` so the API's own rule is the only one that reads `X-Forwarded-For`.

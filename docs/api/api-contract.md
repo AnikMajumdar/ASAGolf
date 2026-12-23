@@ -1,23 +1,24 @@
-# ASA Golf: Analytics API Contract (v1.2)
+# ASA Golf: Analytics API Contract (v1.3)
 
-Status (2026-12-20):
-- Implemented for **local development** with FastAPI (`src/asa_golf/api/`). It is not deployed; deployment requirements are in `docs/deployment.md`.
-- Read-only, served only to requests made on the same machine.
-- Authentication and the read-only database role are in `docs/security.md`.
+Status (2026-12-22):
+- Implemented with FastAPI (`src/asa_golf/api/`). Read-only.
+- **Local environment** (the default): runs on a developer's machine and answers that machine only.
+- **Staging environment:** implemented and tested, not deployed (`docs/deployment.md`).
+- Authentication, roles, the access-control matrix and the database role are in `docs/security.md`; configuration in `docs/operations.md`.
 
-This is the contract the dashboard (`frontend/`) consumes; it reads data only through these routes, never from database tables. The dashboard calls the API from its server and generates its TypeScript types from `/api/v1/openapi.json` (`scripts/export_openapi.py`, `npm run gen:api`); CI fails when they drift. Versions 1.1 and 1.2 only add routes, fields and parameters, except that 1.2 refuses unknown query parameters (see below).
+This is the contract the dashboard (`frontend/`) consumes; it reads data only through these routes, never from database tables. The dashboard calls the API from its server and generates its TypeScript types from `/api/v1/openapi.json` (`scripts/export_openapi.py`, `npm run gen:api`); CI fails when they drift. Versions 1.1 to 1.3 only add routes, fields, parameters and error codes, except that 1.2 refuses unknown query parameters (see below).
 
 ## Running it
 
 ```
 uv sync --python 3.12
 uv run --env-file .env python -m asa_golf.api            # http://127.0.0.1:8000 (bound to 127.0.0.1 only)
-uv run pytest -q tests/test_api.py tests/test_api_auth.py # API tests on in-memory copies of the data
+uv run pytest -q tests/test_api*.py                       # API tests on in-memory copies of the data
 ```
 
-- **Documentation:** interactive docs at `http://127.0.0.1:8000/api/v1/docs`; the OpenAPI spec at `/api/v1/openapi.json`.
-- **Database:** the API reads `ASA_GOLF_API_DATABASE_URL` (meant for the read-only role), falling back to `DATABASE_URL` locally.
-- **Authentication:** `ASA_GOLF_AUTH_MODE=local` (default) needs no credentials. `oidc` needs `Authorization: Bearer <access token>` with the `coach` or `analyst` role.
+- **Documentation:** interactive docs at `http://127.0.0.1:8000/api/v1/docs`; the OpenAPI spec at `/api/v1/openapi.json` (both off in staging).
+- **Database:** the API reads `ASA_GOLF_API_DATABASE_URL` (the read-only role), falling back to `DATABASE_URL` in the local environment only.
+- **Authentication:** `ASA_GOLF_AUTH_MODE=local` (default) needs no credentials. `oidc` needs `Authorization: Bearer <access token>`, and each route needs a permission that the token's roles grant (`docs/security.md`, "Access-control matrix").
 
 ## Design
 
@@ -48,9 +49,15 @@ Internal row ids are never exposed.
 
 ## Endpoints (all `GET`, prefix `/api/v1`)
 
+System routes return a plain object; data routes return the envelope described under "Responses".
+
 | Path | Filters | Returns |
 |---|---|---|
-| `/health` | – | `Health`: API and database status |
+| `/livez` | – | `Probe` `{"status": "ok"}`: liveness. **No token**; never touches the database (use it for host health checks and uptime monitors) |
+| `/readyz` | – | `Probe`: `ready`, or `503 not_ready` when the database does not answer. **No token**; no detail; cached for 2 seconds |
+| `/me` | – | `Me`: the caller's id, roles and effective permissions from the verified token, `athlete_access`, and `player_id` (athletes) |
+| `/admin/runtime` | – | `Runtime` (`admin` role): API version, environment, auth mode, database pool use, rate limits per instance, uptime. No secrets |
+| `/health` | – | `Health`: API and database status (`ok`, `unavailable`, `not_configured`, `busy`) |
 | `/dataset` | – | `DatasetStatus`: `data_version`, what it is based on, the latest loads, and `coverage` (every season from the first with data to the current one, with the seasons that have none) |
 | `/seasons` | – | `SeasonItem[]`: counts of both datasets and `data_granularity` |
 | `/tournaments` | `season`, `order`, `limit`, `offset` | `TournamentItem[]`: hole-level tournaments with dates, venue, round and course set-up, the UC Davis finish and `data_quality` notes |
@@ -83,6 +90,15 @@ Filter values:
 - `order`: `asc` (oldest first, the default) or `desc`.
 - `limit`: 1–500, default 100. `offset`: 0 or more, default 0. Paged responses carry `meta.pagination` (`limit`, `offset`, `total`, `returned`).
 - Any other query parameter is refused with `422 unknown_parameter`, so a misspelt filter cannot silently return unfiltered data.
+
+### What changed in v1.3 (2026-12-22, Sprint 6)
+
+- **New routes:** `/livez`, `/readyz` (both without a token), `/me` and `/admin/runtime`.
+- **Access:** every route has one access rule; roles are `admin`, `coach`, `analyst` and `athlete`, and `player` is still accepted as the athlete role's old name. Athletes are refused until approved.
+- **Rate limits:** `429 rate_limited` with `Retry-After`. Successful responses carry `X-RateLimit-Limit` and `X-RateLimit-Remaining`.
+- **Every response** carries `X-Request-ID`; errors repeat it as `error.request_id`.
+- **New errors:** `400 invalid_host` (staging), `500 internal_error`, `503 database_busy` (with `Retry-After`).
+- **Headers:** security headers on every response (`docs/security.md`), including `Cache-Control: no-store`.
 
 ### What changed in v1.2 (2026-12-20)
 
@@ -135,7 +151,7 @@ Every success response is an envelope:
   - A load counts as a change only when a fingerprint of the stored content differs from the previous recorded version. Identical reloads, including a full re-ingest that recreates round ids, change nothing; failed loads roll back and change nothing.
   - `data_version` is the finish time of the latest load that changed data, or the latest ingestion for data loaded before load history existed. `/dataset` says which (`version_basis`).
   - A change made by hand, outside a loader, is detected and recorded by the next load (`drift`). Until then `data_version` does not see it, so run a load (even an identical one) after any manual change.
-  - If the table is missing or the database role cannot read it, as on Neon until the migration and grant are authorized, the API falls back to the latest ingestion and says so (`load_history_available: false`).
+  - If the table is missing or the database role cannot read it, the API falls back to the latest ingestion and says so (`load_history_available: false`). On Neon the migration and grant were applied on 2026-12-21; until the next load changes data, `version_basis` stays `source_documents`.
 - **Statistics:** each is an `Estimate`, `Proportion`, `PairedComparison`, `Coefficient`, `SpreadEstimate`, `Difference` or `Trend`. Each carries `n`, `n_clusters`, `status` (`ok`, `insufficient`, `no_data`) and `warnings`.
   - Intervals need at least 3 independent clusters.
   - Clients must show sample sizes, and should not draw an interval unless `status` is `ok`.
@@ -143,20 +159,23 @@ Every success response is an envelope:
 
 ## Errors
 
-Every error has one shape and never contains database details:
+Every error has one shape and never contains database details or exception text:
 
 ```json
-{"error": {"code": "player_not_found", "message": "no UC Davis roster player with id 999"}}
+{"error": {"code": "player_not_found", "message": "no UC Davis roster player with id 999", "request_id": "7ab6fcece52c40d1bef011de7afc35e7"}}
 ```
 
 | Status | Codes |
 |---|---|
+| 400 | `invalid_host` (staging: the `Host` is not an allowed host name) |
 | 401 | `not_authenticated`, `invalid_token` (`oidc` mode; with `WWW-Authenticate: Bearer`) |
-| 403 | `local_only` (request not made on this machine), `forbidden` (no role that may read) |
+| 403 | `local_only` (local environment: request not made on this machine), `forbidden` (the roles do not allow this route; athletes while athlete access is off) |
 | 404 | `player_not_found`, `tournament_not_found`, `course_not_found`, `team_result_not_found`, `historical_event_not_found`, `not_found` |
 | 405 | `method_not_allowed` (any write method) |
 | 422 | `invalid_season`, `invalid_request` (with `details`: location, message, type), `unknown_parameter` (lists the accepted parameters) |
-| 503 | `database_not_configured`, `database_unavailable`, `authentication_unavailable` |
+| 429 | `rate_limited` (with `Retry-After`, in seconds) |
+| 500 | `internal_error` (no details; quote the request id) |
+| 503 | `database_not_configured`, `database_unavailable`, `database_busy` (with `Retry-After`), `authentication_unavailable` |
 
 When the filters are valid but select nothing, the response is 200 with empty lists or `status: "no_data"` estimates, not an error. An empty database behaves the same way.
 
@@ -170,7 +189,6 @@ When the filters are valid but select nothing, the response is 200 with empty li
 
 ## Not yet done
 
-- **Deployment:** hosting, HTTPS, CORS, rate limiting and the remaining items in `docs/deployment.md`.
-- **Athlete access:** the `player` role is refused until the project manager decides how athletes see their own data.
-- **Load history on Neon:** migration `c364d60a1537` and `GRANT SELECT ON data_load` need the project manager's authorization (`docs/security.md`). Until then the API reports `version_basis: "source_documents"`.
+- **Deployment:** the hosting decision and the remaining items in `docs/deployment.md`.
+- **Athlete access:** the `athlete` role is refused until the project manager decides what athletes may see; the mechanism (own-record routes, the verified `player_id` claim) is in place.
 - **Historical player analytics** beyond round-total averages: hole-level statistics do not exist for those seasons.
