@@ -8,7 +8,8 @@ import { type NextFetchEvent, type NextMiddleware, type NextRequest, NextRespons
 
 import { clerkKeysPresent, dashboardAuth, SIGN_IN_PATH, SIGN_UP_PATH } from "@/lib/auth-mode";
 
-const isPublic = createRouteMatcher([`${SIGN_IN_PATH}(.*)`, `${SIGN_UP_PATH}(.*)`]);
+// robots.txt stays readable to crawlers that are not signed in, so they can be told to stay away.
+const isPublic = createRouteMatcher([`${SIGN_IN_PATH}(.*)`, `${SIGN_UP_PATH}(.*)`, "/robots.txt"]);
 
 let clerk: NextMiddleware | undefined;
 

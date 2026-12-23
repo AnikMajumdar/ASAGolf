@@ -27,6 +27,13 @@ test("a signed-out visitor is sent to sign-in and sees no data", async ({ page }
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
 });
 
+test("robots.txt is readable without signing in, and turns crawlers away", async ({ request }) => {
+  const robots = await request.get("/robots.txt");
+  expect(robots.status()).toBe(200);
+  expect(await robots.text()).toContain("Disallow: /");
+  expect(robots.headers()["x-robots-tag"]).toBe("noindex, nofollow");
+});
+
 test("the API answers nothing without a token, except its probes", async ({ request }) => {
   for (const path of ["/seasons", "/team/timeline", "/players", "/historical/events", "/me"]) {
     const response = await request.get(`${AUTH_API_URL}/api/v1${path}`);
