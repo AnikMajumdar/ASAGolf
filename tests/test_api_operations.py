@@ -4,6 +4,9 @@ fail-closed configuration and the staging network rules. Rate limits use a fake 
 import json
 import logging
 import re
+import time
+from concurrent.futures import ThreadPoolExecutor
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -13,7 +16,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from asa_golf.api import create_app
-from asa_golf.api.database import create_api_engine
+from asa_golf.api.database import create_api_engine, get_engine
 from asa_golf.api.network import client_address, parse_networks
 from asa_golf.api.observability import LOGGER_NAME, JsonFormatter
 from asa_golf.api.ratelimit import MemoryRateLimitStore
@@ -178,7 +181,7 @@ def test_the_default_configuration_is_local_and_safe():
 @pytest.mark.parametrize(("env", "message"), [
     ({"ASA_GOLF_ENVIRONMENT": "production"}, "ASA_GOLF_ENVIRONMENT"),
     ({"ASA_GOLF_ENVIRONMENT": "staging"}, "ASA_GOLF_API_DATABASE_URL"),
-    ({**STAGING_ENV, "DATABASE_URL": "postgresql://owner:hunter2@db.example/x"}, "must not have DATABASE_URL"),
+    ({**STAGING_ENV, "DATABASE_URL": "postgresql://owner@hunter2.example/x"}, "must not have DATABASE_URL"),
     ({"ASA_GOLF_ALLOWED_HOSTS": HOST}, "staging environment only"),
     ({"ASA_GOLF_TRUSTED_PROXIES": "10.0.0.0/8"}, "staging environment only"),
     ({"ASA_GOLF_DB_POOL_SIZE": "hunter2"}, "ASA_GOLF_DB_POOL_SIZE"),
@@ -283,6 +286,23 @@ def test_api_engines_get_the_configured_pool():
     assert "Pool size: 3" in status and engine.pool._max_overflow == 2 and engine.pool._timeout == 4
     assert engine.pool._recycle == 60 and engine.pool._pre_ping
     assert create_api_engine("sqlite://", pool).dialect.name == "sqlite"  # in memory: nothing to size
+
+
+def test_concurrent_first_requests_share_one_engine(monkeypatch):
+    created = []
+
+    def slow_engine(url, pool):  # widens the window in which a race would create several engines
+        time.sleep(0.05)
+        created.append(url)
+        return object()
+
+    monkeypatch.setattr("asa_golf.api.database.create_api_engine", slow_engine)
+    monkeypatch.setenv("ASA_GOLF_API_DATABASE_URL", "postgresql+psycopg://ro@db.example/x")
+    request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace(engine=None, owns_engine=False,
+                                                                        settings=ApiSettings())))
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        engines = list(pool.map(lambda _: get_engine(request), range(10)))
+    assert len(created) == 1 and len({id(engine) for engine in engines}) == 1 and request.app.state.owns_engine
 
 
 def test_access_logs_are_structured_and_never_contain_tokens(caplog, tmp_path):

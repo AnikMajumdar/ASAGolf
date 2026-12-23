@@ -9,6 +9,7 @@ the role's connection limit. A request that waits longer than the pool timeout f
 """
 
 import os
+import threading
 from collections.abc import Iterator
 
 from fastapi import Request
@@ -43,11 +44,18 @@ def create_api_engine(url: str, pool: PoolSettings) -> Engine:
     return create_engine(parsed, **options)
 
 
+_engine_lock = threading.Lock()
+
+
 def get_engine(request: Request) -> Engine:
+    """The app's engine, created on first use. Routes run in a thread pool, so the first requests can arrive together;
+    the lock makes sure they share one engine (and one pool) instead of each opening its own."""
     state = request.app.state
     if state.engine is None:
-        state.engine = create_api_engine(database_url(), state.settings.pool)
-        state.owns_engine = True
+        with _engine_lock:
+            if state.engine is None:
+                state.engine = create_api_engine(database_url(), state.settings.pool)
+                state.owns_engine = True
     return state.engine
 
 
