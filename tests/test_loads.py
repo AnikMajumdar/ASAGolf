@@ -5,7 +5,9 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, event, select, text
+from datetime import datetime, timezone
+
+from sqlalchemy import create_engine, event, insert, select, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
@@ -13,7 +15,7 @@ from asa_golf.api import create_app
 from asa_golf.clippd import parse_team_results, parse_tournament, read_board
 from asa_golf.historical.load import load_all
 from asa_golf.ingest import ingest_team_results, ingest_tournament, load_roster, register_source
-from asa_golf.loads import LoadHistoryMissing, LoadOutcome, dataset_fingerprint, run_load
+from asa_golf.loads import INTERRUPTED, LoadHistoryMissing, LoadOutcome, dataset_fingerprint, main, run_load
 from asa_golf.models import Base, DataLoad, RoundScore, Season
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -165,3 +167,36 @@ def test_without_load_history_the_api_falls_back_to_ingestion_times(engine):
     with TestClient(create_app(engine), **LOCAL) as client:
         for path in ("/seasons", "/tournaments", "/team/timeline", "/players"):
             assert client.get(f"/api/v1{path}").status_code == 200, path
+
+
+def leave_a_load_running(engine: Engine) -> None:
+    """What a loader process that dies mid-load leaves behind."""
+    with engine.begin() as connection:
+        connection.execute(insert(DataLoad).values(loader="historical", status="running", sources_total=0,
+                                                   sources_loaded=0, changed=False, started_at=datetime.now(timezone.utc)))
+
+
+def test_a_load_left_running_by_a_stopped_loader_is_resolved_by_the_next_load(engine):
+    leave_a_load_running(engine)
+    assert dataset(engine)["data"]["recent_loads"][0]["status"] == "running"
+    run_load(engine, "historical", load_historical)
+    stale, latest = loads(engine)
+    assert (stale.status, stale.error, stale.finished_at is not None, stale.changed) == ("failed", INTERRUPTED, True, False)
+    assert (latest.status, latest.changed) == ("succeeded", True)
+
+
+def test_the_load_history_command_shows_operators_the_error_text(engine, monkeypatch, capsys):
+    run_load(engine, "historical", load_historical)
+
+    def fail(session: Session) -> LoadOutcome:
+        raise ValueError("record 2030-01-01-x is invalid")
+
+    with pytest.raises(ValueError):
+        run_load(engine, "historical", fail)
+    leave_a_load_running(engine)
+    monkeypatch.setenv("DATABASE_URL", str(engine.url))
+    main(["--recent", "5", "--resolve-interrupted"])
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0] == "resolved 1 interrupted load(s)"
+    assert [line.split()[2] for line in lines[1:]] == ["failed", "failed", "succeeded"]
+    assert INTERRUPTED in lines[1] and "ValueError: record 2030-01-01-x is invalid" in lines[2]

@@ -5,6 +5,12 @@ Every loader run except a dry run is recorded in `data_load`:
 - The final status commits in the same transaction as the data, so a recorded success always matches the data.
 - A failure is recorded through a separate connection after the data changes have rolled back.
 
+Only one load runs at a time: on PostgreSQL a transaction-level advisory lock is held for the whole load on a dedicated
+connection (this also works through Neon's PgBouncer, because the lock's transaction stays open). A second loader stops
+with LoadInProgress. A loader process that dies leaves its row `running`; the next load, which holds the lock and so
+knows nothing else is running, records such rows as `failed` (interrupted). `python -m asa_golf.loads` lists the load
+history, including error text, which the API never serves.
+
 A load has `changed` the data when the fingerprint after it differs from the last recorded version, or, before
 any history exists, from the content found before the load. The fingerprint covers every data table by content
 only. It leaves out `source_document.ingested_at` and the ids of round scores, which a full ingest recreates, so
@@ -12,14 +18,17 @@ an identical reload is never a change. A data change made outside a loader (for 
 as `drift` at the next load, and that load records the change.
 """
 
+import argparse
 import hashlib
 import json
-from collections.abc import Callable
+import os
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from typing import Any
 
-from sqlalchemy import Table, insert, inspect, select, update
+from sqlalchemy import Table, create_engine, func, insert, inspect, select, update
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -32,8 +41,16 @@ NOT_FINGERPRINTED = frozenset({DataLoad.__tablename__})
 LEFT_OUT = {"source_document": {"ingested_at"}, "round_score": {"id"}}
 
 
+LOCK_KEY = 0x41534147  # "ASAG": the advisory lock that makes loads exclusive
+INTERRUPTED = "interrupted: the loader stopped before recording an outcome"
+
+
 class LoadHistoryMissing(RuntimeError):
     """The data_load table does not exist yet."""
+
+
+class LoadInProgress(RuntimeError):
+    """Another load holds the load lock."""
 
 
 @dataclass(frozen=True)
@@ -107,15 +124,43 @@ def last_recorded_fingerprint(engine: Engine) -> str | None:
                                  .order_by(DataLoad.id.desc()).limit(1))
 
 
+@contextmanager
+def exclusive_load(engine: Engine) -> Iterator[None]:
+    """Hold the load lock for the duration of the block. SQLite (tests, local files) has a single writer anyway."""
+    if engine.dialect.name != "postgresql":
+        yield
+        return
+    with engine.connect() as connection, connection.begin():
+        if not connection.scalar(select(func.pg_try_advisory_xact_lock(LOCK_KEY))):
+            raise LoadInProgress("another load is running; run this one when it has finished")
+        yield  # the lock is released when this transaction ends
+
+
+def resolve_interrupted(engine: Engine) -> int:
+    """Record every `running` load as failed (interrupted). Call only while holding the load lock: then none of them
+    can still be running. Returns how many were resolved."""
+    with engine.begin() as connection:
+        result = connection.execute(update(DataLoad).where(DataLoad.status == "running").values(
+            status="failed", finished_at=_now(), error=INTERRUPTED))
+        return result.rowcount or 0
+
+
 def run_load(engine: Engine, loader: str, work: Callable[[Session], LoadOutcome], *, dry_run: bool = False) -> LoadResult:
     """Run `work` in one transaction and record it. `work` must not commit. A dry run rolls back and is not recorded."""
     if loader not in LOADERS:
         raise ValueError(f"unknown loader {loader!r}")
+    if not dry_run and not inspect(engine).has_table(DataLoad.__tablename__):
+        raise LoadHistoryMissing("table data_load is missing: run `alembic upgrade head` before loading")
+    with exclusive_load(engine):
+        if not dry_run:
+            resolve_interrupted(engine)
+        return _run_locked(engine, loader, work, dry_run)
+
+
+def _run_locked(engine: Engine, loader: str, work: Callable[[Session], LoadOutcome], dry_run: bool) -> LoadResult:
     load_id: int | None = None
     previous: str | None = None
     if not dry_run:
-        if not inspect(engine).has_table(DataLoad.__tablename__):
-            raise LoadHistoryMissing("table data_load is missing: run `alembic upgrade head` before loading")
         previous = last_recorded_fingerprint(engine)
         with engine.begin() as connection:
             key = connection.execute(insert(DataLoad).values(
@@ -149,3 +194,29 @@ def run_load(engine: Engine, loader: str, work: Callable[[Session], LoadOutcome]
                     status="failed", finished_at=_now(), error=_error_text(exc)))
         raise
     return LoadResult(load_id=load_id, status=status, changed=changed, fingerprint=after, outcome=outcome)
+
+
+def main(argv: Sequence[str] | None = None) -> None:
+    """`python -m asa_golf.loads`: the load history for operators (with error text), or resolve interrupted loads."""
+    parser = argparse.ArgumentParser(description="Show the load history (data_load) of the database in DATABASE_URL.")
+    parser.add_argument("--recent", type=int, default=10, help="how many loads to show, newest first (default 10)")
+    parser.add_argument("--resolve-interrupted", action="store_true",
+                        help="record loads left 'running' by a stopped loader as failed (takes the load lock)")
+    args = parser.parse_args(argv)
+    engine = create_engine(os.environ["DATABASE_URL"])
+    if args.resolve_interrupted:
+        with exclusive_load(engine):
+            print(f"resolved {resolve_interrupted(engine)} interrupted load(s)")
+    with Session(engine) as session:
+        loads = session.scalars(select(DataLoad).order_by(DataLoad.id.desc()).limit(max(1, args.recent))).all()
+        for load in loads:
+            sources = f"{load.sources_loaded}/{load.sources_total}"
+            print(f"{load.id:>5}  {load.loader:<15} {load.status:<9} changed={str(load.changed).lower():<5} "
+                  f"sources={sources:<7} started={load.started_at:%Y-%m-%d %H:%M:%S}  {load.error or ''}".rstrip())
+        if not loads:
+            print("no loads recorded")
+    engine.dispose()
+
+
+if __name__ == "__main__":
+    main()
