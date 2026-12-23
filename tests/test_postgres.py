@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from fastapi.testclient import TestClient
-from role_sql import ROLE, statements
+from role_sql import ROLE, data_api_revocation, statements
 from sqlalchemy import create_engine, delete, func, inspect, select, text, update
 from sqlalchemy.engine import Connection, Engine, make_url
 from sqlalchemy.exc import DBAPIError, IntegrityError
@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 
 from asa_golf.api import create_app
 from asa_golf.api.database import open_read_only_session
-from asa_golf.loads import LoadOutcome, run_load
+from asa_golf.loads import LOCK_KEY, LoadInProgress, LoadOutcome, run_load
 from asa_golf.clippd import parse_team_results, parse_tournament, read_board
 from asa_golf.historical.load import load_all
 from asa_golf.ingest import ingest_team_results, ingest_tournament, load_roster, register_source
@@ -216,6 +216,49 @@ def test_a_reload_from_a_client_in_another_time_zone_is_not_a_change(migrated, p
     assert (first.changed, second.changed, second.fingerprint) == (True, False, first.fingerprint)
 
 
+def test_the_documented_data_api_revocation_removes_every_grant(migrated):
+    """Neon's Data API grants its `authenticated` role read and write access to public; the documented SQL removes it."""
+    with migrated.begin() as connection:
+        created = not connection.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = 'authenticated'"))
+        if created:
+            connection.execute(text("CREATE ROLE authenticated NOLOGIN"))
+        owner = connection.scalar(text("SELECT current_user"))
+        connection.execute(text("GRANT USAGE ON SCHEMA public TO authenticated"))  # what enabling the Data API does
+        connection.execute(text("GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated"))
+        connection.execute(text("ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO authenticated"))
+    try:
+        with migrated.begin() as connection:
+            for statement in data_api_revocation(owner):
+                connection.execute(text(statement))
+            connection.execute(text("CREATE TABLE later_table (id int)"))  # default privileges no longer apply
+            access = connection.execute(text(
+                "SELECT count(*) FILTER (WHERE has_table_privilege('authenticated', quote_ident(tablename), 'SELECT')), "
+                "count(*) FILTER (WHERE has_table_privilege('authenticated', quote_ident(tablename), "
+                "'INSERT,UPDATE,DELETE,TRUNCATE')) FROM pg_tables WHERE schemaname = 'public'")).one()
+            assert tuple(access) == (0, 0)
+            assert connection.scalar(text("SELECT has_schema_privilege('authenticated', 'public', 'USAGE')")) is False
+            assert connection.scalar(text(
+                "SELECT count(*) FROM pg_default_acl WHERE defaclacl::text LIKE '%authenticated%'")) == 0
+            connection.execute(text("DROP TABLE later_table"))
+    finally:
+        with migrated.begin() as connection:
+            connection.execute(text("DROP OWNED BY authenticated"))
+            if created:
+                connection.execute(text("DROP ROLE authenticated"))
+
+
+def test_only_one_load_runs_at_a_time(migrated):
+    def nothing(session: Session) -> LoadOutcome:
+        return LoadOutcome(0, 0)
+
+    with migrated.connect() as other_loader, other_loader.begin():
+        other_loader.execute(select(func.pg_advisory_xact_lock(LOCK_KEY)))
+        with pytest.raises(LoadInProgress):
+            run_load(migrated, "historical", nothing)
+    assert table_counts(migrated)["data_load"] == 0  # the refused load changed and recorded nothing
+    assert run_load(migrated, "historical", nothing).status == "succeeded"
+
+
 def drop_role(connection: Connection) -> None:
     if connection.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = :role"), {"role": ROLE}):
         connection.execute(text(f"DROP OWNED BY {ROLE}"))  # also revokes its database privileges
@@ -233,6 +276,7 @@ def test_the_documented_read_only_role_reads_everything_and_writes_nothing(migra
     try:
         with role_engine.connect() as connection:
             assert connection.scalar(text("SHOW default_transaction_read_only")) == "on"
+            assert connection.scalar(text("SHOW statement_timeout")) == "10s"
             privileges = connection.execute(text(
                 "SELECT tablename, has_table_privilege(:role, quote_ident(tablename), 'SELECT'), "
                 "has_table_privilege(:role, quote_ident(tablename), 'INSERT,UPDATE,DELETE,TRUNCATE') "
