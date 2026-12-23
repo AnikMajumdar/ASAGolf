@@ -1,17 +1,22 @@
-"""Build a SQLite database from the repository's own sources, for the dashboard's end-to-end tests.
+"""Build the end-to-end test database from the repository's own sources.
 
-    uv run python scripts/build_e2e_db.py .e2e/asa.db
+    uv run python scripts/build_e2e_db.py .e2e/asa.db                                  # a SQLite file
+    uv run python scripts/build_e2e_db.py postgresql+psycopg://USER:PASSWORD@localhost/asa_golf_e2e
 
 It loads the two saved Clippd tournament pages and the 17 official-PDF records with the committed review
-decisions, through the recorded loaders, so the result holds the same data as Neon plus a load history. It needs no
-credentials and writes nothing but the given file.
+decisions, through the recorded loaders, so the result holds the same data as Neon plus a load history. A SQLite file
+is recreated from the models; a PostgreSQL database (which must be a disposable one) gets the real migrations first.
+It needs no credentials beyond the target and writes nothing else. Running it again changes nothing.
 """
 
 import os
 import sys
 from pathlib import Path
 
+from alembic import command
+from alembic.config import Config
 from sqlalchemy import create_engine, event, func, select
+from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import Session
 
 from asa_golf.clippd import has_team_results, parse_team_results, parse_tournament, read_board
@@ -25,14 +30,30 @@ PAGES = ["data/raw/clippd/234273_2025_big_west_women_team.html", "data/raw/clipp
 ROSTER = "data/roster/ucdavis_womens_golf_2024-25.json"
 
 
-def main() -> None:
-    out = Path(sys.argv[1]).resolve()
+def sqlite_database(path: str) -> Engine:
+    out = Path(path).resolve()
     out.parent.mkdir(parents=True, exist_ok=True)
     out.unlink(missing_ok=True)
-    os.chdir(ROOT)  # source documents are recorded with repository-relative paths
     engine = create_engine(f"sqlite:///{out}")
     event.listen(engine, "connect", lambda connection, _: connection.execute("PRAGMA foreign_keys=ON"))
     Base.metadata.create_all(engine)
+    return engine
+
+
+def postgres_database(url: str) -> Engine:
+    if "test" not in (make_url(url).database or "") and "e2e" not in (make_url(url).database or ""):
+        raise SystemExit("refusing: the PostgreSQL database name must contain 'test' or 'e2e' (a disposable database)")
+    os.environ["DATABASE_URL"] = url  # read by alembic/env.py
+    config = Config()
+    config.set_main_option("script_location", str(ROOT / "alembic"))
+    command.upgrade(config, "head")
+    return create_engine(url)
+
+
+def main() -> None:
+    target = sys.argv[1]
+    os.chdir(ROOT)  # source documents are recorded with repository-relative paths
+    engine = postgres_database(target) if "://" in target else sqlite_database(target)
     roster = load_roster(Path(ROSTER))
 
     def clippd(session: Session) -> LoadOutcome:
@@ -53,7 +74,8 @@ def main() -> None:
     with Session(engine) as session:
         tournaments = session.scalar(select(func.count(Tournament.id)))
         events = session.scalar(select(func.count(HistEvent.id)))
-    print(f"wrote {out}: {tournaments} hole-level tournaments, {events} historical events, "
+    where = engine.url.render_as_string(hide_password=True)
+    print(f"built {where}: {tournaments} hole-level tournaments, {events} historical events, "
           f"loads {[(result.status, result.changed) for result in loads]}")
 
 

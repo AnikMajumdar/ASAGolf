@@ -10,9 +10,9 @@ if git ls-files --error-unmatch .env >/dev/null 2>&1; then
   status=1
 fi
 
-# URLs with an inline password, except the documented placeholder and throwaway local CI/test databases.
+# URLs with an inline password, except the documented placeholders and throwaway databases on this machine or in CI.
 if git grep -nIE '[a-z0-9+]+://[^/@[:space:]:]+:[^/@[:space:]]+@' -- . ':(exclude)uv.lock' \
-    | grep -vE 'USER:PASSWORD@|driver://user:pass@localhost/dbname|postgres:postgres@(localhost|127\.0\.0\.1)[:/]'; then
+    | grep -vE 'USER:PASSWORD@|driver://user:pass@localhost/dbname|://[a-z0-9_]+:[^@[:space:]]+@(localhost|127\.0\.0\.1)[:/]'; then
   echo "error: a URL with an inline password is committed (see above)" >&2
   status=1
 fi

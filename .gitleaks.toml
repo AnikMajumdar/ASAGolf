@@ -1,0 +1,17 @@
+# gitleaks configuration (CI: the "Secret scan" job; locally: `gitleaks git .`). Extends the default rules.
+title = "ASA Golf"
+
+[extend]
+useDefault = true
+
+# The saved Clippd pages (official source documents, kept byte for byte) embed the Supabase "anon" key of Clippd's own
+# public website, which every browser that opens those pages receives. It is not a credential of this project or of a
+# user. Only that key, in only those files, is allowed.
+[[allowlists]]
+description = "Clippd's public Supabase anon key inside the saved public Clippd pages"
+targetRules = ["jwt"]
+condition = "AND"
+paths = ['''^data/raw/clippd/[^/]+\.html$''']
+regexTarget = "line"
+# The key sits in a JavaScript string, so its quotes are escaped: \"supabase\":{\"anonKey\":\"eyJ...
+regexes = ['''\\"supabase\\":\{\\"anonKey\\":\\"eyJ''']
