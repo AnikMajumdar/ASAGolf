@@ -2,9 +2,13 @@
 
 | Symptom | Likely cause | What to do |
 |---|---|---|
-| Dashboard: "API unavailable" | The API is not running, is on another port, or (staging) is waking from sleep | Start it, or set `ASA_GOLF_API_URL`; on a sleeping free host, wait a minute and reload |
+| Dashboard: "API unavailable" | The API is not running or is on another port (locally); deployed, it did not answer within `ASA_GOLF_API_TIMEOUT_MS` (15 s) | Locally: start it, or set `ASA_GOLF_API_URL`. Deployed: `curl https://asa-golf-api.vercel.app/api/v1/readyz`, then the API's logs (`vercel logs` in the repository root) |
 | `403 local_only` | Local environment, request not from this machine (or a non-loopback `Host`) | Use `127.0.0.1`/`localhost`; the guard cannot be turned off locally |
-| `400 invalid_host` | Staging, `Host` not in `ASA_GOLF_ALLOWED_HOSTS` | Add the exact host name |
+| `400 invalid_host` | Staging, `Host` not in `ASA_GOLF_ALLOWED_HOSTS` (nor, on Vercel with `ASA_GOLF_ALLOW_VERCEL_HOSTS`, one of the deployment's own host names) | Add the exact host name, e.g. a custom domain |
+| Deployed dashboard: every page "Your session has ended" or `401 invalid_token` in the API's logs | `ASA_GOLF_OIDC_AUTHORIZED_PARTIES` is set (the dashboard's tokens have no `azp`), the issuer differs from the tokens' `iss`, or the template is not `asa-golf-api` | Compare with `docs/security.md`, "Clerk set-up"; unset authorized parties; redeploy after changing variables |
+| Deployed dashboard: "Sign-in is not configured" | `ASA_GOLF_DASHBOARD_AUTH=clerk` without `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` or `CLERK_SECRET_KEY` | Set both in the dashboard's Vercel project, then redeploy (the publishable key is built into the page code) |
+| Signed-in page "No access" | The Clerk user has no `coach` or `analyst` role | Set `{"roles": ["coach"]}` in the user's public metadata |
+| Preview deployment answers with Vercel's login page | Vercel Authentication protects deployment URLs | Use `npx vercel curl <url>`, or test the production domain |
 | `401 not_authenticated` / `invalid_token` | No token; expired; wrong issuer, audience or `azp`; token lifetime above the maximum | Compare the token's claims with `docs/security.md`; check the Clerk template's lifetime (60 s) |
 | `403 forbidden` "no role" | The Clerk user has no role in public metadata | Add `{"roles": ["coach"]}` (or analyst) in Clerk |
 | `403 forbidden` "athlete access … not enabled" | Athlete account; the policy is not approved | Expected |

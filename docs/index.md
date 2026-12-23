@@ -20,8 +20,8 @@ Start with the repository's `README.md` for setup. This page lists every documen
 | Document | What it covers |
 |---|---|
 | [operations.md](operations.md) | Every environment variable, health checks, logs, monitoring, the quota safety plan, scaling, proxies |
-| [deployment.md](deployment.md) | Environments, the staging checklist, releasing, rollback |
-| [hosting-comparison.md](hosting-comparison.md) | Free-tier hosting options from official sources, and a recommendation awaiting the PM |
+| [deployment.md](deployment.md) | The Vercel deployment: URLs, configuration, deploying, giving people access, releasing, rollback |
+| [hosting-comparison.md](hosting-comparison.md) | Free-tier hosting options from official sources (2026-12-22), with the update that led to ADR-003 |
 | [performance.md](performance.md) | Load tests (method, results, staging targets) and the per-route benchmark against Neon |
 | [security.md](security.md) | Threat model, Clerk set-up, roles and the access-control matrix, database roles, secrets, network rules, logging, limitations |
 | [runbooks/local-development.md](runbooks/local-development.md) | Setting up and running everything on a laptop |
@@ -37,14 +37,15 @@ Start with the repository's `README.md` for setup. This page lists every documen
 |---|---|
 | [contributing.md](contributing.md) | Project rules, branches, commits, pull requests, required checks, branch protection, code standards |
 | [testing.md](testing.md) | Test layers, how to run them, coverage gates |
-| [decisions/](decisions/) | Architecture decision records: [authentication](decisions/ADR-001-authentication.md), [database access](decisions/ADR-002-database-access.md), [hosting (proposed)](decisions/ADR-003-hosting.md), [rate limiting and caching](decisions/ADR-004-rate-limiting.md) |
+| [decisions/](decisions/) | Architecture decision records: [authentication](decisions/ADR-001-authentication.md), [database access](decisions/ADR-002-database-access.md), [hosting on Vercel](decisions/ADR-003-hosting.md), [rate limiting and caching](decisions/ADR-004-rate-limiting.md) |
 | [clippd-access.md](clippd-access.md) | Clippd's terms, the access request, its log, and the drafted follow-up |
 
 ## Status and history
 
 | Document | What it covers |
 |---|---|
-| [sprint-6-audit.md](sprint-6-audit.md) | State of the project in Sprint 6: findings, what was done, blockers, decisions for the project manager |
+| [sprint-7-mvp.md](sprint-7-mvp.md) | Sprint 7: the deployed MVP: audit, plan, feature inventory, architecture, tests, open items and next priorities |
+| [sprint-6-audit.md](sprint-6-audit.md) | Sprint 6: production-readiness findings, what was done, its closure (2026-12-23), decisions for the project manager |
 | [project-summary.md](project-summary.md) | Project history across sprints, data loaded, Clippd and roster notes, gotchas |
 | [screenshots/](screenshots/) | Dashboard screenshots at three screen sizes |
 

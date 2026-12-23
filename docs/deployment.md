@@ -1,73 +1,148 @@
 # ASA Golf: Deployment, Release and Rollback
 
-Status (2026-12-22): **not deployed.** Everything runs on a developer's machine. The staging environment is implemented and tested in code, but no host is chosen or provisioned; that, inviting users, and making anything reachable from the internet need the project manager's approval.
+Status (2026-12-23): **deployed on Vercel for testing by invited staff**, with Clerk sign-in (a development instance). Architecture decision: `docs/decisions/ADR-003-hosting.md`.
+
+| | URL | Vercel project |
+|---|---|---|
+| Dashboard | https://asa-golf-dashboard.vercel.app | `asa-golf-dashboard` (root directory `frontend/`) |
+| API | https://asa-golf-api.vercel.app (`/api/v1/…`) | `asa-golf-api` (repository root) |
+
+Both projects are on the project owner's Vercel account (Hobby plan), in region `cle1` (Cleveland, next to Neon's `us-east-2`). They deploy from the Vercel CLI; neither is connected to GitHub, so a push does not deploy anything.
 
 ## Components
 
 | Component | What | State |
 |---|---|---|
 | Database | Neon PostgreSQL 18.7, database `neondb` (us-east-2) | Production data. Migrations at `c364d60a1537` (head), applied 2026-12-21 |
-| API | FastAPI app `asa_golf.api.app:app` on uvicorn | Local only (`python -m asa_golf.api`); staging mode ready, not deployed |
-| Dashboard | Next.js 16 (`frontend/`) | Local only; Clerk sign-in prepared, not wired (no Clerk application yet) |
+| API | FastAPI app `asa_golf.api.app:app`, through `api/index.py` on Vercel's Python runtime (3.12) | Deployed: `staging` environment (restricted), `oidc` authentication, read-only role |
+| Dashboard | Next.js 16 (`frontend/`) | Deployed: `clerk` mode, every page behind sign-in |
+| Sign-in | Clerk application "ASA Golf", development instance | Invite-only sign-up, `asa-golf-api` JWT template (`docs/security.md`) |
 | Loaders | `python -m asa_golf.ingest` (saved Clippd pages), `python -m asa_golf.historical.load` (official PDFs) | Run by the database owner, by hand; one at a time; every run recorded |
 | CI | GitHub Actions (`.github/workflows/ci.yml`) | Every push and pull request |
 
+```mermaid
+flowchart LR
+  U["Invited user's browser"] -- HTTPS --> D["asa-golf-dashboard (Vercel)<br/>Next.js · proxy.ts: sign-in required"]
+  U -. "sign-in" .-> C["Clerk (development instance)<br/>invite-only"]
+  D -- "server to server · HTTPS<br/>Bearer: asa-golf-api JWT (60 s)" --> A["asa-golf-api (Vercel)<br/>FastAPI · staging · oidc"]
+  D -. "Backend API: mint template token" .-> C
+  A -. "JWKS (published keys)" .-> C
+  A -- "read-only role · pooled host" --> N[("Neon PostgreSQL 18.7<br/>us-east-2")]
+```
+
+- **The browser never calls the API.** Pages fetch it from the dashboard's server, so tokens stay on the server and no CORS is needed.
+- **The API is reachable on the internet** at its own address, but answers nothing without a valid Clerk token that carries a role, except its two probes.
+
 ## Environments
 
-| | `local` (default) | `staging` (not deployed) |
+| | `local` (default) | `staging` (the Vercel deployments, preview and production) |
 |---|---|---|
-| Who can reach the API | This machine only (client address and Host must be loopback) | Exact host names in `ASA_GOLF_ALLOWED_HOSTS`, over HTTPS |
+| Who can reach the API | This machine only (client address and Host must be loopback) | Its Vercel host names (`ASA_GOLF_ALLOW_VERCEL_HOSTS`) and any listed in `ASA_GOLF_ALLOWED_HOSTS`, over HTTPS |
 | Authentication | `local` (the developer) or `oidc` | `oidc` (Clerk), enforced at start-up |
+| Dashboard | `none`: no sign-in | `clerk`: sign-in on every page |
 | Database role | The read-only role, or the owner's URL as a fallback | The read-only role only; start-up fails if `DATABASE_URL` is set |
 | Rate limits | On by default; may be turned off | Must be on |
 | API docs | Served | Off unless `ASA_GOLF_API_DOCS=true` |
 | Athletes | Off | Off until the project manager approves |
 
-Every variable is described in `docs/operations.md`.
+`staging` is the API's name for its restricted, deployed mode; Vercel's "Production" deployment runs in it too. There is no public mode. Every variable is described in `docs/operations.md`.
 
-## Before the staging deployment
+## Configuration on Vercel
 
-Each item needs the project manager's approval where marked. Status on 2026-12-22:
+Set for both Production and Preview (`vercel env ls` in each project shows them). Values marked secret are stored as Vercel **sensitive** variables: write-only, never shown again.
 
-| # | Requirement | Status |
+**`asa-golf-api`:**
+
+| Variable | Value |
+|---|---|
+| `ASA_GOLF_ENVIRONMENT` | `staging` |
+| `ASA_GOLF_AUTH_MODE` | `oidc` |
+| `ASA_GOLF_OIDC_ISSUER` | `https://crucial-anteater-8018.clerk.accounts.dev` (the Clerk instance's Frontend API; not a secret) |
+| `ASA_GOLF_OIDC_AUDIENCE` | `asa-golf-api` |
+| `ASA_GOLF_OIDC_JWKS_URL` | `https://crucial-anteater-8018.clerk.accounts.dev/.well-known/jwks.json` |
+| `ASA_GOLF_ALLOW_VERCEL_HOSTS` | `true` |
+| `ASA_GOLF_DB_POOL_SIZE`, `ASA_GOLF_DB_MAX_OVERFLOW` | `2`, `1` |
+| `ASA_GOLF_API_DATABASE_URL` | **Secret:** the read-only role on Neon's pooled host (rotated 2026-12-23) |
+
+Never set `DATABASE_URL` (staging refuses to start), `ASA_GOLF_OIDC_AUTHORIZED_PARTIES` (the dashboard's tokens carry no `azp`; every request would be refused) or `ASA_GOLF_TRUSTED_PROXIES` (Vercel's runtime already supplies the client address; `docs/operations.md`).
+
+**`asa-golf-dashboard`:**
+
+| Variable | Value |
+|---|---|
+| `ASA_GOLF_DASHBOARD_AUTH` | `clerk` |
+| `ASA_GOLF_API_URL` | `https://asa-golf-api.vercel.app` |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | The Clerk instance's publishable key (`pk_test_…`; public) |
+| `CLERK_SECRET_KEY` | **Secret:** the Clerk instance's secret key (`sk_test_…`) |
+
+To add or change one, from the project's directory (repository root for the API, `frontend/` for the dashboard), with the value on standard input so it never appears in the shell history:
+
+```
+printf '%s' '<value>' | npx vercel env add ASA_GOLF_ENVIRONMENT --environment production,preview --yes --no-sensitive --force
+<command that prints the secret> | npx vercel env add CLERK_SECRET_KEY --environment production,preview --yes --sensitive --force
+```
+
+A change takes effect at the next deployment.
+
+## Deploying
+
+Prerequisites: the Vercel CLI signed in to the account that owns the projects (`npx vercel login`), and each directory linked once (`npx vercel link --yes --project asa-golf-api` at the root; the same with `--project asa-golf-dashboard --cwd frontend`). Linking writes `.vercel/` and a short-lived `VERCEL_OIDC_TOKEN` into `.env.local`; both are git-ignored.
+
+Deploy from a clean checkout of the commit you mean to release (normally `main`), so the deployment's recorded git commit is the released one:
+
+```
+git switch main && git pull && git status --short        # must print nothing
+npx vercel deploy --yes                                    # API preview: prints its URL
+(cd frontend && npx vercel deploy --yes)                   # dashboard preview
+```
+
+1. **Check the previews.** Deployment URLs other than the production domains are behind Vercel Authentication (the account's members only; checked 2026-12-23: they redirect to Vercel's login): `npx vercel curl <preview url>/api/v1/readyz` for the API. The dashboard preview calls the production API (its `ASA_GOLF_API_URL`); to test an API change first, deploy the dashboard preview with `--env ASA_GOLF_API_URL=<API preview URL>` and test through `npx vercel curl`.
+2. **Promote** the tested previews, API first: `npx vercel promote <API preview URL>`, then `(cd frontend && npx vercel promote <dashboard preview URL>)`. Or deploy straight to production with `npx vercel deploy --prod --yes`.
+3. **Verify production:**
+   - `curl https://asa-golf-api.vercel.app/api/v1/livez` → `200 {"status":"ok"}`; `/readyz` → `200 {"status":"ready"}`; `/seasons` without a token → `401 not_authenticated`.
+   - The sign-in tests against the deployment (they create no data; they sign in as the Clerk test accounts):
+
+     ```
+     cd frontend && E2E_BASE_URL=https://asa-golf-dashboard.vercel.app E2E_API_URL=https://asa-golf-api.vercel.app npm run e2e:auth
+     ```
+
+   - `npx vercel inspect <production URL>` shows the deployment and its git commit.
+
+The build itself is checked by Vercel's builders; it can be reproduced offline with `npx vercel build` in a copy of the uploaded files (`.vercelignore` lists what is left out).
+
+## Giving people access
+
+Sign-up is restricted to invitations. As someone with access to the Clerk application (Clerk dashboard → Users → Invite, or the Backend API; `npx clerk apps list` shows the application's id):
+
+```
+npx clerk api /invitations -X POST --app <ASA Golf app id> --instance dev \
+  -d '{"email_address": "<person>@ucdavis.edu", "public_metadata": {"roles": ["coach"]}, "redirect_url": "https://asa-golf-dashboard.vercel.app/sign-up"}'
+```
+
+- **Roles:** `coach` or `analyst` see the golf data; `admin` sees only operations. Change a user's role in their **public** metadata; it takes effect within 60 seconds (the template token's lifetime).
+- **Remove access:** remove the role, or ban or delete the user in Clerk.
+- **Test accounts:** `asa-golf-coach+clerk_test@example.com` (coach) and `asa-golf-norole+clerk_test@example.com` (no role) exist for the automated tests. `+clerk_test` addresses never receive email, and only development instances accept them.
+
+## Status of the deployment checklist
+
+| # | Requirement | Status (2026-12-23) |
 |---|---|---|
-| 1 | Hosting decision (`docs/hosting-comparison.md`) | **PM decision.** Recommendation: Vercel Hobby (dashboard) + Render free (API) + Neon Free + Clerk Hobby |
+| 1 | Hosting decision | Implemented as two Vercel Hobby projects (ADR-003). **PM:** confirm that Vercel Hobby's "personal or non-commercial use" term covers this tool, or move to Pro |
 | 2 | Read-only Neon role for the API | Done (2026-12-20; `data_load` grant 2026-12-21). Password rotated 2026-12-23 (`docs/security.md`) |
-| 3 | Neon Data API grants removed | Done 2026-12-21. **PM:** turn off the Data API and Neon Auth in the Neon console |
-| 4 | Clerk application: invite-only, roles in public metadata, `asa-golf-api` JWT template | **PM:** create it (steps in `docs/security.md`), then share the Frontend API URL (not a secret) |
-| 5 | Dashboard wired to Clerk (`frontend/README.md`, "Clerk") | Code seam ready; needs item 4 |
+| 3 | Neon Data API grants removed | Done 2026-12-21. **Owner, Neon console:** turn off the Data API and Neon Auth |
+| 4 | Clerk application: invite-only, roles in public metadata, `asa-golf-api` JWT template | Done 2026-12-23 (development instance). **PM:** invite the real users |
+| 5 | Dashboard wired to Clerk | Done; tested locally and on the deployment |
 | 6 | Athlete access policy | **PM decision.** Athletes are refused until then |
-| 7 | Staging environment settings (allowed hosts, trusted proxies, authorized party) | Implemented and tested; values depend on item 1 |
-| 8 | HTTPS only, HSTS | Managed TLS on every recommended host; HSTS sent in staging |
+| 7 | Staging settings (hosts, proxies, authorized party) | Done on Vercel (above) |
+| 8 | HTTPS only, HSTS | Vercel's managed TLS; HSTS from the API and the dashboard |
 | 9 | CORS | None needed: the browser never calls the API |
-| 10 | Rate limiting, pool limits, timeouts | Done (`docs/operations.md`) |
-| 11 | API docs off in staging | Done (default) |
-| 12 | Logs without secrets | Done (JSON access log; `docs/security.md`) |
-| 13 | Monitoring: uptime on `/api/v1/livez`, provider usage alerts at 75% and 90% | Configure after item 1 (`docs/operations.md`) |
-| 14 | Backup and restore | Done: verified `pg_dump` backups before and after migration `c364d60a1537`, and a rehearsed restore (`docs/runbooks/backup-and-restore.md`). A new backup on 2026-12-23 was restored and verified. Neon Free keeps only 6 hours of history |
-| 15 | Branch protection on `main` requiring "All required checks" | **PM (repository admin):** `docs/contributing.md` |
-
-## Deploying the API to staging (once approved)
-
-1. **Host:** create the service from this repository: Python 3.12, install with `uv sync --locked --no-dev`.
-2. **Start command:**
-
-   ```
-   uv run uvicorn asa_golf.api.app:app --host 0.0.0.0 --port $PORT --no-proxy-headers --no-access-log --timeout-graceful-shutdown 20
-   ```
-
-3. **Health check path:** `/api/v1/livez`.
-4. **Variables:**
-   - Secrets: `ASA_GOLF_API_DATABASE_URL`, the rotated read-only role on the pooled host.
-   - Plain: `ASA_GOLF_ENVIRONMENT=staging`, `ASA_GOLF_AUTH_MODE=oidc` with the Clerk variables, `ASA_GOLF_ALLOWED_HOSTS`, `ASA_GOLF_OIDC_AUTHORIZED_PARTIES`.
-   - Never `DATABASE_URL`.
-5. **Check:**
-   - Start-up succeeds; if it refuses, the message names the missing setting.
-   - `/api/v1/livez` answers `200`, `/api/v1/readyz` answers `200 ready`, and `/api/v1/seasons` without a token answers `401`.
-   - With an invited coach's token, `/api/v1/me` shows `coach`.
-6. **Trusted proxies:** set `ASA_GOLF_TRUSTED_PROXIES` (`docs/operations.md`, "Proxies and client addresses").
-
-The dashboard: build with `npm ci && npm run build`; start with `npm run start`; set `ASA_GOLF_API_URL` to the API's HTTPS URL, and Clerk's keys once wired.
+| 10 | Rate limiting, pool limits, timeouts | Done; per instance on Vercel (`docs/operations.md`) |
+| 11 | API docs off in staging | Done (`/api/v1/docs` answers 404) |
+| 12 | Logs without secrets | Done (JSON access log; `vercel logs`) |
+| 13 | Monitoring: uptime on `/api/v1/livez`, usage alerts at 75% and 90% | **Not set up.** Vercel's usage page for now (`docs/operations.md`) |
+| 14 | Backup and restore | Done: verified backups 2026-12-21 and 2026-12-23 (`docs/runbooks/backup-and-restore.md`). Neon Free keeps only 6 hours of history |
+| 15 | Branch protection on `main` requiring "All required checks" | **Repository admin:** `docs/contributing.md` |
+| 16 | A Clerk production instance (needs a domain the project owns) | Later: the development instance shows a "Development mode" badge and allows 100 users |
 
 ## Releasing a change
 
@@ -82,15 +157,15 @@ The dashboard: build with `npm ci && npm run build`; start with `npm run start`;
 3. **Data loads** (`docs/runbooks/data-ingestion.md`):
    - One at a time: a second loader stops with "another load is running".
    - Each run is recorded in `data_load`; `python -m asa_golf.loads` shows the history.
-4. **API and dashboard**, once hosted:
-   - Deploy the new version; the host keeps the previous one for rollback.
-   - Check `/api/v1/readyz` and a few pages.
+4. **API and dashboard:** deploy `main` as in "Deploying" above (preview, check, promote), API first when both changed. Vercel keeps every previous deployment for rollback.
 
 ## Rollback
 
 ### Application code
 
-- Revert the merge commit with a new pull request (`git revert -m 1 <merge commit>`), then redeploy the previous version (on most hosts: "roll back" to the previous deploy). Never force-push `main`.
+- **At once, on Vercel:** `npx vercel rollback` (in the affected project's directory) puts the previous production deployment back; `npx vercel rollback <deployment URL>` chooses one. On Hobby only the immediately previous deployment can be restored this way (Vercel's Instant Rollback documentation); to go further back, promote an older deployment with `npx vercel promote <deployment URL>`, or deploy the older commit again.
+- **In the code:** revert the merge commit with a new pull request (`git revert -m 1 <merge commit>`), then deploy `main` again. Never force-push `main`.
+- **Offline:** to stop serving entirely (a suspected exposure), remove the production domain from the projects in the Vercel dashboard, or delete the deployment (`npx vercel remove <deployment URL>`). Never disable authentication instead.
 - The API only reads, so rolling back code never needs a data change unless the release included a migration.
 
 ### Database migrations
@@ -124,4 +199,4 @@ DROP ROLE asa_golf_api_readonly;
 ### Authentication
 
 - Switching `ASA_GOLF_AUTH_MODE` back to `local` works only in the local environment; staging refuses to start that way.
-- If Clerk or its settings break in staging, take the API offline. Never disable authentication.
+- If Clerk or its settings break in staging, take the deployment offline (above). Never disable authentication.

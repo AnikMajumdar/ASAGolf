@@ -1,6 +1,6 @@
 # ASA Golf: Architecture
 
-Six views of the system, each matching the code on `main` plus the Sprint 6 branch. Data definitions are in `docs/data-dictionary.md`; security details in `docs/security.md`.
+Six views of the system, as of Sprint 7 (2026-12-23). Data definitions are in `docs/data-dictionary.md`; security details in `docs/security.md`.
 
 ## 1. System overview
 
@@ -18,7 +18,7 @@ flowchart LR
   DB[("Neon PostgreSQL 18.7<br/>hole-level tables · hist_* tables<br/>data_load history")]
   API["FastAPI API (read-only)<br/>asa_golf.api · /api/v1"]
   WEB["Next.js dashboard<br/>Server Components · frontend/"]
-  CL["Clerk<br/>(sign-in; not set up yet)"]
+  CL["Clerk<br/>(sign-in; development instance, invite-only)"]
   U["Coach / analyst browser"]
   C --> I
   R --> I
@@ -47,7 +47,7 @@ sequenceDiagram
   participant A as FastAPI (asa_golf.api)
   participant D as PostgreSQL (read-only role)
   B->>N: GET /players?season=2024-25
-  N->>N: accessToken() (lib/auth.ts): none locally, Clerk token in staging
+  N->>N: proxy.ts: signed in? (clerk mode) · accessToken() (lib/auth.ts): none locally, Clerk template token deployed
   N->>A: GET /api/v1/me, /api/v1/players?season=2024-25 (Authorization: Bearer …)
   A->>A: edge middleware: request id, network guard, client address
   A->>A: access_control: rule for the route → authenticate → rate limit → authorize
@@ -74,7 +74,7 @@ sequenceDiagram
   participant Z as API: authorization.py
   U->>CK: sign in (invite-only)
   N->>CK: getToken({template: "asa-golf-api"})
-  CK-->>N: JWT (RS256): iss, aud, sub, azp, exp, iat, roles, player_id
+  CK-->>N: JWT (RS256, 60 s): iss, aud, sub, exp, iat, roles, player_id (no azp: minted by the Backend API)
   N->>A: Authorization: Bearer <JWT>
   A->>A: key by kid from JWKS (cached 5 min) · algorithm RS256/ES256
   A->>A: check issuer, audience, expiry (±30 s), lifetime ≤ 15 min, azp (if set)
@@ -162,30 +162,34 @@ flowchart TB
 
 ## 6. Deployment and infrastructure
 
-Today everything runs on one developer machine (the `local` environment). The staging layout below is the **proposed** one (`docs/hosting-comparison.md`; not approved or provisioned).
+Deployed on Vercel since 2026-12-23 (`docs/deployment.md`, ADR-003). A developer machine runs the same code in the `local` environment.
 
 ```mermaid
 flowchart LR
-  subgraph Local["Today: developer machine (local environment)"]
-    LB["Browser"] --> LW["next dev / next start"]
+  subgraph Local["Developer machine (local environment)"]
+    LB["Browser"] --> LW["next dev / next start<br/>ASA_GOLF_DASHBOARD_AUTH=none"]
     LW --> LA["uvicorn on 127.0.0.1<br/>local auth · this machine only"]
   end
-  subgraph Staging["Proposed staging (needs PM approval)"]
-    SB["Invited user's browser"] -- HTTPS --> V["Vercel Hobby<br/>Next.js dashboard"]
-    V -- "HTTPS + bearer token" --> R["Render free web service<br/>uvicorn · staging environment<br/>oidc · allowed hosts · rate limits"]
-    V -.-> CK["Clerk (invite-only)"]
-    R -.-> CK
+  subgraph Vercel["Vercel Hobby, region cle1"]
+    VD["asa-golf-dashboard<br/>Next.js · proxy.ts · clerk mode"]
+    VA["asa-golf-api<br/>FastAPI on the Python runtime<br/>staging · oidc · rate limits"]
   end
-  LA -- "read-only role" --> N[("Neon PostgreSQL (us-east-2)<br/>pooled host for the API")]
-  R -- "read-only role" --> N
+  SB["Invited user's browser"] -- HTTPS --> VD
+  VD -- "HTTPS + bearer token<br/>(server to server)" --> VA
+  SB -. "sign-in" .-> CK["Clerk development instance<br/>(invite-only)"]
+  VD -. "mint template token" .-> CK
+  VA -. "JWKS" .-> CK
+  LA -- "read-only role" --> N[("Neon PostgreSQL 18.7 (us-east-2)<br/>pooled host for the API")]
+  VA -- "read-only role" --> N
   O["Database owner<br/>migrations · loaders · backups<br/>(direct host)"] --> N
-  GH["GitHub Actions CI<br/>lint · scans · PostgreSQL 18.7 tests · e2e"] -. "no access to Neon" .- N
+  GH["GitHub Actions CI<br/>lint · scans · PostgreSQL 18.7 tests · e2e"] -. "no access to Neon or Vercel" .- N
 ```
 
 ## Module map
 
 | Path | Responsibility |
 |---|---|
+| `api/index.py` | Vercel's entrypoint: imports `asa_golf.api.app:app` |
 | `src/asa_golf/api/app.py` | App factory: middleware (request id, network guard, headers, access log), exception handlers, lifespan |
 | `src/asa_golf/api/settings.py`, `envvars.py` | Fail-closed configuration from the environment |
 | `src/asa_golf/api/security.py` | Authentication (local, or OIDC tokens from Clerk) |
@@ -200,5 +204,6 @@ flowchart LR
 | `src/asa_golf/ingest.py`, `clippd.py`, `schemas.py` | Clippd page parsing, validation and ingest |
 | `src/asa_golf/historical/` | Official PDF parsing, review decisions, historical load |
 | `src/asa_golf/data_quality.py` | Documented discrepancies attached to responses |
-| `frontend/src/lib/` | API client, token seam (`auth.ts`), access logic, formatting |
-| `frontend/src/app/`, `components/` | Pages and UI (`docs/design-system.md`) |
+| `frontend/src/proxy.ts` | Next.js proxy: in `clerk` mode, sign-in required on every page except `/sign-in` and `/sign-up` |
+| `frontend/src/lib/` | API client (timeout, request ids), sign-in mode (`auth-mode.ts`), token seam (`auth.ts`), access logic, formatting |
+| `frontend/src/app/(dashboard)/`, `(auth)/`, `components/` | Pages with the dashboard shell; sign-in and invitation pages; UI (`docs/design-system.md`) |

@@ -10,7 +10,7 @@
 
 ## Workflow
 
-1. **Branch** from `main`: `feat/…`, `fix/…`, `docs/…`. One topic per branch. A branch that builds on another open branch targets it (a stacked pull request) and is retargeted to `main` when that one merges.
+1. **Branch** from `main`: `feat/…`, `fix/…`, `docs/…`. One topic per branch. A branch that builds on another open branch still targets `main`; its pull request shows the other branch's commits until that one merges, and says so in its description. (A pull request whose base branch is deleted is closed by GitHub, not retargeted: that is how PR #7 ended up "closed" although its content is on `main`.) Never delete a branch that is the base of an open pull request.
 2. **Commits** follow Conventional Commits: `feat(api): …`, `fix(loads): …`, `docs: …`, `test: …`, `ci: …`, `perf: …`. The subject says what changes; the body says why.
    - **Authorship:** commits carry only the author's name (AnikMajumdar). Do not add `Co-authored-by` or tool trailers.
 3. **Before pushing:**
