@@ -1,93 +1,217 @@
 # ASA Golf
 
-Performance analytics for **UC Davis Women's Golf**: a data pipeline from official sources, a read-only analytics API, and a coaching dashboard.
+Performance analytics for **UC Davis Women's Golf**. ASA Golf loads official tournament results, computes team and player analytics with honest uncertainty, and shows them to coaching staff in a sign-in-protected dashboard.
 
-- **Scope:** UC Davis players and events only. Other schools appear only as teams.
-- **No invented data:** nothing is fabricated or inferred, and gaps are shown as gaps.
-- **Restricted:** access is for authorized staff. The project is not publicly deployed (`docs/deployment.md`).
+- **Dashboard:** https://asa-golf-dashboard.vercel.app (by invitation only)
+- **API:** https://asa-golf-api.vercel.app/api/v1 (needs a token; there is nothing public to browse)
+- **Status:** an MVP, deployed for invited UC Davis staff (`docs/sprint-7-mvp.md`)
 
-## What it does
+## Contents
 
-- **Loads official data** with full provenance and a load history:
-  - hole-by-hole rounds (two 2024-25 events, from saved Clippd pages);
-  - round totals for 2021-22 and 2022-23 (17 official UC Davis result PDFs).
-- **Computes analytics** with sample sizes and honest uncertainty: team results against the field, player scoring, par types, round segments, hole difficulty, and a team timeline across both datasets.
-- **Serves them** through a FastAPI API: read-only and versioned (`/api/v1`).
-  - Access: authentication (Clerk tokens) and per-route authorization, deny by default.
-  - Limits: rate limits per user and per address.
-- **Shows them** in a Next.js dashboard: Overview, Players, Tournaments and Historical results.
+1. [Project overview](#1-project-overview)
+2. [Objectives](#2-objectives)
+3. [Features](#3-features)
+4. [Technology stack](#4-technology-stack)
+5. [Architecture](#5-architecture)
+6. [Repository structure](#6-repository-structure)
+7. [Local development](#7-local-development)
+8. [Installation](#8-installation)
+9. [Environment variables](#9-environment-variables)
+10. [Database and migrations](#10-database-and-migrations)
+11. [Testing](#11-testing)
+12. [API](#12-api)
+13. [Deployment](#13-deployment)
+14. [Contributing](#14-contributing)
 
-## Technology
+## 1. Project overview
 
-Python 3.12 · FastAPI · Pydantic · SQLAlchemy 2 · Alembic · PostgreSQL 18 (Neon) · PyJWT · uv · Next.js 16 · TypeScript · Tailwind CSS 4 · Recharts · Vitest · Playwright · k6 · GitHub Actions
+The UC Davis women's golf team plays college tournaments in which each school's players post round scores, and the team's score is built from its best rounds. Results are published by the host schools and by UC Davis Athletics. ASA Golf turns those results into a dataset and a dashboard that answers coaches' questions: how did the team finish against the field, how did each player score, which holes and rounds went well, and how does this season compare with earlier ones.
 
-## Repository
+Rules that shape everything in this repository:
+
+- **Scope:** UC Davis women's golf only, and only courses the team actually played.
+- **Identity:** the official UC Davis roster decides who is a player. A result whose identity cannot be confirmed is held, never guessed.
+- **Competitors:** other schools appear only as teams, never as individual players.
+- **No invented data:** nothing is fabricated, estimated or filled in. Missing seasons are shown as missing; discrepancies between sources are recorded, never silently corrected.
+- **Provenance:** every loaded value traces to a committed source document (`data/`), and every load is recorded.
+
+## 2. Objectives
+
+- Give coaches a trustworthy, current view of team and player performance.
+- Keep every figure traceable to an official source, with its sample size and uncertainty.
+- Restrict access to authorized staff; treat individual analytics about student-athletes as private.
+- Run within free tiers, with documented procedures that someone new to the project can follow.
+
+## 3. Features
+
+- **Team overview:** events, finish percentile, strokes versus the field per round, best finish and top-three finishes; a timeline across seasons; season cards; recent results; data coverage and freshness.
+- **Tournaments:** every UC Davis team result, filterable by season and by data type. Hole-by-hole events show the field (teams only), round-by-round team scores against the field, and each UC Davis player's rounds.
+- **Historical results:** the 2021-22 and 2022-23 official result PDFs (round totals), with data-quality notes.
+- **Players:** scoring average, score to par and trends per player, in both datasets.
+- **Analytics with uncertainty:** every statistic carries its sample size and a status. Intervals appear only when there is enough data (`docs/analytics.md`).
+- **Access control:** invitation-only sign-in (Clerk); roles (`coach`, `analyst`, `admin`, and `athlete`, which stays off until approved) decide what each person can read; the API denies by default.
+- **Data in the database (2026-12-23):** 17 events from 2021-22 and 2022-23 (round totals) and 2 events from 2024-25 (hole by hole). 2023-24, 2025-26 and 2026-27 have no data yet (`docs/data-sources.md`).
+
+## 4. Technology stack
+
+| Layer | Technology |
+|---|---|
+| API | Python 3.12, FastAPI, Pydantic 2, SQLAlchemy 2.1, psycopg 3, PyJWT, uvicorn |
+| Data | PostgreSQL 18 on Neon; Alembic migrations; SQLite for local and test copies |
+| Dashboard | Next.js 16 (App Router, Cache Components), React 19, TypeScript, Tailwind CSS 4, Recharts |
+| Sign-in | Clerk (`@clerk/nextjs` in the dashboard; the API checks Clerk's tokens against its published keys) |
+| Hosting | Vercel (two projects: dashboard and API), Neon, Clerk |
+| Tooling | uv, npm, Ruff, mypy, ESLint, Vitest, Playwright, pytest, k6, gitleaks, GitHub Actions |
+
+## 5. Architecture
+
+```mermaid
+flowchart LR
+  subgraph Sources["Official sources, committed in data/"]
+    S1["UC Davis result PDFs"]
+    S2["Saved Clippd pages"]
+    S3["Official rosters"]
+  end
+  L["Loaders<br/>(database owner, by hand)"]
+  DB[("Neon PostgreSQL")]
+  API["FastAPI API<br/>read-only · /api/v1"]
+  WEB["Next.js dashboard<br/>(server-side calls only)"]
+  CK["Clerk<br/>(invitation-only sign-in)"]
+  U["Coach's browser"]
+  S1 --> L
+  S2 --> L
+  S3 --> L
+  L -- "owner role" --> DB
+  DB -- "read-only role" --> API
+  API -- "JSON, server to server" --> WEB
+  WEB -- "pages" --> U
+  U -. "sign in" .-> CK
+  CK -. "token for the API" .-> WEB
+  CK -. "public keys" .-> API
+```
+
+- **Loaders** parse the committed sources, validate them against the roster and record every load. Only the database owner runs them.
+- **The API** only reads, through a database role that cannot write. It checks every request's token and role, rate-limits, and returns analytics with sample sizes.
+- **The dashboard** calls the API from its server with the signed-in user's token. The browser never talks to the API or the database, and never sees an API token.
+
+More views (authentication, entities, ingestion, deployment) are in `docs/architecture.md`.
+
+## 6. Repository structure
 
 | Path | Contents |
 |---|---|
 | `src/asa_golf/api/` | The API: app, settings, authentication, authorization, rate limits, routes |
-| `src/asa_golf/analytics/` | Pure statistics (no database or web code) |
-| `src/asa_golf/queries.py` | Every database read for analytics |
-| `src/asa_golf/ingest.py`, `historical/`, `loads.py` | Loaders, validation, load history |
+| `src/asa_golf/analytics/` | Pure statistics, with no database or web code |
+| `src/asa_golf/queries.py` | Every database read used by the analytics |
+| `src/asa_golf/ingest.py`, `historical/`, `loads.py` | Loaders, validation and the load history |
+| `api/index.py` | The API's entrypoint on Vercel |
 | `alembic/` | Database migrations |
 | `frontend/` | The dashboard (`frontend/README.md`) |
 | `data/` | Committed sources: rosters, saved pages, official PDFs, review decisions |
-| `scripts/` | OpenAPI export, test-database builder, backups, benchmark, load test |
-| `tests/` | Backend tests (unit, API, authorization, PostgreSQL) |
-| `docs/` | Documentation (`docs/index.md`) |
+| `scripts/` | OpenAPI export, test-database builder, backups, benchmark, load test, secret check |
+| `tests/` | Backend tests: unit, API, authorization, operations, PostgreSQL |
+| `docs/` | Documentation; start at `docs/index.md` |
 
-## Quick start
+## 7. Local development
+
+You can run the whole system on a laptop without any credentials, using a database built from the repository's own sources.
+
+```
+uv run python scripts/build_e2e_db.py .e2e/asa.db                          # build the local database (SQLite)
+ASA_GOLF_API_DATABASE_URL=sqlite:///$PWD/.e2e/asa.db uv run python -m asa_golf.api   # API on http://127.0.0.1:8000
+cd frontend && npm run dev                                                 # dashboard on http://localhost:3000
+```
+
+- **Local mode:** the API answers requests from this machine only and treats you as the local developer, and the dashboard needs no sign-in (`ASA_GOLF_DASHBOARD_AUTH=none`).
+- **With the project's Neon database:** put the connection strings you were given in `.env` (section 9) and start the API with `uv run --env-file .env python -m asa_golf.api`.
+- **With sign-in as deployed:** `docs/runbooks/local-development.md`, "With Clerk sign-in, as deployed".
+- **API documentation** is served locally at http://127.0.0.1:8000/api/v1/docs.
+
+## 8. Installation
 
 Prerequisites:
-- [uv](https://docs.astral.sh/uv/) and Node.js 24.15 or later.
-- Optional: PostgreSQL 18, for integration tests and backups.
+
+| Tool | Version | Needed for |
+|---|---|---|
+| [uv](https://docs.astral.sh/uv/) | 0.12 or later | Python 3.12 and the locked dependencies |
+| Node.js | 24.15 or later | The dashboard |
+| PostgreSQL | 18 (optional) | Integration tests, backups and restores |
+| k6 | 2.x (optional) | Load tests |
 
 ```
-uv sync --python 3.12
-cd frontend && npm ci && cd ..
+git clone https://github.com/AnikMajumdar/ASAGolf.git && cd ASAGolf
+uv sync                                   # Python 3.12 (from .python-version) and the locked dependencies
+cd frontend && npm ci && cd ..            # the dashboard's locked dependencies
+cp .env.example .env                      # optional: only if you have database access
+cp frontend/.env.example frontend/.env.local
 ```
 
-**Without credentials:** build a local database from the repository's own sources, then run the API on it and the dashboard:
+## 9. Environment variables
+
+Configuration comes only from environment variables. Copy the templates and fill in what you need; **never commit real values**. `.env` and `frontend/.env.local` are git-ignored.
+
+| File | Read by | Main variables |
+|---|---|---|
+| `.env` (from `.env.example`) | The API, migrations, loaders, backups: `uv run --env-file .env …` | `DATABASE_URL` (database owner; migrations and loaders only), `ASA_GOLF_API_DATABASE_URL` (the API's read-only role) |
+| `frontend/.env.local` (from `frontend/.env.example`) | The dashboard (Next.js loads it) | `ASA_GOLF_API_URL`, `ASA_GOLF_DASHBOARD_AUTH` (`none` or `clerk`), `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` |
+
+- **Secrets:** the database URLs and `CLERK_SECRET_KEY`. Ask the project manager for access; they are never shared in the repository, chat or CI logs. Deployed values live in Vercel's encrypted variables.
+- **`source .env` does not work:** the database URLs contain `&`. Use `uv run --env-file .env …`.
+- **Every variable**, its default and its meaning: `docs/operations.md`.
+
+## 10. Database and migrations
+
+- **Schema:** Alembic migrations in `alembic/versions/`; the production database is at the latest revision (`c364d60a1537`). Tables and identity rules: `docs/data-dictionary.md`.
+- **Two roles:** the database owner (`DATABASE_URL`) runs migrations and loaders; the API uses a separate read-only role (`ASA_GOLF_API_DATABASE_URL`) that cannot write (`docs/security.md`).
+- **A new local database with all the committed data:** `scripts/build_e2e_db.py` applies the real migrations (PostgreSQL) or creates the tables (SQLite), then runs the recorded loaders over the saved Clippd pages and the 17 official PDFs:
+
+  ```
+  createdb asa_golf_dev                                                                  # PostgreSQL, a disposable database
+  uv run python scripts/build_e2e_db.py postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/asa_golf_dev
+  ```
+
+- **Applying migrations** to a database you own: `DATABASE_URL=<owner URL> uv run alembic upgrade head` (Alembic reads `DATABASE_URL`).
+- **Changing the production database:** only through the runbooks, with a verified backup first and the project manager's approval: `docs/runbooks/database-migrations.md`, `docs/runbooks/data-ingestion.md`, `docs/runbooks/backup-and-restore.md`.
+
+## 11. Testing
 
 ```
-uv run python scripts/build_e2e_db.py .e2e/asa.db
-ASA_GOLF_API_DATABASE_URL=sqlite:///$PWD/.e2e/asa.db uv run python -m asa_golf.api   # http://127.0.0.1:8000/api/v1/docs
-cd frontend && npm run dev                                                          # http://localhost:3000
+uv run ruff check . && uv run mypy && bash scripts/check_secrets.sh      # lint, types, secret check
+uv run pytest -q                                                         # backend (PostgreSQL tests skip without a test database)
+cd frontend && npm run lint && npm run typecheck && npm run test:coverage   # dashboard lint, types, unit tests
+cd frontend && npm run e2e                                               # end to end: production build + real API (builds first)
+cd frontend && npm run e2e:auth                                          # sign-in tests with real Clerk (needs the Clerk keys)
 ```
 
-**With access to the project's Neon database:** copy `.env.example` to `.env` (git-ignored), fill in the connection strings you were given, and run `uv run --env-file .env python -m asa_golf.api`.
+- **PostgreSQL tests:** set `ASA_GOLF_TEST_DATABASE_URL` to a disposable local database whose name contains `test` (never Neon).
+- **CI** (GitHub Actions) runs on every push and pull request: secret and dependency scans, migration checks, backend tests with coverage on PostgreSQL 18.7, and the dashboard's checks and end-to-end tests on PostgreSQL through the read-only role. "All required checks" must pass before a merge.
+- **Details:** `docs/testing.md`.
 
-Locally the API answers only requests from the same machine and treats you as the local developer. Every setting is in `docs/operations.md`.
+## 12. API
 
-## Tests
+- **Base path:** `/api/v1`, read-only (`GET` only), JSON. Data routes answer an envelope `{"data": …, "meta": …}` with the data version and filters.
+- **Routes:** seasons, tournaments (team results, scorecards, holes, segments), team (results, timeline, scoring, segments), players (summary, trends, scoring), historical events and players, plus `/me`, `/dataset`, `/health` and the probes `/livez` and `/readyz`.
+- **Authentication:** `Authorization: Bearer <token>` with a Clerk token from the `asa-golf-api` template; locally, no token (local mode). Each route needs a permission that the token's roles grant; the full matrix is in `docs/security.md`.
+- **Errors:** `{"error": {"code", "message", "request_id"}}`; `401`, `403`, `404`, `422`, `429` (with `Retry-After`) and `503`.
+- **Reference:** `docs/api/api-contract.md` (v1.3), the interactive docs at `/api/v1/docs` when running locally, and the OpenAPI document in `frontend/src/lib/api/openapi.json`. Analytics methods: `docs/analytics.md`.
+
+## 13. Deployment
+
+The dashboard and the API run as two Vercel projects (`asa-golf-dashboard` from `frontend/`, `asa-golf-api` from the repository root), with Neon and Clerk. Releases are deployed from `main` with the Vercel CLI: a preview first, then promotion to production after checks.
 
 ```
-uv run ruff check . && uv run mypy && bash scripts/check_secrets.sh
-uv run pytest -q                       # PostgreSQL tests run when ASA_GOLF_TEST_DATABASE_URL names a test database
-cd frontend && npm run lint && npm run typecheck && npm run test:coverage && npm run e2e
+npx vercel deploy --yes                          # API preview, from the repository root
+(cd frontend && npx vercel deploy --yes)         # dashboard preview
 ```
 
-CI runs all of this on every push, plus secret and dependency scans, migration checks and full-stack end-to-end tests on PostgreSQL 18.7 (`docs/testing.md`).
+The step-by-step procedure (configuration, checks, promotion, rollback, inviting users) is in `docs/deployment.md`; the hosting decision is `docs/decisions/ADR-003-hosting.md`.
 
-## Database
+## 14. Contributing
 
-- **Schema:** Alembic migrations in `alembic/versions/` (Neon is at the latest, `c364d60a1537`).
-- **Credentials:** the database owner runs migrations and loaders (`DATABASE_URL`); the API uses a separate read-only role (`ASA_GOLF_API_DATABASE_URL`).
-- **Procedures:** `docs/runbooks/database-migrations.md`, `data-ingestion.md` and `backup-and-restore.md`.
+- **Branches and commits:** branch from `main` (`feat/…`, `fix/…`, `docs/…`); Conventional Commits.
+- **Pull requests:** explain what changed, why and how it was tested; every change reaches `main` through a reviewed pull request with "All required checks" passing, merged with a merge commit. Never force-push or rewrite shared history.
+- **Approval first:** changes to data interpretation, access, hosting or costs go to the project manager.
+- **Tests:** add tests for new behaviour; coverage gates are a floor, not a goal.
+- **Secrets:** never commit them; CI scans every commit.
 
-## Documentation
-
-Start at **`docs/index.md`**. The most used:
-- [Architecture](docs/architecture.md) and [Data dictionary](docs/data-dictionary.md)
-- [API contract](docs/api/api-contract.md) and [Analytics methodology](docs/analytics.md)
-- [Security](docs/security.md), [Operations](docs/operations.md) and [Deployment](docs/deployment.md)
-- [Testing](docs/testing.md), [Contributing](docs/contributing.md), [Runbooks](docs/runbooks/), [Decisions](docs/decisions/)
-- [Sprint 6 audit](docs/sprint-6-audit.md): the current state, findings and open decisions
-
-## Rules that do not change
-
-- **Scope:** UC Davis women's golf only; only courses the team played.
-- **Identity:** the official roster is the identity authority; unresolved identities stay held.
-- **Competitors:** competitor data are team-level only.
-- **No invented data:** no fabricated results or assumed values. Discrepancies are recorded, never corrected silently.
-- **Clippd:** collection stays paused until Clippd grants written permission or API access (`docs/clippd-access.md`).
+Full guidelines: `docs/contributing.md`. Documentation index: `docs/index.md`.
