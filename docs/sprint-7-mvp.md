@@ -40,7 +40,7 @@ No P1 feature was added this sprint: the P1 items already existed and worked, an
 ## 3. What was built
 
 - **Sign-in (dashboard):** Clerk's Next.js SDK behind the existing token seam. `src/proxy.ts` requires a signed-in user on every page except `/sign-in` and `/sign-up` (invitations). The dashboard's server asks Clerk once per page render for the user's `asa-golf-api` token (60 s) and sends it to the API; the browser never sees it. Without both Clerk keys the dashboard refuses to start Clerk ("sign-in is not configured") rather than falling back to Clerk's keyless mode. The `(dashboard)` and `(auth)` route groups keep the URLs unchanged.
-- **Production UX:** error states without commands or internal messages, the API's request id as a reference, a 15-second API timeout, the signed-in user's name and menu (sign out) in the sidebar and the phone header, security headers, `noindex` and a `robots.txt` that disallows everything.
+- **Production UX:** error states without commands or internal messages, the API's request id as a reference, a 15-second API timeout, the signed-in user's name and menu (sign out) in the sidebar and the phone header, security headers, `noindex` and a `robots.txt` that disallows everything (readable without signing in: a preview deployment showed it was first caught by the sign-in proxy, fixed and tested).
 - **Clerk application:** "ASA Golf", development instance, invitation-only sign-up, the `asa-golf-api` JWT template, two `+clerk_test` accounts for automated tests (`docs/security.md`, "Clerk set-up").
 - **API on Vercel:** `api/index.py` (Vercel's FastAPI entrypoint), Python 3.12, `vercel.json`, `.vercelignore` (uploads only the API; never `.env`), and `ASA_GOLF_ALLOW_VERCEL_HOSTS` so each deployment answers its own host names. No other API change; the contract stays v1.3.
 - **Deployment:** two Vercel projects with their variables (secrets as sensitive variables), deployed and verified (`docs/deployment.md`).
@@ -48,6 +48,7 @@ No P1 feature was added this sprint: the P1 items already existed and worked, an
   - Tokens minted by the dashboard's server carry no `azp`, so `ASA_GOLF_OIDC_AUTHORIZED_PARTIES` must stay empty (the earlier documentation said to set it).
   - Vercel's Python runtime already supplies the real client address, so no trusted proxies are configured.
   - Clerk's testing token aborts the cross-site redirect that a signed-out visit takes on a deployed development instance; the signed-out test runs as a plain browser.
+  - CLI deployments carry no git commit, so each one records it with `--meta commit=…`; the deployments API shows which commit is live.
 - **Documentation:** the README rewritten for a developer new to the project; deployment, operations, security, architecture, testing, runbooks, ADR-003 and both `.env.example` files updated.
 
 ## 4. MVP feature inventory
@@ -87,18 +88,37 @@ Browser ──HTTPS──> asa-golf-dashboard (Vercel, Next.js) ──HTTPS + Be
 | Lint, types, secret scans | ruff, mypy, `check_secrets.sh`, gitleaks over the full history: clean |
 | Dashboard unit and component | 34 passed (26 before); `src/lib` 93% of lines (gate 80%) |
 | Dashboard end to end (production build, real API, PostgreSQL through the read-only role, three screen sizes) | 15 passed |
-| Sign-in end to end, local (real Clerk, API in oidc mode) | 5 passed |
-| Sign-in end to end, **against the deployment** | 5 passed; plus player, event and not-found pages checked as the coach |
+| Sign-in end to end, local (real Clerk, API in oidc mode) | 6 passed |
+| Sign-in end to end, **against the deployment** | 6 passed on the final production deployment; plus player, event and not-found pages checked as the coach |
 | Production builds | `next build` (both modes); Vercel's own builders for both projects (offline `vercel build`, then on Vercel) |
 | Deployed API checks | `livez` and `readyz` 200; data routes 401 without or with a forged token; docs off; security headers present; real client addresses in the logs |
-| CI on GitHub | Green on the Sprint 6 branch (runs 30, 31). The Sprint 7 branch runs CI when pushed |
+| CI on GitHub | Green on the Sprint 6 branch (runs 30, 31) and on the Sprint 7 branch (run 32 on `6fa59c1`, all five jobs; later pushes run it again) |
 
 ## 7. Git and pull requests
 
-See the final status in the sprint report given to the project manager; at the time of writing:
-- **Sprint 6:** `feat/sprint6-production-readiness` (CI green), still to be merged into `main` through a pull request.
-- **Sprint 7:** `feat/sprint7-mvp`, built on the Sprint 6 branch, to be merged after it.
-- **The production deployment** was built from the Sprint 7 branch. After the merges it must be redeployed from `main` (`docs/deployment.md`, "Deploying") so that production matches `main`.
+State on 2026-12-23:
+
+| Branch | State |
+|---|---|
+| `main` | `dd2dc03`, unchanged this sprint; CI green |
+| `feat/sprint6-production-readiness` | The 14 Sprint 6 commits and the closure record (`4386a49`); CI green. Not merged |
+| `feat/sprint7-mvp` | Sprint 6 plus this sprint's work; CI green. Not merged. Production is deployed from its head (each deployment's `meta.commit`) |
+| The seven earlier feature branches | Deleted after checking that `main` contains every commit |
+
+**Not merged, because no pull request could be opened:** the GitHub CLI never got a login (four device codes expired unapproved), and the session had no other way to create pull requests. Pushing straight to `main` would skip the reviewed-pull-request rule, so it was not done. To finish, with a GitHub login that can write to the repository:
+
+```
+gh pr create --base main --head feat/sprint6-production-readiness --title "Sprint 6: production readiness, and its closure" --body-file <Sprint 6 description>
+gh pr create --base main --head feat/sprint7-mvp --title "Sprint 7: the deployed MVP (Clerk sign-in, Vercel, README)" --body-file <Sprint 7 description>
+# after "All required checks" passes on each, and the project manager authorizes:
+gh pr merge <Sprint 6 number> --merge          # first: merge commit, no squash or rebase
+gh pr merge <Sprint 7 number> --merge          # then; it now shows only Sprint 7's commits
+git switch main && git pull                     # then redeploy from main: docs/deployment.md, "Deploying"
+gh api -X DELETE repos/AnikMajumdar/ASAGolf/git/refs/heads/feat/sprint6-production-readiness   # after both merges
+gh api -X DELETE repos/AnikMajumdar/ASAGolf/git/refs/heads/feat/sprint7-mvp
+```
+
+Without the CLI: open https://github.com/AnikMajumdar/ASAGolf/compare/main...feat/sprint6-production-readiness?expand=1 (then the same for `feat/sprint7-mvp`), and use "Create a merge commit". Merging both leaves `main` with the same tree as the Sprint 7 head that production runs; redeploying from `main` then records `main`'s commit.
 
 ## 8. Outstanding requirements (need a person)
 

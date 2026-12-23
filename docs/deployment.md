@@ -7,7 +7,7 @@ Status (2026-12-23): **deployed on Vercel for testing by invited staff**, with C
 | Dashboard | https://asa-golf-dashboard.vercel.app | `asa-golf-dashboard` (root directory `frontend/`) |
 | API | https://asa-golf-api.vercel.app (`/api/v1/…`) | `asa-golf-api` (repository root) |
 
-Both projects are on the project owner's Vercel account (Hobby plan), in region `cle1` (Cleveland, next to Neon's `us-east-2`). They deploy from the Vercel CLI; neither is connected to GitHub, so a push does not deploy anything.
+Both projects are on the project owner's Vercel account (Hobby plan), in region `cle1` (Cleveland, next to Neon's `us-east-2`). They deploy from the Vercel CLI; neither is connected to GitHub, so a push does not deploy anything, and Vercel records no git commit by itself: each deployment carries the commit it was built from in its metadata (`--meta commit=…`, below).
 
 ## Components
 
@@ -92,12 +92,13 @@ Deploy from a clean checkout of the commit you mean to release (normally `main`)
 
 ```
 git switch main && git pull && git status --short        # must print nothing
-npx vercel deploy --yes                                    # API preview: prints its URL
-(cd frontend && npx vercel deploy --yes)                   # dashboard preview
+SHA=$(git rev-parse HEAD)
+npx vercel deploy --yes --meta commit=$SHA --meta branch=main                   # API preview: prints its URL
+(cd frontend && npx vercel deploy --yes --meta commit=$SHA --meta branch=main)  # dashboard preview
 ```
 
 1. **Check the previews.** Deployment URLs other than the production domains are behind Vercel Authentication (the account's members only; checked 2026-12-23: they redirect to Vercel's login): `npx vercel curl <preview url>/api/v1/readyz` for the API. The dashboard preview calls the production API (its `ASA_GOLF_API_URL`); to test an API change first, deploy the dashboard preview with `--env ASA_GOLF_API_URL=<API preview URL>` and test through `npx vercel curl`.
-2. **Promote** the tested previews, API first: `npx vercel promote <API preview URL>`, then `(cd frontend && npx vercel promote <dashboard preview URL>)`. Or deploy straight to production with `npx vercel deploy --prod --yes`.
+2. **Promote** the tested previews, API first: `npx vercel promote <API preview URL> --yes`, then `(cd frontend && npx vercel promote <dashboard preview URL> --yes)`. On Hobby, promoting builds a new production deployment from the preview (with the production variables); the metadata is kept. Or deploy straight to production with `npx vercel deploy --prod --yes --meta commit=$SHA`.
 3. **Verify production:**
    - `curl https://asa-golf-api.vercel.app/api/v1/livez` → `200 {"status":"ok"}`; `/readyz` → `200 {"status":"ready"}`; `/seasons` without a token → `401 not_authenticated`.
    - The sign-in tests against the deployment (they create no data; they sign in as the Clerk test accounts):
@@ -106,7 +107,7 @@ npx vercel deploy --yes                                    # API preview: prints
      cd frontend && E2E_BASE_URL=https://asa-golf-dashboard.vercel.app E2E_API_URL=https://asa-golf-api.vercel.app npm run e2e:auth
      ```
 
-   - `npx vercel inspect <production URL>` shows the deployment and its git commit.
+   - **Which commit is live:** `npx vercel api /v13/deployments/asa-golf-dashboard.vercel.app` (and the same for `asa-golf-api.vercel.app`) shows `meta.commit`; it must be the released commit. (`vercel inspect` does not show it.)
 
 The build itself is checked by Vercel's builders; it can be reproduced offline with `npx vercel build` in a copy of the uploaded files (`.vercelignore` lists what is left out).
 

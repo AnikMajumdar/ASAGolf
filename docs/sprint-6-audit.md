@@ -135,4 +135,4 @@ Sprint 6 was closed by re-checking GitHub, the repository, Neon and every test s
   - Neon console: turn off the Data API and Neon Auth (no console access during closure).
   - GitHub: branch protection on `main` (repository administrator).
   - Hosting approval, Clerk invitations and athlete policy: carried into Sprint 7.
-- **Obsolete branches:** the seven merged branches above can be deleted once the Sprint 6 pull request is merged; their pull requests keep their history.
+- **Obsolete branches:** the seven branches above were deleted on 2026-12-23, each after checking that `main` contains all of its commits; their pull requests keep their history.
