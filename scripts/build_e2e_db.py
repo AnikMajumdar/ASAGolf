@@ -4,7 +4,8 @@
     uv run python scripts/build_e2e_db.py postgresql+psycopg://USER:PASSWORD@localhost/asa_golf_e2e
 
 It loads the two saved Clippd tournament pages and the 17 official-PDF records with the committed review
-decisions, through the recorded loaders, so the result holds the same data as Neon plus a load history. A SQLite file
+decisions, through the recorded loaders: the same tournaments, rounds, team results and historical records as Neon
+(Neon also lists the two Clippd player-view pages among its source documents), plus a load history. A SQLite file
 is recreated from the models; a PostgreSQL database (which must be a disposable one) gets the real migrations first.
 It needs no credentials beyond the target and writes nothing else. Running it again changes nothing.
 """

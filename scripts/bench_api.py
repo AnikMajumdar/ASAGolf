@@ -11,16 +11,19 @@ import json
 import statistics
 import sys
 import time
+from dataclasses import replace
 
 from fastapi.testclient import TestClient
 from sqlalchemy import event
 
 from asa_golf.api import create_app
+from asa_golf.api.settings import ApiSettings, RateLimitSettings
 
 
 def main() -> None:
     out, runs = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 7
-    app = create_app()
+    # Rate limits off: the benchmark sends many requests as one user on purpose.
+    app = create_app(settings=replace(ApiSettings.from_env(), rate_limits=RateLimitSettings(enabled=False)))
     client = TestClient(app, base_url="http://127.0.0.1:8000", client=("127.0.0.1", 50000))
     client.get("/api/v1/health")
     counter = {"n": 0}
