@@ -55,7 +55,7 @@ sequenceDiagram
   D-->>A: rows
   A->>A: analytics (asa_golf.analytics) → envelope {data, meta}
   A-->>N: 200 JSON (X-Request-ID, no-store)
-  N-->>B: streamed HTML; error states for 401 / 403 / 429 / 503
+  N-->>B: streamed HTML, with error states for 401, 403, 429 and 503
 ```
 
 - **Browser:** it never calls the API, so no CORS headers are sent and no token reaches the browser.
