@@ -29,8 +29,8 @@ cp .env.example .env    # then set DATABASE_URL in .env
 | Variable | Used by | Notes |
 |---|---|---|
 | `DATABASE_URL` | Alembic, ingest, report | `postgresql+psycopg://USER:PASSWORD@HOST/DBNAME?sslmode=require`. Keep it only in `.env`, which is git-ignored. Never commit or print it. |
-| `ASA_GOLF_API_DATABASE_URL` | Local API | The API's read-only Neon role, created 2026-12-20 (see [docs/api-security.md](docs/api-security.md)). Keep it only in `.env`. Without it the API falls back to `DATABASE_URL`. |
-| `ASA_GOLF_AUTH_MODE` | Local API | `local` (default; no credentials, this machine only) or `oidc` (bearer tokens from Clerk; also set `ASA_GOLF_OIDC_ISSUER`, `ASA_GOLF_OIDC_AUDIENCE`, `ASA_GOLF_OIDC_JWKS_URL`). See [docs/api-security.md](docs/api-security.md). |
+| `ASA_GOLF_API_DATABASE_URL` | Local API | The API's read-only Neon role, created 2026-12-20 (see [docs/security.md](docs/security.md)). Keep it only in `.env`. Without it the API falls back to `DATABASE_URL`. |
+| `ASA_GOLF_AUTH_MODE` | Local API | `local` (default; no credentials, this machine only) or `oidc` (bearer tokens from Clerk; also set `ASA_GOLF_OIDC_ISSUER`, `ASA_GOLF_OIDC_AUDIENCE`, `ASA_GOLF_OIDC_JWKS_URL`). See [docs/security.md](docs/security.md). |
 | `ASA_GOLF_TEST_DATABASE_URL` | PostgreSQL integration tests | A disposable database whose name contains `test`. The tests drop and recreate its `public` schema, so never point it at Neon. |
 
 Load `.env` with `uv run --env-file .env …`. The Neon URL contains `&`, so `source .env` does not work.
@@ -109,7 +109,7 @@ The API is for local development only. It is not deployed, and it must not be ex
   is not this machine or whose `Host` header is not `127.0.0.1` or `localhost`, even if it is started on
   another interface. This guard applies in every authentication mode.
 - Authentication: `local` mode (default) needs no credentials. `oidc` mode needs a bearer token from the
-  identity provider with the `coach` or `analyst` role ([docs/api-security.md](docs/api-security.md)).
+  identity provider with the `coach` or `analyst` role ([docs/security.md](docs/security.md)).
 - Database errors return a generic 503 without connection details.
 - Hole-level data and the 2021-23 round totals are served separately: the round totals only under
   `/api/v1/historical`.

@@ -780,6 +780,18 @@
           "message": {
             "title": "Message",
             "type": "string"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Also in the X-Request-ID header and the API's logs; quote it when reporting a problem",
+            "title": "Request Id"
           }
         },
         "required": [
@@ -989,7 +1001,8 @@
             "enum": [
               "ok",
               "unavailable",
-              "not_configured"
+              "not_configured",
+              "busy"
             ],
             "title": "Database",
             "type": "string"
@@ -2369,6 +2382,69 @@
         "title": "LoadItem",
         "type": "object"
       },
+      "Me": {
+        "properties": {
+          "athlete_access": {
+            "enum": [
+              "enabled",
+              "disabled"
+            ],
+            "title": "Athlete Access",
+            "type": "string"
+          },
+          "auth_method": {
+            "enum": [
+              "local",
+              "oidc"
+            ],
+            "title": "Auth Method",
+            "type": "string"
+          },
+          "id": {
+            "description": "The identity provider's user id (local-development in local mode)",
+            "title": "Id",
+            "type": "string"
+          },
+          "permissions": {
+            "description": "What the roles allow now, e.g. read:team, read:players",
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An athlete's own player record, from the verified token",
+            "title": "Player Id"
+          },
+          "roles": {
+            "description": "Known roles from the verified token: admin, coach, analyst, athlete",
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "auth_method",
+          "roles",
+          "permissions",
+          "athlete_access",
+          "player_id"
+        ],
+        "title": "Me",
+        "type": "object"
+      },
       "Meta": {
         "properties": {
           "data_version": {
@@ -2899,6 +2975,88 @@
         "title": "PlayerTrend",
         "type": "object"
       },
+      "PoolStatus": {
+        "properties": {
+          "checked_out": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Connections in use now",
+            "title": "Checked Out"
+          },
+          "idle": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Open connections waiting in the pool",
+            "title": "Idle"
+          },
+          "max_overflow": {
+            "title": "Max Overflow",
+            "type": "integer"
+          },
+          "overflow": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Connections beyond size in use now (negative while the pool fills)",
+            "title": "Overflow"
+          },
+          "size": {
+            "description": "Configured connections kept open",
+            "title": "Size",
+            "type": "integer"
+          },
+          "timeout_seconds": {
+            "title": "Timeout Seconds",
+            "type": "number"
+          }
+        },
+        "required": [
+          "size",
+          "max_overflow",
+          "timeout_seconds",
+          "checked_out",
+          "idle",
+          "overflow"
+        ],
+        "title": "PoolStatus",
+        "type": "object"
+      },
+      "Probe": {
+        "description": "Liveness (`ok`) or readiness (`ready`, `not_ready`). No token needed; no other detail is given.",
+        "properties": {
+          "status": {
+            "enum": [
+              "ok",
+              "ready",
+              "not_ready"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "Probe",
+        "type": "object"
+      },
       "Proportion": {
         "description": "A rate (count / n). The interval is a Wilson interval on the design-effect-adjusted sample size.",
         "properties": {
@@ -2974,6 +3132,38 @@
           "status"
         ],
         "title": "Proportion",
+        "type": "object"
+      },
+      "RateLimitStatus": {
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "instances": {
+            "title": "Instances",
+            "type": "integer"
+          },
+          "per_instance": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Each class's limit on this instance: requests/period:burst",
+            "title": "Per Instance",
+            "type": "object"
+          },
+          "tracked_buckets": {
+            "title": "Tracked Buckets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "instances",
+          "per_instance",
+          "tracked_buckets"
+        ],
+        "title": "RateLimitStatus",
         "type": "object"
       },
       "RoundConsistency": {
@@ -3232,6 +3422,73 @@
           "round_rank"
         ],
         "title": "RoundVsField",
+        "type": "object"
+      },
+      "Runtime": {
+        "properties": {
+          "api_version": {
+            "title": "Api Version",
+            "type": "string"
+          },
+          "athlete_access": {
+            "enum": [
+              "enabled",
+              "disabled"
+            ],
+            "title": "Athlete Access",
+            "type": "string"
+          },
+          "auth_mode": {
+            "enum": [
+              "local",
+              "oidc"
+            ],
+            "title": "Auth Mode",
+            "type": "string"
+          },
+          "database_pool": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PoolStatus"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None until the first request opens the pool"
+          },
+          "environment": {
+            "enum": [
+              "local",
+              "staging"
+            ],
+            "title": "Environment",
+            "type": "string"
+          },
+          "rate_limits": {
+            "$ref": "#/components/schemas/RateLimitStatus"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "uptime_seconds": {
+            "title": "Uptime Seconds",
+            "type": "number"
+          }
+        },
+        "required": [
+          "api_version",
+          "environment",
+          "auth_mode",
+          "athlete_access",
+          "started_at",
+          "uptime_seconds",
+          "database_pool",
+          "rate_limits"
+        ],
+        "title": "Runtime",
         "type": "object"
       },
       "Scorecard": {
@@ -4666,19 +4923,126 @@
     },
     "securitySchemes": {
       "HTTPBearer": {
-        "description": "Access token from the university identity provider (oidc mode)",
+        "description": "Access token from the identity provider (oidc mode)",
         "scheme": "bearer",
         "type": "http"
       }
     }
   },
   "info": {
-    "description": "Read-only analytics for UC Davis women's golf.\n\n* Individual data covers UC Davis roster players only. Other schools appear only as teams.\n* Hole-level analytics use rounds with hole-by-hole scores only.\n* `/historical` serves the 2021-22 and 2022-23 official results, which have round totals only. They never enter\n  hole-level analytics. UC Davis results whose identity is held appear only as an event's `unresolved_entries`.\n* Local only: requests from other machines are refused. With `ASA_GOLF_AUTH_MODE=oidc`, every request also needs\n  a bearer access token from the identity provider with the `coach` or `analyst` role.\n* Every statistic carries its sample size (`n`, `n_clusters`), a `status` (`ok`, `insufficient`, `no_data`)\n  and `warnings`. Do not show intervals unless the status is `ok`.\n* `meta.data_version` changes only when the data changes (see `/dataset`). Paged lists carry `meta.pagination`.\n* Unknown query parameters are refused with `422 unknown_parameter`, so a misspelt filter never returns\n  unfiltered data.\n",
+    "description": "Read-only analytics for UC Davis women's golf.\n\n* Individual data covers UC Davis roster players only. Other schools appear only as teams.\n* Hole-level analytics use rounds with hole-by-hole scores only.\n* `/historical` serves the 2021-22 and 2022-23 official results, which have round totals only. They never enter\n  hole-level analytics. UC Davis results whose identity is held appear only as an event's `unresolved_entries`.\n* Access: in the `local` environment, requests from other machines are refused. With `ASA_GOLF_AUTH_MODE=oidc`, every\n  route except `/livez` and `/readyz` needs a bearer access token, and each route needs a permission that the token's\n  roles grant (`/me` shows them; the matrix is in docs/security.md). Athlete access is off until approved.\n* Rate limits per user and per client address; `429 rate_limited` carries `Retry-After`.\n* Every statistic carries its sample size (`n`, `n_clusters`), a `status` (`ok`, `insufficient`, `no_data`)\n  and `warnings`. Do not show intervals unless the status is `ok`.\n* `meta.data_version` changes only when the data changes (see `/dataset`). Paged lists carry `meta.pagination`.\n* Unknown query parameters are refused with `422 unknown_parameter`, so a misspelt filter never returns\n  unfiltered data.\n* Every response has an `X-Request-ID`; errors repeat it as `error.request_id`.\n",
     "title": "ASA Golf Analytics API",
-    "version": "1.2.0"
+    "version": "1.3.0"
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/runtime": {
+      "get": {
+        "description": "The running instance's configuration and load: database pool use and rate limits. No secrets.",
+        "operationId": "admin_runtime_api_v1_admin_runtime_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Runtime"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "oidc mode: missing, invalid or expired access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown player, tournament, course or historical event"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid or unknown parameter"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Admin Runtime",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/courses/{course_id}/holes": {
       "get": {
         "description": "UC Davis scoring on each hole of one course across tournaments, and the holes ranked by difficulty.",
@@ -4784,6 +5148,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -4802,7 +5176,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -4824,6 +5198,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -4832,7 +5226,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -4861,6 +5255,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -4879,7 +5283,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -4901,6 +5305,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -4909,7 +5333,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -4938,6 +5362,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -4956,7 +5390,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -4977,6 +5411,26 @@
               }
             },
             "description": "Invalid or unknown parameter"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
           },
           "503": {
             "content": {
@@ -5082,6 +5536,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -5100,7 +5564,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -5122,6 +5586,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -5130,7 +5614,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -5173,6 +5657,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -5191,7 +5685,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -5213,6 +5707,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -5221,7 +5735,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -5301,6 +5815,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -5319,7 +5843,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -5341,6 +5865,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -5349,7 +5893,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -5413,6 +5957,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -5431,7 +5985,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -5453,6 +6007,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -5461,7 +6035,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -5472,6 +6046,220 @@
         "summary": "Historical Player",
         "tags": [
           "historical"
+        ]
+      }
+    },
+    "/api/v1/livez": {
+      "get": {
+        "description": "Liveness for the host's health check: the process answers. No token needed; the database is not asked.",
+        "operationId": "livez_api_v1_livez_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probe"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "oidc mode: missing, invalid or expired access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown player, tournament, course or historical event"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid or unknown parameter"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Livez",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "description": "Who the API takes the caller to be, from the verified token, and what the caller's roles allow now. The\ndashboard uses it to choose what to show; the API itself enforces every permission on every route.",
+        "operationId": "me_api_v1_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "oidc mode: missing, invalid or expired access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown player, tournament, course or historical event"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid or unknown parameter"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Me",
+        "tags": [
+          "system"
         ]
       }
     },
@@ -5513,6 +6301,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -5531,7 +6329,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -5553,6 +6351,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -5561,7 +6379,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -5644,6 +6462,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -5662,7 +6490,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -5684,6 +6512,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -5692,7 +6540,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -5756,6 +6604,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -5774,7 +6632,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -5796,6 +6654,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -5804,7 +6682,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -5868,6 +6746,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -5886,7 +6774,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -5908,6 +6796,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -5916,7 +6824,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -5927,6 +6835,113 @@
         "summary": "Player Trends",
         "tags": [
           "players"
+        ]
+      }
+    },
+    "/api/v1/readyz": {
+      "get": {
+        "description": "Readiness: the database answers. No token needed and no detail given (see /health). Cached for two seconds.",
+        "operationId": "readyz_api_v1_readyz_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probe"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "oidc mode: missing, invalid or expired access token"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown player, tournament, course or historical event"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid or unknown parameter"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Probe"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Readyz",
+        "tags": [
+          "system"
         ]
       }
     },
@@ -5945,6 +6960,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -5963,7 +6988,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -5985,6 +7010,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -5993,7 +7038,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -6045,6 +7090,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -6063,7 +7118,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -6085,6 +7140,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -6093,7 +7168,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -6186,6 +7261,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -6204,7 +7289,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -6226,6 +7311,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -6234,7 +7339,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -6346,6 +7451,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -6364,7 +7479,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -6386,6 +7501,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -6394,7 +7529,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -6512,6 +7647,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -6530,7 +7675,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -6552,6 +7697,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -6560,7 +7725,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -6656,6 +7821,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -6674,7 +7849,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -6696,6 +7871,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -6704,7 +7899,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -6802,6 +7997,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -6820,7 +8025,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -6842,6 +8047,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -6850,7 +8075,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -6930,6 +8155,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -6948,7 +8183,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -6970,6 +8205,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -6978,7 +8233,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -7062,6 +8317,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -7080,7 +8345,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -7102,6 +8367,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -7110,7 +8395,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [
@@ -7153,6 +8438,16 @@
             },
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "staging: the Host header is not an allowed host name (invalid_host)"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -7171,7 +8466,7 @@
                 }
               }
             },
-            "description": "Request not made on this machine (local_only), or no role that may read"
+            "description": "local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden)"
           },
           "404": {
             "content": {
@@ -7193,6 +8488,26 @@
             },
             "description": "Invalid or unknown parameter"
           },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unexpected error (internal_error); no details are given"
+          },
           "503": {
             "content": {
               "application/json": {
@@ -7201,7 +8516,7 @@
                 }
               }
             },
-            "description": "Database not configured or unreachable, or identity provider unreachable"
+            "description": "Database not configured, unreachable or busy, or identity provider unreachable"
           }
         },
         "security": [

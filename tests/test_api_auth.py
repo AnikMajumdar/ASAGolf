@@ -1,42 +1,19 @@
 """Authentication: local development mode and OIDC bearer tokens (with locally generated keys; no network)."""
 
-import json
 import time
 from types import SimpleNamespace
 
 import jwt
 import pytest
-from cryptography.hazmat.primitives.asymmetric import ec, rsa
 from fastapi.testclient import TestClient
-from jwt.algorithms import RSAAlgorithm
+from oidc_tokens import (AUDIENCE, EC_KEY, ISSUER, LOCAL, OTHER_KEY, PUBLISHED_KEY, SETTINGS, SIGNING_KEY, published,
+                         token)
 from sqlalchemy import create_engine
 from sqlalchemy.pool import StaticPool
 
 from asa_golf.api import create_app
 from asa_golf.api.security import JWKS_CACHE_SECONDS, Authenticator, AuthError, AuthSettings, OidcSettings, TokenVerifier
 from asa_golf.models import Base
-
-ISSUER = "https://idp.example.edu/"
-AUDIENCE = "asa-golf-api"
-LOCAL = {"base_url": "http://127.0.0.1:8000", "client": ("127.0.0.1", 50000)}
-SIGNING_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-OTHER_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-EC_KEY = ec.generate_private_key(ec.SECP256R1())
-SETTINGS = AuthSettings("oidc", OidcSettings(issuer=ISSUER, audience=AUDIENCE, jwks_url="https://idp.example.edu/keys"))
-
-
-def published(private_key, kid: str) -> dict:
-    """The public half of an RSA key as the identity provider publishes it (a JWK)."""
-    return {**json.loads(RSAAlgorithm.to_jwk(private_key.public_key())), "kid": kid, "alg": "RS256", "use": "sig"}
-
-
-PUBLISHED_KEY = jwt.PyJWK.from_dict(published(SIGNING_KEY, "key-1"))
-
-
-def token(key=SIGNING_KEY, algorithm="RS256", kid="key-1", **claims) -> str:
-    now = int(time.time())
-    payload = {"sub": "staff-1", "iss": ISSUER, "aud": AUDIENCE, "iat": now, "exp": now + 300, "roles": ["coach"], **claims}
-    return jwt.encode({k: v for k, v in payload.items() if v is not None}, key, algorithm=algorithm, headers={"kid": kid})
 
 
 def app_with(signing_key):

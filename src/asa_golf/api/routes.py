@@ -9,6 +9,8 @@ the hole-level routes. Results whose identity is held appear only in an event's 
 """
 
 import re
+import threading
+import time
 from collections import defaultdict
 from datetime import date, datetime, timezone
 from typing import Annotated, Any, Literal
@@ -20,6 +22,7 @@ from fastapi.routing import APIRoute
 from pydantic import BaseModel
 from sqlalchemy import select, text
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 from sqlalchemy.orm import Session
 
 from ..analytics import (
@@ -62,9 +65,12 @@ from ..queries import (
     load_team_results,
     season_overview,
 )
+from .authorization import permissions_for
 from .database import DatabaseNotConfigured, get_engine, get_session, open_read_only_session
+from .errors import ApiError
 from .models import (
     Coverage,
+    DatabaseState,
     Dataset,
     DatasetStatus,
     Envelope,
@@ -75,11 +81,16 @@ from .models import (
     HistoricalPlayerEvent,
     HistoricalPlayerItem,
     HistoricalPlayerOut,
+    Me,
     Meta,
     Pagination,
     PlayerItem,
     PlayerList,
     PlayerSummaryOut,
+    PoolStatus,
+    Probe,
+    RateLimitStatus,
+    Runtime,
     SeasonCoverage,
     SeasonItem,
     TeamPeriodSummary,
@@ -88,27 +99,27 @@ from .models import (
     TimelineRound,
     TournamentItem,
 )
-from .security import current_viewer
 
-API_VERSION = "1.2.0"
+API_VERSION = "1.3.0"
 SEASON_PATTERN = re.compile(r"^\d{4}-\d{2}$")
 ID_PATTERN = r"^[A-Za-z0-9:_-]{1,40}$"
 EVENT_ID_PATTERN = r"^\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,100}$"
 DEFAULT_LIMIT, MAX_LIMIT = 100, 500
+READINESS_CACHE_SECONDS = 2.0  # probes may come often; the database is asked at most this often
 
 ERRORS: dict[int | str, dict[str, Any]] = {
+    400: {"model": ErrorResponse, "description": "staging: the Host header is not an allowed host name (invalid_host)"},
     401: {"model": ErrorResponse, "description": "oidc mode: missing, invalid or expired access token"},
-    403: {"model": ErrorResponse, "description": "Request not made on this machine (local_only), or no role that may read"},
+    403: {"model": ErrorResponse, "description": "local environment: request not made on this machine (local_only); "
+                                                 "or the account's roles do not allow this resource (forbidden)"},
     404: {"model": ErrorResponse, "description": "Unknown player, tournament, course or historical event"},
     422: {"model": ErrorResponse, "description": "Invalid or unknown parameter"},
-    503: {"model": ErrorResponse, "description": "Database not configured or unreachable, or identity provider unreachable"},
+    429: {"model": ErrorResponse, "description": "Rate limit reached (rate_limited); the Retry-After header gives "
+                                                 "the seconds to wait"},
+    500: {"model": ErrorResponse, "description": "Unexpected error (internal_error); no details are given"},
+    503: {"model": ErrorResponse, "description": "Database not configured, unreachable or busy, or identity "
+                                                 "provider unreachable"},
 }
-
-
-class ApiError(Exception):
-    def __init__(self, status_code: int, code: str, message: str):
-        super().__init__(message)
-        self.status_code, self.code, self.message = status_code, code, message
 
 
 def _query_names(dependant: Dependant) -> frozenset[str]:
@@ -138,8 +149,7 @@ def reject_unknown_parameters(request: Request) -> None:
         raise ApiError(422, "unknown_parameter", f"unknown query parameter: {', '.join(unknown)} (accepted: {accepted})")
 
 
-router = APIRouter(prefix="/api/v1", dependencies=[Depends(current_viewer), Depends(reject_unknown_parameters)],
-                   responses=ERRORS)
+router = APIRouter(prefix="/api/v1", responses=ERRORS)
 
 
 class HoleReport(BaseModel):
@@ -201,19 +211,92 @@ def require_tournament(session: Session, tournament_id: str) -> dict:
     return found[0]
 
 
-@router.get("/health", response_model=Health, responses={503: {"model": Health}}, tags=["system"])
-def health(request: Request) -> Health | JSONResponse:
-    """Liveness and database reachability. Returns 503 with status 'degraded' when the database is unavailable."""
+def _database_state(request: Request) -> DatabaseState:
     try:
         with open_read_only_session(get_engine(request)) as session:
             session.execute(text("select 1"))
     except DatabaseNotConfigured:
-        return JSONResponse(status_code=503, content=Health(status="degraded", database="not_configured",
-                                                            api_version=API_VERSION).model_dump())
+        return "not_configured"
+    except PoolTimeout:
+        return "busy"
     except SQLAlchemyError:
-        return JSONResponse(status_code=503, content=Health(status="degraded", database="unavailable",
+        return "unavailable"
+    return "ok"
+
+
+@router.get("/livez", response_model=Probe, tags=["system"], openapi_extra={"security": []})
+def livez() -> Probe:
+    """Liveness for the host's health check: the process answers. No token needed; the database is not asked."""
+    return Probe(status="ok")
+
+
+_readiness_lock = threading.Lock()
+
+
+@router.get("/readyz", response_model=Probe, responses={503: {"model": Probe}}, tags=["system"],
+            openapi_extra={"security": []})
+def readyz(request: Request) -> Probe | JSONResponse:
+    """Readiness: the database answers. No token needed and no detail given (see /health). Cached for two seconds."""
+    state = request.app.state
+    with _readiness_lock:
+        checked_at, ready = getattr(state, "readiness", (float("-inf"), False))
+        if time.monotonic() - checked_at > READINESS_CACHE_SECONDS:
+            ready = _database_state(request) == "ok"
+            state.readiness = (time.monotonic(), ready)
+    if ready:
+        return Probe(status="ready")
+    return JSONResponse(status_code=503, content=Probe(status="not_ready").model_dump())
+
+
+@router.get("/health", response_model=Health, responses={503: {"model": Health}}, tags=["system"])
+def health(request: Request) -> Health | JSONResponse:
+    """Liveness and database reachability. Returns 503 with status 'degraded' when the database is unavailable."""
+    database = _database_state(request)
+    if database != "ok":
+        return JSONResponse(status_code=503, content=Health(status="degraded", database=database,
                                                             api_version=API_VERSION).model_dump())
     return Health(status="ok", database="ok", api_version=API_VERSION)
+
+
+@router.get("/me", response_model=Me, tags=["system"])
+def me(request: Request) -> Me:
+    """Who the API takes the caller to be, from the verified token, and what the caller's roles allow now. The
+    dashboard uses it to choose what to show; the API itself enforces every permission on every route."""
+    viewer, athlete_access = request.state.viewer, request.app.state.settings.athlete_access
+    return Me(id=viewer.id, auth_method=viewer.auth_method, roles=list(viewer.roles),
+              permissions=sorted(permissions_for(viewer, athlete_access)),
+              athlete_access="enabled" if athlete_access else "disabled", player_id=viewer.player_id)
+
+
+def _pool_status(request: Request) -> PoolStatus | None:
+    engine, pool_settings = request.app.state.engine, request.app.state.settings.pool
+    if engine is None:
+        return None
+    pool = engine.pool
+
+    def count(name: str) -> int | None:
+        method = getattr(pool, name, None)
+        return method() if callable(method) else None
+
+    return PoolStatus(size=pool_settings.size, max_overflow=pool_settings.max_overflow,
+                      timeout_seconds=pool_settings.timeout_seconds, checked_out=count("checkedout"),
+                      idle=count("checkedin"), overflow=count("overflow"))
+
+
+@router.get("/admin/runtime", response_model=Runtime, tags=["admin"])
+def admin_runtime(request: Request) -> Runtime:
+    """The running instance's configuration and load: database pool use and rate limits. No secrets."""
+    state = request.app.state
+    settings, limiter = state.settings, state.rate_limiter
+    return Runtime(
+        api_version=API_VERSION, environment=settings.environment, auth_mode=state.authenticator.mode,
+        athlete_access="enabled" if settings.athlete_access else "disabled", started_at=state.started_at,
+        uptime_seconds=round((datetime.now(timezone.utc) - state.started_at).total_seconds(), 1),
+        database_pool=_pool_status(request),
+        rate_limits=RateLimitStatus(enabled=settings.rate_limits.enabled, instances=settings.rate_limits.instances,
+                                    per_instance={c: str(settings.rate_limits.rate(c)) for c in settings.rate_limits.rates},
+                                    tracked_buckets=len(limiter.store)),
+    )
 
 
 @router.get("/seasons", response_model=Envelope[list[SeasonItem]], tags=["catalog"])

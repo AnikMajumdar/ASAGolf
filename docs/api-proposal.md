@@ -3,7 +3,7 @@
 Status (2026-12-20):
 - Implemented for **local development** with FastAPI (`src/asa_golf/api/`). It is not deployed; deployment requirements are in `docs/deployment.md`.
 - Read-only, served only to requests made on the same machine.
-- Authentication and the read-only database role are in `docs/api-security.md`.
+- Authentication and the read-only database role are in `docs/security.md`.
 
 This is the contract the dashboard (`frontend/`) consumes; it reads data only through these routes, never from database tables. The dashboard calls the API from its server and generates its TypeScript types from `/api/v1/openapi.json` (`scripts/export_openapi.py`, `npm run gen:api`); CI fails when they drift. Versions 1.1 and 1.2 only add routes, fields and parameters, except that 1.2 refuses unknown query parameters (see below).
 
@@ -172,5 +172,5 @@ When the filters are valid but select nothing, the response is 200 with empty li
 
 - **Deployment:** hosting, HTTPS, CORS, rate limiting and the remaining items in `docs/deployment.md`.
 - **Athlete access:** the `player` role is refused until the project manager decides how athletes see their own data.
-- **Load history on Neon:** migration `c364d60a1537` and `GRANT SELECT ON data_load` need the project manager's authorization (`docs/api-security.md`). Until then the API reports `version_basis: "source_documents"`.
+- **Load history on Neon:** migration `c364d60a1537` and `GRANT SELECT ON data_load` need the project manager's authorization (`docs/security.md`). Until then the API reports `version_basis: "source_documents"`.
 - **Historical player analytics** beyond round-total averages: hole-level statistics do not exist for those seasons.

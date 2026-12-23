@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/admin/runtime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Runtime
+         * @description The running instance's configuration and load: database pool use and rate limits. No secrets.
+         */
+        get: operations["admin_runtime_api_v1_admin_runtime_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/courses/{course_id}/holes": {
         parameters: {
             query?: never;
@@ -145,6 +165,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/livez": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Livez
+         * @description Liveness for the host's health check: the process answers. No token needed; the database is not asked.
+         */
+        get: operations["livez_api_v1_livez_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Me
+         * @description Who the API takes the caller to be, from the verified token, and what the caller's roles allow now. The
+         *     dashboard uses it to choose what to show; the API itself enforces every permission on every route.
+         */
+        get: operations["me_api_v1_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/players": {
         parameters: {
             query?: never;
@@ -217,6 +278,26 @@ export interface paths {
          * @description One player's hole-level rounds in date order, per-tournament comparisons and her scoring trend.
          */
         get: operations["player_trends_api_v1_players__player_id__trends_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/readyz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Readyz
+         * @description Readiness: the database answers. No token needed and no detail given (see /health). Cached for two seconds.
+         */
+        get: operations["readyz_api_v1_readyz_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -700,6 +781,11 @@ export interface components {
             }[] | null;
             /** Message */
             message: string;
+            /**
+             * Request Id
+             * @description Also in the X-Request-ID header and the API's logs; quote it when reporting a problem
+             */
+            request_id?: string | null;
         };
         /** ErrorResponse */
         ErrorResponse: {
@@ -767,7 +853,7 @@ export interface components {
              * Database
              * @enum {string}
              */
-            database: "ok" | "unavailable" | "not_configured";
+            database: "ok" | "unavailable" | "not_configured" | "busy";
             /**
              * Status
              * @enum {string}
@@ -1286,6 +1372,39 @@ export interface components {
              */
             status: "running" | "succeeded" | "partial" | "failed";
         };
+        /** Me */
+        Me: {
+            /**
+             * Athlete Access
+             * @enum {string}
+             */
+            athlete_access: "enabled" | "disabled";
+            /**
+             * Auth Method
+             * @enum {string}
+             */
+            auth_method: "local" | "oidc";
+            /**
+             * Id
+             * @description The identity provider's user id (local-development in local mode)
+             */
+            id: string;
+            /**
+             * Permissions
+             * @description What the roles allow now, e.g. read:team, read:players
+             */
+            permissions: string[];
+            /**
+             * Player Id
+             * @description An athlete's own player record, from the verified token
+             */
+            player_id: number | null;
+            /**
+             * Roles
+             * @description Known roles from the verified token: admin, coach, analyst, athlete
+             */
+            roles: string[];
+        };
         /** Meta */
         Meta: {
             /**
@@ -1484,6 +1603,44 @@ export interface components {
              */
             warnings: string[];
         };
+        /** PoolStatus */
+        PoolStatus: {
+            /**
+             * Checked Out
+             * @description Connections in use now
+             */
+            checked_out: number | null;
+            /**
+             * Idle
+             * @description Open connections waiting in the pool
+             */
+            idle: number | null;
+            /** Max Overflow */
+            max_overflow: number;
+            /**
+             * Overflow
+             * @description Connections beyond size in use now (negative while the pool fills)
+             */
+            overflow: number | null;
+            /**
+             * Size
+             * @description Configured connections kept open
+             */
+            size: number;
+            /** Timeout Seconds */
+            timeout_seconds: number;
+        };
+        /**
+         * Probe
+         * @description Liveness (`ok`) or readiness (`ready`, `not_ready`). No token needed; no other detail is given.
+         */
+        Probe: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "ready" | "not_ready";
+        };
         /**
          * Proportion
          * @description A rate (count / n). The interval is a Wilson interval on the design-effect-adjusted sample size.
@@ -1510,6 +1667,22 @@ export interface components {
              * @default []
              */
             warnings: string[];
+        };
+        /** RateLimitStatus */
+        RateLimitStatus: {
+            /** Enabled */
+            enabled: boolean;
+            /** Instances */
+            instances: number;
+            /**
+             * Per Instance
+             * @description Each class's limit on this instance: requests/period:burst
+             */
+            per_instance: {
+                [key: string]: string;
+            };
+            /** Tracked Buckets */
+            tracked_buckets: number;
         };
         /** RoundConsistency */
         RoundConsistency: {
@@ -1587,6 +1760,36 @@ export interface components {
             strokes_vs_field: number | null;
             /** To Par */
             to_par: number | null;
+        };
+        /** Runtime */
+        Runtime: {
+            /** Api Version */
+            api_version: string;
+            /**
+             * Athlete Access
+             * @enum {string}
+             */
+            athlete_access: "enabled" | "disabled";
+            /**
+             * Auth Mode
+             * @enum {string}
+             */
+            auth_mode: "local" | "oidc";
+            /** @description None until the first request opens the pool */
+            database_pool: components["schemas"]["PoolStatus"] | null;
+            /**
+             * Environment
+             * @enum {string}
+             */
+            environment: "local" | "staging";
+            rate_limits: components["schemas"]["RateLimitStatus"];
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /** Uptime Seconds */
+            uptime_seconds: number;
         };
         /** Scorecard */
         Scorecard: {
@@ -2117,6 +2320,98 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    admin_runtime_api_v1_admin_runtime_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Runtime"];
+                };
+            };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description oidc mode: missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unknown player, tournament, course or historical event */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid or unknown parameter */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     course_holes_api_v1_courses__course_id__holes_get: {
         parameters: {
             query?: {
@@ -2147,6 +2442,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_HoleReport_"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -2156,7 +2460,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2183,7 +2487,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2212,6 +2534,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_DatasetStatus_"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -2221,7 +2552,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2248,7 +2579,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2277,6 +2626,15 @@ export interface operations {
                     "application/json": components["schemas"]["Health"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -2286,7 +2644,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2306,6 +2664,24 @@ export interface operations {
             };
             /** @description Invalid or unknown parameter */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2351,6 +2727,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_list_HistoricalEventItem__"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -2360,7 +2745,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2387,7 +2772,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2419,6 +2822,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_HistoricalEventDetail_"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -2428,7 +2840,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2455,7 +2867,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2491,6 +2921,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_list_HistoricalPlayerItem__"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -2500,7 +2939,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2527,7 +2966,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2562,6 +3019,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_HistoricalPlayerOut_"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -2571,7 +3037,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2598,7 +3064,209 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    livez_api_v1_livez_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Probe"];
+                };
+            };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description oidc mode: missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unknown player, tournament, course or historical event */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid or unknown parameter */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    me_api_v1_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description oidc mode: missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unknown player, tournament, course or historical event */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid or unknown parameter */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2630,6 +3298,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_PlayerList_"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -2639,7 +3316,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2666,7 +3343,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2703,6 +3398,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_ScoringBreakdown_"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -2712,7 +3416,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2739,7 +3443,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2774,6 +3496,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_PlayerSummaryOut_"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -2783,7 +3514,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2810,7 +3541,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2845,6 +3594,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_PlayerTrend_"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -2854,7 +3612,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2881,13 +3639,123 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    readyz_api_v1_readyz_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Probe"];
+                };
+            };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description oidc mode: missing, invalid or expired access token */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unknown player, tournament, course or historical event */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid or unknown parameter */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Probe"];
                 };
             };
         };
@@ -2910,6 +3778,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_list_SeasonItem__"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -2919,7 +3796,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -2946,7 +3823,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -2978,6 +3873,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_TeamSummary_"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -2987,7 +3891,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3014,7 +3918,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3050,6 +3972,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_ScoringBreakdown_"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -3059,7 +3990,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3086,7 +4017,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3124,6 +4073,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_SegmentAnalysis_"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -3133,7 +4091,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3160,7 +4118,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3200,6 +4176,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_TeamTimeline_"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -3209,7 +4194,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3236,7 +4221,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3274,6 +4277,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_list_TournamentItem__"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -3283,7 +4295,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3310,7 +4322,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3349,6 +4379,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_HoleReport_"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -3358,7 +4397,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3385,7 +4424,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3421,6 +4478,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_list_Scorecard__"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -3430,7 +4496,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3457,7 +4523,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3494,6 +4578,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_SegmentAnalysis_"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -3503,7 +4596,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3530,7 +4623,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3562,6 +4673,15 @@ export interface operations {
                     "application/json": components["schemas"]["Envelope_TeamTournamentResult_"];
                 };
             };
+            /** @description staging: the Host header is not an allowed host name (invalid_host) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
             /** @description oidc mode: missing, invalid or expired access token */
             401: {
                 headers: {
@@ -3571,7 +4691,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Request not made on this machine (local_only), or no role that may read */
+            /** @description local environment: request not made on this machine (local_only); or the account's roles do not allow this resource (forbidden) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -3598,7 +4718,25 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
-            /** @description Database not configured or unreachable, or identity provider unreachable */
+            /** @description Rate limit reached (rate_limited); the Retry-After header gives the seconds to wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unexpected error (internal_error); no details are given */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Database not configured, unreachable or busy, or identity provider unreachable */
             503: {
                 headers: {
                     [name: string]: unknown;

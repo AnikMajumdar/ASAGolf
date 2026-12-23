@@ -16,9 +16,9 @@ Status (2026-12-20): **not deployed.** The API runs on one machine only: it refu
 | Variable | Used by | Required | Notes |
 |---|---|---|---|
 | `DATABASE_URL` | Alembic, ingest, historical load, report | For those tools | The database owner. Never the API's connection in a deployment |
-| `ASA_GOLF_API_DATABASE_URL` | API | In any deployment | The read-only role (`docs/api-security.md`), created on Neon 2026-12-20 and set in the local `.env`. Without it the API falls back to `DATABASE_URL` |
+| `ASA_GOLF_API_DATABASE_URL` | API | In any deployment | The read-only role (`docs/security.md`), created on Neon 2026-12-20 and set in the local `.env`. Without it the API falls back to `DATABASE_URL` |
 | `ASA_GOLF_AUTH_MODE` | API | No (default `local`) | `oidc` for any shared use. An unknown value stops start-up |
-| `ASA_GOLF_OIDC_ISSUER`, `ASA_GOLF_OIDC_AUDIENCE`, `ASA_GOLF_OIDC_JWKS_URL` | API | In `oidc` mode | From the Clerk application (values in `docs/api-security.md`). The JWKS URL must be `https` |
+| `ASA_GOLF_OIDC_ISSUER`, `ASA_GOLF_OIDC_AUDIENCE`, `ASA_GOLF_OIDC_JWKS_URL` | API | In `oidc` mode | From the Clerk application (values in `docs/security.md`). The JWKS URL must be `https` |
 | `ASA_GOLF_OIDC_ROLES_CLAIM` | API | No (default `roles`) | The claim that lists `coach`, `analyst` or `player` |
 | `ASA_GOLF_TEST_DATABASE_URL` | PostgreSQL tests | No | A disposable database whose name contains `test`. The tests refuse Neon hosts |
 
@@ -34,7 +34,7 @@ Every item needs the project manager's approval. Status on 2026-12-20:
 | # | Requirement | Status |
 |---|---|---|
 | 1 | Hosting decision: where the API runs, who operates it, and where HTTPS ends | Not decided |
-| 2 | Read-only Neon role created and the API pointed at it | Done 2026-12-20 (approved); the local API uses it. Rotate its password with Neon before deploying (`docs/api-security.md`) |
+| 2 | Read-only Neon role created and the API pointed at it | Done 2026-12-20 (approved); the local API uses it. Rotate its password with Neon before deploying (`docs/security.md`) |
 | 3 | Authentication in `oidc` mode with the identity provider (application, JWT template, roles assigned) | Code and tests ready. Clerk chosen 2026-12-20; its application is not set up yet |
 | 4 | Decision on athlete access (the `player` role) | Pending; players are refused until then |
 | 5 | Local-only guard replaced by the deployment's allowed host names and trusted proxy settings (`LOCAL_CLIENTS`, `LOCAL_HOSTS` in `asa_golf/api/app.py`) | A deliberate code change, in the deployment pull request only |

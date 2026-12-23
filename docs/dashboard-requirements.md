@@ -36,7 +36,7 @@ Not built yet: hole difficulty, segments and par-type views (`/tournaments/{id}/
    - Use `/seasons` (`data_granularity`) to decide which views a season can have. Seasons with round totals only (2021-22, 2022-23) are shown separately and labelled. They are never mixed into hole-level charts.
    - `data_version` changes exactly when the data changes (load history, API v1.2); `/dataset` says what it is based on and lists the seasons without data.
 7. **No causal language:** no "fatigue", "pressure" and so on. Describe what happened and how certain it is.
-8. **Access:** the dashboard shows named student-athletes. It must sit behind authentication before it is shared (`docs/api-security.md`).
+8. **Access:** the dashboard shows named student-athletes. It must sit behind authentication before it is shared (`docs/security.md`).
    - In `oidc` mode it sends the signed-in user's access token as `Authorization: Bearer <token>`.
    - `coach` and `analyst` may see everything. Athlete (`player`) access is refused until the project manager decides how it works.
    - Handle 401 (sign in again), 403 (no access) and 503 (database or identity provider unavailable) with clear messages.
@@ -173,7 +173,7 @@ Not built yet: hole difficulty, segments and par-type views (`/tournaments/{id}/
 ## Remaining gaps (2026-12-20)
 
 - **Backend readiness:** the project manager approved the Sprint 4 checkpoint on 2026-12-20. Before building, confirm the frontend stack, the metrics and filters, missing-data handling, user roles and hosting.
-- **Sign-in:** Clerk (project manager, 2026-12-20). The dashboard gets a token from the `asa-golf-api` JWT template and sends it as a bearer token (`docs/api-security.md`). The Clerk application is not set up yet.
+- **Sign-in:** Clerk (project manager, 2026-12-20). The dashboard gets a token from the `asa-golf-api` JWT template and sends it as a bearer token (`docs/security.md`). The Clerk application is not set up yet.
 - **Data coverage:** 2023-24, 2025-26 and most of 2024-25 have no data until Clippd grants access.
 - **Athlete access:** the `player` role is refused; the PM must decide how athletes see their own data.
 - **Historical team analytics:** no summary statistics across events yet.

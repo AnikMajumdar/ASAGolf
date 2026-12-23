@@ -9,6 +9,9 @@ from sqlalchemy.engine import Engine, make_url
 
 ROOT = Path(__file__).resolve().parents[1]
 TEST_DATABASE_URL_ENV = "ASA_GOLF_TEST_DATABASE_URL"
+# Most tests send many requests from one identity in a burst. Rate limiting has its own tests, which enable it
+# explicitly; everywhere else it would only make results depend on test order.
+os.environ.setdefault("ASA_GOLF_RATE_LIMIT_ENABLED", "false")
 
 
 @pytest.fixture(scope="session")

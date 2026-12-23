@@ -70,7 +70,7 @@ A coaching dashboard is the next phase; its requirements are in `docs/dashboard-
 - `docs/data-sources.md`: sources, coverage audit and roster completeness, known discrepancies, ingestion rules and schema.
 - `docs/clippd-access.md`: Clippd's terms, contact, the drafted access request and its status log.
 - `docs/analytics.md`: metric definitions, formulas, statistical methods, limitations, and how to run the analytics.
-- `docs/api-proposal.md`: the API contract (v1.1). `docs/api-security.md`: authentication and the read-only role SQL (tested, not applied). `docs/deployment.md`: environment, deployment checklist, release and rollback.
+- `docs/api-proposal.md`: the API contract (v1.1). `docs/security.md`: authentication and the read-only role SQL (tested, not applied). `docs/deployment.md`: environment, deployment checklist, release and rollback.
 - `docs/validation-2025.md`: the 2025 data checked against official UC Davis recaps, plus the statistical methods review.
 - `docs/historical-round-totals.md`: the 2021-23 round-total dataset: schema, validation, identity decisions and the status of every event.
 - `docs/dashboard-requirements.md`: dashboard metrics, endpoints, charts, filters and limitations.
@@ -173,7 +173,7 @@ uv run --env-file .env python -m asa_golf.ingest --backfill --roster data/roster
 3. An official hole-by-hole scorecard for one 2025 event, and the Royal Ka'anapali tournament yardage (5,993 stored vs 6,013 in the recap). PM decision: the host school's (University of Hawaiʻi at Mānoa) official tournament scorecard is the primary source; the value stays flagged and unchanged until it confirms the set-up (`docs/validation-2025.md`). The PM does not have it (2026-12-20). Official PDFs cannot fill the 2023-24 to 2025-26 gap (coverage audit in `docs/data-sources.md`).
 4. Before sharing the API: the checklist in `docs/deployment.md`.
    - Done: the read-only Neon role (applied 2026-12-20; the local API uses it; rotate its password with Neon before deploying).
-   - Chosen: Clerk for `oidc` mode (PM, 2026-12-20). The set-up steps are in `docs/api-security.md`; not done yet.
+   - Chosen: Clerk for `oidc` mode (PM, 2026-12-20). The set-up steps are in `docs/security.md`; not done yet.
    - Open: athlete access (`player` role) and hosting.
    - Awaiting authorization (Sprint 5): apply migration `c364d60a1537` on Neon, then `GRANT SELECT ON data_load TO asa_golf_api_readonly`. Until then the API's `data_version` falls back to ingestion times, and the loaders refuse to run against Neon.
    - The PM approved the Sprint 4 backend readiness checkpoint on 2026-12-20. The dashboard can start once the PM confirms its frontend stack, metrics and filters, missing-data handling, roles and hosting.
