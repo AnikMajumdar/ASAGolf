@@ -15,7 +15,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       </Link>
       {children}
       <p className="max-w-sm text-center text-[12px] leading-5 text-text-faint">
-        Access is by invitation for UC Davis women’s golf staff. Ask the project manager for an invitation.
+        For UC Davis women’s golf staff. A new account sees no data until the project manager gives it access.
       </p>
     </main>
   );

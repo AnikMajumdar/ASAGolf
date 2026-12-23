@@ -23,7 +23,7 @@ What is protected:
 
 | Threat | Controls | Tested in |
 |---|---|---|
-| Anyone on the internet reads data | Every data route needs a verified token and a role permission; staging refuses to start without `oidc`; Clerk sign-up restricted to invitations | `tests/test_api_access.py` |
+| Anyone on the internet reads data | Every data route needs a verified token and a role permission; staging refuses to start without `oidc`; roles only from public metadata, which only an admin can set: anyone may create an account (open sign-up since 2026-12-23), but it reads nothing | `tests/test_api_access.py`, `frontend/e2e-auth` |
 | A signed-in user reads more than her role allows (an athlete reading another athlete) | Central rules, deny by default, the athlete's player id only from her verified token, the `player_id` filter needs `read:players` | `tests/test_api_access.py` |
 | Forged, altered, expired or replayed tokens | Signature against Clerk's published keys (RS256/ES256 only), issuer, audience, expiry, lifetime at most 15 minutes, optional `azp` | `tests/test_api_auth.py`, `tests/test_api_access.py` |
 | A removed role keeps working | Roles are read from each token; tokens live at most `ASA_GOLF_OIDC_MAX_TOKEN_LIFETIME_SECONDS` (Clerk template: 60 s) | `tests/test_api_access.py` |
@@ -69,7 +69,7 @@ The API never needs Clerk's secret key (`sk_…`): it checks signatures against 
 What exists, created with the Clerk CLI under the account that owns the project's Clerk applications:
 
 1. **Application:** "ASA Golf" (`clerk apps list` shows its id), **development** instance, Frontend API `https://crucial-anteater-8018.clerk.accounts.dev`. A production instance needs a domain the project owns; until then the sign-in form shows "Development mode", and Clerk allows 100 users.
-2. **Sign-ups:** `sign_up_mode: restricted`: only people with an invitation can create an account (`docs/deployment.md`, "Giving people access"). Sign-in: email code, password (15 characters at least, checked against known breaches) or Google. Accounts lock after 10 failed attempts.
+2. **Sign-ups:** `sign_up_mode: public` since 2026-12-23 (it was `restricted`, invitations only): anyone can create an account, and it sees no data until an admin sets its role (`docs/deployment.md`, "Giving people access"). Clerk's "Challenge suspicious sign-ups" protection is on by default for new applications (not readable through the CLI; the Clerk dashboard's Protections page shows it). Sign-in: email code, password (15 characters at least, checked against known breaches) or Google. Accounts lock after 10 failed attempts.
 3. **Roles:** set each user's **public** metadata (only Clerk's dashboard and backend API can write it), e.g. `{"roles": ["coach"]}`. Never use unsafe metadata, which users can edit themselves. Athletes, once approved: `{"roles": ["athlete"], "player_id": 12}`, where 12 is her `player_id` in the API.
 4. **JWT template** `asa-golf-api`: RS256, lifetime 60 seconds, clock skew 5 seconds, default signing key:
 
@@ -293,4 +293,4 @@ Token buckets per user (authenticated routes) and per client address (unauthenti
 - **Read-only role password:** rotated on 2026-12-23. Rotate it again whenever someone who held it leaves, and after any suspected leak.
 - **Repository:** it is public. It holds no secrets and no data beyond official public results, but it means every pushed mistake is public at once.
 - **Branch protection:** `main` has none (repository settings; `docs/contributing.md`).
-- **Defences:** there is no web application firewall and no bot protection beyond rate limits; staging relies on Clerk's invitation-only sign-up and the API's checks.
+- **Defences:** there is no web application firewall and no bot protection beyond rate limits; staging relies on the API's role checks (anyone can create an account) and Clerk's sign-up protections.

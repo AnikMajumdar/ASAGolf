@@ -122,7 +122,7 @@ At **warning**: find the cause in the logs (which route, which user or address).
 
 At **critical**, in this order:
 1. Lower the rate limits through the environment (no code change; restart).
-2. Pause invitations or remove the noisiest account in Clerk.
+2. Close sign-up in Clerk (`docs/deployment.md`, "Giving people access") or remove the noisiest account.
 3. Take the staging deployment offline until the next month, or ask the project manager to approve an upgrade.
 
 Never let the API run unauthenticated to save resources.

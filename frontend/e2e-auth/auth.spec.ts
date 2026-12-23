@@ -23,8 +23,15 @@ test("a signed-out visitor is sent to sign-in and sees no data", async ({ page }
     await page.goto(path);
     await expect(page).toHaveURL(/\/sign-in/);
   }
-  await expect(page.getByText("Access is by invitation")).toBeVisible();
+  await expect(page.getByText("A new account sees no data")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+});
+
+test("anyone can open the sign-up form; the new account starts without access", async ({ page }) => {
+  await page.goto("/sign-up");
+  await expect(page.getByLabel(/email address/i)).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText("A new account sees no data")).toBeVisible();
+  // A fresh account has no role: "an account without a role sees no golf data" below checks what it then sees.
 });
 
 test("robots.txt is readable without signing in, and turns crawlers away", async ({ request }) => {

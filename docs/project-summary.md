@@ -178,7 +178,7 @@ uv run --env-file .env python -m asa_golf.ingest --backfill --roster data/roster
 3. An official hole-by-hole scorecard for one 2025 event, and the Royal Ka'anapali tournament yardage (5,993 stored vs 6,013 in the recap). PM decision: the host school's (University of Hawaiʻi at Mānoa) official tournament scorecard is the primary source; the value stays flagged and unchanged until it confirms the set-up (`docs/validation-2025.md`). The PM does not have it (2026-12-20). Official PDFs cannot fill the 2023-24 to 2025-26 gap (coverage audit in `docs/data-sources.md`).
 4. Deployment (Sprint 7, 2026-12-23): the dashboard and the API run on Vercel with Clerk sign-in (`docs/deployment.md`, `docs/sprint-7-mvp.md`). Done before it: migration `c364d60a1537` and its grant, the Neon Data API grants revoked, staging mode, authorization, rate limits, CI scans (Sprint 6); the read-only role's password rotated and a verified backup (2026-12-23). Open, for the project manager or an owner:
    - confirm Vercel Hobby's use terms (or move to Pro);
-   - invite the real users in Clerk;
+   - give the real users their roles in Clerk (sign-up is open since 2026-12-23; new accounts see no data);
    - athlete access;
    - turning off the Neon Data API and Neon Auth (console);
    - branch protection on `main`;

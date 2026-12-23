@@ -18,7 +18,7 @@ flowchart LR
   DB[("Neon PostgreSQL 18.7<br/>hole-level tables · hist_* tables<br/>data_load history")]
   API["FastAPI API (read-only)<br/>asa_golf.api · /api/v1"]
   WEB["Next.js dashboard<br/>Server Components · frontend/"]
-  CL["Clerk<br/>(sign-in; development instance, invite-only)"]
+  CL["Clerk<br/>(sign-in; development instance; roles set by an admin)"]
   U["Coach / analyst browser"]
   C --> I
   R --> I
@@ -72,7 +72,7 @@ sequenceDiagram
   participant N as Dashboard server
   participant A as API: security.py
   participant Z as API: authorization.py
-  U->>CK: sign in (invite-only)
+  U->>CK: sign in (open sign-up; roles only from an admin)
   N->>CK: getToken({template: "asa-golf-api"})
   CK-->>N: JWT (RS256, 60 s): iss, aud, sub, exp, iat, roles, player_id (no azp: minted by the Backend API)
   N->>A: Authorization: Bearer <JWT>
@@ -174,9 +174,9 @@ flowchart LR
     VD["asa-golf-dashboard<br/>Next.js · proxy.ts · clerk mode"]
     VA["asa-golf-api<br/>FastAPI on the Python runtime<br/>staging · oidc · rate limits"]
   end
-  SB["Invited user's browser"] -- HTTPS --> VD
+  SB["User's browser"] -- HTTPS --> VD
   VD -- "HTTPS + bearer token<br/>(server to server)" --> VA
-  SB -. "sign-in" .-> CK["Clerk development instance<br/>(invite-only)"]
+  SB -. "sign-in" .-> CK["Clerk development instance<br/>(open sign-up)"]
   VD -. "mint template token" .-> CK
   VA -. "JWKS" .-> CK
   LA -- "read-only role" --> N[("Neon PostgreSQL 18.7 (us-east-2)<br/>pooled host for the API")]
@@ -206,4 +206,4 @@ flowchart LR
 | `src/asa_golf/data_quality.py` | Documented discrepancies attached to responses |
 | `frontend/src/proxy.ts` | Next.js proxy: in `clerk` mode, sign-in required on every page except `/sign-in` and `/sign-up` |
 | `frontend/src/lib/` | API client (timeout, request ids), sign-in mode (`auth-mode.ts`), token seam (`auth.ts`), access logic, formatting |
-| `frontend/src/app/(dashboard)/`, `(auth)/`, `components/` | Pages with the dashboard shell; sign-in and invitation pages; UI (`docs/design-system.md`) |
+| `frontend/src/app/(dashboard)/`, `(auth)/`, `components/` | Pages with the dashboard shell; sign-in and sign-up pages; UI (`docs/design-system.md`) |

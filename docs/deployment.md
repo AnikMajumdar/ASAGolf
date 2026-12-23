@@ -1,6 +1,6 @@
 # ASA Golf: Deployment, Release and Rollback
 
-Status (2026-12-23): **deployed on Vercel for testing by invited staff**, with Clerk sign-in (a development instance). Architecture decision: `docs/decisions/ADR-003-hosting.md`.
+Status (2026-12-23): **deployed on Vercel**, with Clerk sign-in (a development instance). Anyone can create an account; only accounts given a role see data. Architecture decision: `docs/decisions/ADR-003-hosting.md`.
 
 | | URL | Vercel project |
 |---|---|---|
@@ -16,14 +16,14 @@ Both projects are on the project owner's Vercel account (Hobby plan), in region 
 | Database | Neon PostgreSQL 18.7, database `neondb` (us-east-2) | Production data. Migrations at `c364d60a1537` (head), applied 2026-12-21 |
 | API | FastAPI app `asa_golf.api.app:app`, through `api/index.py` on Vercel's Python runtime (3.12) | Deployed: `staging` environment (restricted), `oidc` authentication, read-only role |
 | Dashboard | Next.js 16 (`frontend/`) | Deployed: `clerk` mode, every page behind sign-in |
-| Sign-in | Clerk application "ASA Golf", development instance | Invite-only sign-up, `asa-golf-api` JWT template (`docs/security.md`) |
+| Sign-in | Clerk application "ASA Golf", development instance | Open sign-up (roles granted by an admin), `asa-golf-api` JWT template (`docs/security.md`) |
 | Loaders | `python -m asa_golf.ingest` (saved Clippd pages), `python -m asa_golf.historical.load` (official PDFs) | Run by the database owner, by hand; one at a time; every run recorded |
 | CI | GitHub Actions (`.github/workflows/ci.yml`) | Every push and pull request |
 
 ```mermaid
 flowchart LR
-  U["Invited user's browser"] -- HTTPS --> D["asa-golf-dashboard (Vercel)<br/>Next.js · proxy.ts: sign-in required"]
-  U -. "sign-in" .-> C["Clerk (development instance)<br/>invite-only"]
+  U["User's browser"] -- HTTPS --> D["asa-golf-dashboard (Vercel)<br/>Next.js · proxy.ts: sign-in required"]
+  U -. "sign-in" .-> C["Clerk (development instance)<br/>open sign-up"]
   D -- "server to server · HTTPS<br/>Bearer: asa-golf-api JWT (60 s)" --> A["asa-golf-api (Vercel)<br/>FastAPI · staging · oidc"]
   D -. "Backend API: mint template token" .-> C
   A -. "JWKS (published keys)" .-> C
@@ -113,15 +113,26 @@ The build itself is checked by Vercel's builders; it can be reproduced offline w
 
 ## Giving people access
 
-Sign-up is restricted to invitations. As someone with access to the Clerk application (Clerk dashboard → Users → Invite, or the Backend API; `npx clerk apps list` shows the application's id):
+**Sign-up is open** (since 2026-12-23): anyone can create an account at `/sign-up`, with an email address and password or with Google. **A new account sees no golf data**: it has no role, so every page shows "No access" until someone with access to the Clerk application gives it one. Users cannot set their own role (it lives in public metadata, which only Clerk's dashboard and Backend API can write).
 
-```
-npx clerk api /invitations -X POST --app <ASA Golf app id> --instance dev \
-  -d '{"email_address": "<person>@ucdavis.edu", "public_metadata": {"roles": ["coach"]}, "redirect_url": "https://asa-golf-dashboard.vercel.app/sign-up"}'
-```
+- **Give an account access:** Clerk dashboard → Users → the user → Metadata → Public: `{"roles": ["coach"]}`. Or with the CLI (`npx clerk apps list` shows the application's id):
 
-- **Roles:** `coach` or `analyst` see the golf data; `admin` sees only operations. Change a user's role in their **public** metadata; it takes effect within 60 seconds (the template token's lifetime).
+  ```
+  npx clerk users list --app <ASA Golf app id> --instance dev --email-address <person>@ucdavis.edu --json   # the user's id
+  npx clerk api /users/<user id>/metadata -X PATCH --app <ASA Golf app id> --instance dev -d '{"public_metadata": {"roles": ["coach"]}}'
+  ```
+
+- **Or invite someone with the role already set** (they get an email with a sign-up link):
+
+  ```
+  npx clerk api /invitations -X POST --app <ASA Golf app id> --instance dev \
+    -d '{"email_address": "<person>@ucdavis.edu", "public_metadata": {"roles": ["coach"]}, "redirect_url": "https://asa-golf-dashboard.vercel.app/sign-up"}'
+  ```
+
+- **Roles:** `coach` or `analyst` see the golf data; `admin` sees only operations. A change takes effect within 60 seconds (the template token's lifetime).
 - **Remove access:** remove the role, or ban or delete the user in Clerk.
+- **Close sign-up again** (invitations only): `npx clerk config patch --app <ASA Golf app id> --instance dev --json '{"auth_access_control":{"sign_up_mode":"restricted"}}' --yes`. The page text in `frontend/src/app/(auth)/layout.tsx` should then say so again.
+- **Abuse:** Clerk challenges suspicious sign-ups (its "Challenge suspicious sign-ups" protection, on by default for new applications; check the Clerk dashboard's Protections page). The development instance allows 100 users; delete unknown accounts if it fills up.
 - **Test accounts:** `asa-golf-coach+clerk_test@example.com` (coach) and `asa-golf-norole+clerk_test@example.com` (no role) exist for the automated tests. `+clerk_test` addresses never receive email, and only development instances accept them.
 
 ## Status of the deployment checklist
@@ -131,7 +142,7 @@ npx clerk api /invitations -X POST --app <ASA Golf app id> --instance dev \
 | 1 | Hosting decision | Implemented as two Vercel Hobby projects (ADR-003). **PM:** confirm that Vercel Hobby's "personal or non-commercial use" term covers this tool, or move to Pro |
 | 2 | Read-only Neon role for the API | Done (2026-12-20; `data_load` grant 2026-12-21). Password rotated 2026-12-23 (`docs/security.md`) |
 | 3 | Neon Data API grants removed | Done 2026-12-21. **Owner, Neon console:** turn off the Data API and Neon Auth |
-| 4 | Clerk application: invite-only, roles in public metadata, `asa-golf-api` JWT template | Done 2026-12-23 (development instance). **PM:** invite the real users |
+| 4 | Clerk application: roles in public metadata, `asa-golf-api` JWT template | Done 2026-12-23 (development instance). Sign-up opened the same day. **PM:** give the real users their roles |
 | 5 | Dashboard wired to Clerk | Done; tested locally and on the deployment |
 | 6 | Athlete access policy | **PM decision.** Athletes are refused until then |
 | 7 | Staging settings (hosts, proxies, authorized party) | Done on Vercel (above) |

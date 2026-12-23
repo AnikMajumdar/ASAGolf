@@ -8,9 +8,10 @@ import { clerkAppearance } from "@/lib/clerk-appearance";
 
 import { LocalModeNotice } from "../../local-mode";
 
-export const metadata: Metadata = { title: "Accept invitation" };
+export const metadata: Metadata = { title: "Create account" };
 
-/** Sign-up is restricted to invitations in Clerk: the invitation email links here with its ticket. */
+/** Anyone may create an account (Clerk sign-up is open; invitations link here too). A new account has no role, so
+ * the API shows it no data until someone with Clerk access sets its role. */
 export default function SignUpPage() {
   if (!clerkEnabled()) return <LocalModeNotice />;
   // Clerk's form reads the URL, so it streams in after the static shell.

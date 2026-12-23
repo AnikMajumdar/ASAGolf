@@ -2,9 +2,9 @@
 
 Performance analytics for **UC Davis Women's Golf**. ASA Golf loads official tournament results, computes team and player analytics with honest uncertainty, and shows them to coaching staff in a sign-in-protected dashboard.
 
-- **Dashboard:** https://asa-golf-dashboard.vercel.app (by invitation only)
+- **Dashboard:** https://asa-golf-dashboard.vercel.app (anyone can create an account; the data needs a role the project manager grants)
 - **API:** https://asa-golf-api.vercel.app/api/v1 (needs a token; there is nothing public to browse)
-- **Status:** an MVP, deployed for invited UC Davis staff (`docs/sprint-7-mvp.md`)
+- **Status:** an MVP, deployed for UC Davis staff (`docs/sprint-7-mvp.md`)
 
 ## Contents
 
@@ -49,7 +49,7 @@ Rules that shape everything in this repository:
 - **Historical results:** the 2021-22 and 2022-23 official result PDFs (round totals), with data-quality notes.
 - **Players:** scoring average, score to par and trends per player, in both datasets.
 - **Analytics with uncertainty:** every statistic carries its sample size and a status. Intervals appear only when there is enough data (`docs/analytics.md`).
-- **Access control:** invitation-only sign-in (Clerk); roles (`coach`, `analyst`, `admin`, and `athlete`, which stays off until approved) decide what each person can read; the API denies by default.
+- **Access control:** sign-in with Clerk (open sign-up); roles (`coach`, `analyst`, `admin`, and `athlete`, which stays off until approved) decide what each person can read; the API denies by default.
 - **Data in the database (2026-12-23):** 17 events from 2021-22 and 2022-23 (round totals) and 2 events from 2024-25 (hole by hole). 2023-24, 2025-26 and 2026-27 have no data yet (`docs/data-sources.md`).
 
 ## 4. Technology stack
@@ -76,7 +76,7 @@ flowchart LR
   DB[("Neon PostgreSQL")]
   API["FastAPI API<br/>read-only · /api/v1"]
   WEB["Next.js dashboard<br/>(server-side calls only)"]
-  CK["Clerk<br/>(invitation-only sign-in)"]
+  CK["Clerk<br/>(sign-in)"]
   U["Coach's browser"]
   S1 --> L
   S2 --> L
@@ -204,7 +204,7 @@ npx vercel deploy --yes                          # API preview, from the reposit
 (cd frontend && npx vercel deploy --yes)         # dashboard preview
 ```
 
-The step-by-step procedure (configuration, checks, promotion, rollback, inviting users) is in `docs/deployment.md`; the hosting decision is `docs/decisions/ADR-003-hosting.md`.
+The step-by-step procedure (configuration, checks, promotion, rollback, giving people access) is in `docs/deployment.md`; the hosting decision is `docs/decisions/ADR-003-hosting.md`.
 
 ## 14. Contributing
 

@@ -4,7 +4,7 @@ Prepared 2026-12-23. Sprint 7's aim: a secure, working ASA Golf MVP that the pro
 
 | | |
 |---|---|
-| Dashboard | https://asa-golf-dashboard.vercel.app (sign-in required; invitation only) |
+| Dashboard | https://asa-golf-dashboard.vercel.app (sign-in required; open sign-up, data only for accounts with a role) |
 | API | https://asa-golf-api.vercel.app/api/v1 (every data route needs a Clerk token with a role) |
 | Hosting | Two Vercel Hobby projects, region `cle1`; Neon PostgreSQL (us-east-2); Clerk development instance (ADR-003) |
 
@@ -41,7 +41,7 @@ No P1 feature was added this sprint: the P1 items already existed and worked, an
 
 - **Sign-in (dashboard):** Clerk's Next.js SDK behind the existing token seam. `src/proxy.ts` requires a signed-in user on every page except `/sign-in` and `/sign-up` (invitations). The dashboard's server asks Clerk once per page render for the user's `asa-golf-api` token (60 s) and sends it to the API; the browser never sees it. Without both Clerk keys the dashboard refuses to start Clerk ("sign-in is not configured") rather than falling back to Clerk's keyless mode. The `(dashboard)` and `(auth)` route groups keep the URLs unchanged.
 - **Production UX:** error states without commands or internal messages, the API's request id as a reference, a 15-second API timeout, the signed-in user's name and menu (sign out) in the sidebar and the phone header, security headers, `noindex` and a `robots.txt` that disallows everything (readable without signing in: a preview deployment showed it was first caught by the sign-in proxy, fixed and tested).
-- **Clerk application:** "ASA Golf", development instance, invitation-only sign-up, the `asa-golf-api` JWT template, two `+clerk_test` accounts for automated tests (`docs/security.md`, "Clerk set-up").
+- **Clerk application:** "ASA Golf", development instance, sign-up invitation-only at first and **open since 2026-12-23** (on request; a new account has no role and sees no data), the `asa-golf-api` JWT template, two `+clerk_test` accounts for automated tests (`docs/security.md`, "Clerk set-up").
 - **API on Vercel:** `api/index.py` (Vercel's FastAPI entrypoint), Python 3.12, `vercel.json`, `.vercelignore` (uploads only the API; never `.env`), and `ASA_GOLF_ALLOW_VERCEL_HOSTS` so each deployment answers its own host names. No other API change; the contract stays v1.3.
 - **Deployment:** two Vercel projects with their variables (secrets as sensitive variables), deployed and verified (`docs/deployment.md`).
 - **Findings that changed the documentation:**
@@ -55,7 +55,7 @@ No P1 feature was added this sprint: the P1 items already existed and worked, an
 
 | Feature | Where | Completed | Tested | Deployed |
 |---|---|---|---|---|
-| Invitation-only sign-in, sign-out, account menu | `/sign-in`, sidebar | Yes | Unit; sign-in e2e (local and deployed) | Yes |
+| Sign-in, open sign-up, sign-out, account menu | `/sign-in`, `/sign-up`, sidebar | Yes | Unit; sign-in e2e (local and deployed) | Yes |
 | Every page protected; API needs a token with a role | `proxy.ts`; API | Yes | Sign-in e2e; API access matrix (all routes × all roles) | Yes |
 | Accounts without a role see nothing | All pages | Yes | Sign-in e2e | Yes |
 | Team overview: events, finish percentile, strokes vs field, best finish, timeline, season cards, recent results, coverage | `/` | Yes (Sprint 5) | e2e | Yes |
@@ -125,7 +125,7 @@ Without the CLI: open https://github.com/AnikMajumdar/ASAGolf/compare/main...fea
 | Item | Who | Why it matters |
 |---|---|---|
 | Confirm that Vercel Hobby's "personal or non-commercial use" term covers this tool, or move to Pro | Project manager | Terms of the hosting plan |
-| Invite the real users (coaches, analysts) in Clerk | Project manager, with Clerk access | Nobody but the test accounts can sign in yet |
+| Give the real users (coaches, analysts) their roles in Clerk | Project manager, with Clerk access | Anyone can sign up, but only accounts with a role see data; none has one yet except the test coach |
 | Turn off the Neon Data API and Neon Auth | Neon owner (console) | Unused services; their grants are already revoked |
 | Branch protection on `main` requiring "All required checks" | Repository administrator | Stops untested merges |
 | Merge the Sprint 6 and Sprint 7 pull requests, then redeploy from `main` | A GitHub login with write access; the PM's authorization | Production should match `main` |
@@ -146,7 +146,7 @@ Without the CLI: open https://github.com/AnikMajumdar/ASAGolf/compare/main...fea
 ## 10. Recommended next sprint priorities
 
 1. **Merge, redeploy from `main`, and connect the Vercel projects to GitHub** (production deploys from `main` only), after branch protection is on.
-2. **Invite the coaches** and collect their feedback on the MVP; fix what blocks their use first.
+2. **Give the coaches their roles** and collect their feedback on the MVP; fix what blocks their use first.
 3. **Data:** the 2023-24 to 2026-27 gap (Clippd's reply, or other official sources the PM approves); three recap-only 2022-23 events need official result documents.
 4. **Operations:** an uptime check on `/api/v1/livez`, usage alerts, and the sign-in tests in CI with a Clerk test key stored as a repository secret.
 5. **Production identity:** a custom domain and a Clerk production instance; decide the athlete policy.

@@ -47,7 +47,7 @@ ASA_GOLF_AUTH_MODE=oidc ASA_GOLF_OIDC_ISSUER=$ISSUER ASA_GOLF_OIDC_AUDIENCE=asa-
 cd frontend && npm run build && ASA_GOLF_DASHBOARD_AUTH=clerk npm run start   # build and run with the same mode
 ```
 
-Sign in as an invited user, or let the tests do it: `npm run e2e:auth` (`docs/testing.md`).
+Sign in with an account that has a role, or let the tests do it: `npm run e2e:auth` (`docs/testing.md`).
 
 ## Test
 
