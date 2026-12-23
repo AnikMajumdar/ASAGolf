@@ -32,7 +32,7 @@ Each item needs the project manager's approval where marked. Status on 2026-12-2
 | # | Requirement | Status |
 |---|---|---|
 | 1 | Hosting decision (`docs/hosting-comparison.md`) | **PM decision.** Recommendation: Vercel Hobby (dashboard) + Render free (API) + Neon Free + Clerk Hobby |
-| 2 | Read-only Neon role for the API | Done (2026-12-20; `data_load` grant 2026-12-21). **Rotate its password before deploying** (`docs/security.md`) |
+| 2 | Read-only Neon role for the API | Done (2026-12-20; `data_load` grant 2026-12-21). Password rotated 2026-12-23 (`docs/security.md`) |
 | 3 | Neon Data API grants removed | Done 2026-12-21. **PM:** turn off the Data API and Neon Auth in the Neon console |
 | 4 | Clerk application: invite-only, roles in public metadata, `asa-golf-api` JWT template | **PM:** create it (steps in `docs/security.md`), then share the Frontend API URL (not a secret) |
 | 5 | Dashboard wired to Clerk (`frontend/README.md`, "Clerk") | Code seam ready; needs item 4 |
@@ -44,7 +44,7 @@ Each item needs the project manager's approval where marked. Status on 2026-12-2
 | 11 | API docs off in staging | Done (default) |
 | 12 | Logs without secrets | Done (JSON access log; `docs/security.md`) |
 | 13 | Monitoring: uptime on `/api/v1/livez`, provider usage alerts at 75% and 90% | Configure after item 1 (`docs/operations.md`) |
-| 14 | Backup and restore | Done: verified `pg_dump` backups before and after migration `c364d60a1537`, and a rehearsed restore (`docs/runbooks/backup-and-restore.md`). Neon Free keeps only 6 hours of history |
+| 14 | Backup and restore | Done: verified `pg_dump` backups before and after migration `c364d60a1537`, and a rehearsed restore (`docs/runbooks/backup-and-restore.md`). A new backup on 2026-12-23 was restored and verified. Neon Free keeps only 6 hours of history |
 | 15 | Branch protection on `main` requiring "All required checks" | **PM (repository admin):** `docs/contributing.md` |
 
 ## Deploying the API to staging (once approved)

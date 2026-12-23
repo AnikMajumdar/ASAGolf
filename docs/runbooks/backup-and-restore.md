@@ -61,8 +61,9 @@ Restoring over production replaces the data: only with the project manager's app
 | When (UTC) | Revision | Rows | Fingerprint | Verified |
 |---|---|---|---|---|
 | 2026-12-21 10:07 (before migration `c364d60a1537`) | `37671f2ff250` | 2,175 | `99b77c01…` | Restored into PostgreSQL 18.7. Row counts, indexes (38), the read-only role's privileges and the fingerprint matched Neon. Then the migration was rehearsed on that copy |
-| 2026-12-21 10:20 (after the migration) | `c364d60a1537` | 2,175 | `99b77c01…` | Restored and verified on 2026-12-21, and again with `verify` on 2026-12-22 |
+| 2026-12-21 10:20 (after the migration) | `c364d60a1537` | 2,175 | `99b77c01…` | Restored and verified on 2026-12-21, and again with `verify` on 2026-12-22 and 2026-12-23 |
+| 2026-12-23 19:29 (Sprint 6 closure) | `c364d60a1537` | 2,175 | `99b77c01…` | Restored with `verify` into PostgreSQL 18.7 on 2026-12-23: revision, row counts in 22 tables and fingerprint matched |
 
-Both are kept outside the repository by the database owner (`~/asa-golf-backups/neon` on the development machine).
+All three are kept outside the repository by the database owner (`~/asa-golf-backups/neon` on the development machine).
 
 Note: in the first verification the fingerprint differed until the session time zone was UTC. Its timestamps depended on the session's time zone; fixed in Sprint 6 (`fix(loads)`), so fingerprints now match from any client.

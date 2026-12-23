@@ -93,9 +93,46 @@ Prepared 2026-12-22. The audit began on 2026-12-21 by verifying the repository, 
 2. **Clerk:** create the application (invite-only), the roles and the `asa-golf-api` template (`docs/security.md`); then share the Frontend API URL.
 3. **Athlete access:** what may an athlete see, and how is her account linked to her player record? Until then athletes are refused.
 4. **Neon console:** turn off the Data API and Neon Auth.
-5. **Neon console:** rotate the read-only role's password before any deployment.
+5. **Neon console:** rotate the read-only role's password before any deployment. *(Done on 2026-12-23 without console access; see "Closure".)*
 6. **GitHub:** enable branch protection on `main` requiring "All required checks" (`docs/contributing.md`).
 7. **Clippd:** confirm whether the original request was sent; if so, send the follow-up (`docs/clippd-access.md`). Record the outcome.
 8. **Backups:** choose where verified backups are kept besides the owner's machine (university-approved storage).
 9. **PR #7's record:** it shows "closed" although its content is merged; leave it, or note it on the PR.
 10. **Inviting users and making staging reachable:** only after items 1, 2 and 5.
+
+## Closure (2026-12-23)
+
+Sprint 6 was closed by re-checking GitHub, the repository, Neon and every test suite directly, not by repeating this report.
+
+### Git and pull requests
+
+| Item | State on 2026-12-23 |
+|---|---|
+| `main` | `dd2dc03` (merge of #7); CI green |
+| PRs #1 to #6 | Merged |
+| PR #7 | GitHub shows "closed, not merged". Its base was `feat/sprint5-api`, so the head never reached that base; when the base branch was deleted after #6 merged, GitHub closed the PR. Its reviewed, CI-green head `f67e030` is on `main` through merge commit `dd2dc03`, whose message records this. No content is missing |
+| Branches of PRs #1 to #7 | Every commit is contained in `main` (`git rev-list main..<branch>` is empty for all seven) |
+| `feat/sprint6-production-readiness` | The 14 Sprint 6 commits plus this closure record. **Not on `main` yet, and no pull request exists:** the GitHub CLI had no login during closure, so the pull request could not be opened. CI on its head is green (run 30, `d49dbb6`) |
+
+### Verification on 2026-12-23
+
+| Check | Result |
+|---|---|
+| Backend, local PostgreSQL 18.7 | 399 passed (387 unit and API, 12 PostgreSQL); coverage 95.4% |
+| Dashboard | Lint and types clean; 26 unit tests passed (`src/lib` 96% of lines); production build; 15 end-to-end tests passed on PostgreSQL 18.7 through the read-only role |
+| Secrets | `scripts/check_secrets.sh`: none. gitleaks over the full history (69 commits): no leaks |
+| Neon | Revision `c364d60a1537`; 22 tables, 2,175 rows, fingerprint `99b77c01…` (unchanged since 2026-12-21) |
+| The API's database role | `.env` and the API use `asa_golf_api_readonly`: no write privilege on any table, read-only sessions by default, 10-second statement timeout, at most 10 connections |
+| Backups | New backup `20261223T192912Z` taken and **restored into PostgreSQL 18.7 with revision, row counts and fingerprint matching**; the 2026-12-21 post-migration backup restored and matched again |
+| Read-only role password | **Rotated on 2026-12-23** (method in `docs/security.md`). The new password works on the pooled and direct hosts, the old one is refused on both, and `.env` is now readable by its owner only (mode 600) |
+| Neon Data API and Neon Auth | **Still enabled** in the Neon console: their roles (`authenticator`, `anonymous`, `authenticated`, `neon_auth`), schemas (`neon_auth`, `auth`, `pgrst`) and the `pg_session_jwt` extension exist. Their grants on the application tables stay revoked |
+
+### Status of Sprint 6
+
+- **Completed and verified:** everything in "What was done", the backups, the password rotation and the checks above.
+- **Completed, awaiting merge:** the Sprint 6 branch. It needs a pull request into `main` (a GitHub login), its CI and a merge with a merge commit.
+- **Awaiting the project manager or an owner login:**
+  - Neon console: turn off the Data API and Neon Auth (no console access during closure).
+  - GitHub: branch protection on `main` (repository administrator).
+  - Hosting approval, Clerk invitations and athlete policy: carried into Sprint 7.
+- **Obsolete branches:** the seven merged branches above can be deleted once the Sprint 6 pull request is merged; their pull requests keep their history.

@@ -7,7 +7,7 @@ Status on 2026-12-22. Every control below is implemented and tested in this repo
 | Authentication (Clerk tokens, verified by the API) | Implemented and tested with a local test identity provider. **Not externally configured:** the Clerk application does not exist yet (set-up steps below) |
 | Authorization (roles, deny by default) | Implemented and tested for every route and role |
 | Athlete access | **Off** until the project manager approves the athlete data policy |
-| Read-only database role for the API | Applied on Neon (2026-12-20); `data_load` grant added 2026-12-21 |
+| Read-only database role for the API | Applied on Neon (2026-12-20); `data_load` grant added 2026-12-21; password rotated 2026-12-23 |
 | Neon Data API grants on application tables | **Revoked on Neon 2026-12-21** (they allowed writes); turning the Data API and Neon Auth off in the console is still to do |
 | Rate limiting, connection pool limits, request timeouts | Implemented and tested |
 | Staging network rules (allowed hosts, trusted proxies, HTTPS) | Implemented and tested; **not deployed** |
@@ -195,7 +195,19 @@ SELECT has_schema_privilege('asa_golf_api_readonly', 'public', 'CREATE');
 
 Verified on Neon on 2026-12-21: the role reads 21 of 22 tables (not `alembic_version`), writes none, cannot create in `public`, and belongs to no other role. Even after `SET TRANSACTION READ WRITE`, its `INSERT`, `UPDATE`, `DELETE` and `CREATE TABLE` fail with `permission denied`. All 21 API routes answered `200` through it.
 
-**Rotate its password before any deployment.** Neon records SQL statements in `pg_stat_statements`, so the password set by `CREATE ROLE` can be read there by roles that can already read every statement (the owner and the Neon console). Reset it in the Neon console (or `neon roles reset-password asa_golf_api_readonly`), then update the secret store and `.env`.
+**Password rotation.** Neon records top-level SQL statements in `pg_stat_statements` (`track_utility` and `save` are on), so the password in the original `CREATE ROLE` can be read there by roles that can already read every statement (the owner and the Neon console). It was therefore rotated on 2026-12-23, in a way that keeps the new password out of any recorded statement:
+
+- **Preferred:** the Neon console (Roles → Reset password) or `neon roles reset-password asa_golf_api_readonly`, then update the secret store and `.env`.
+- **With SQL, as the owner** (used on 2026-12-23, because no console login was available): send the password as a bound parameter to a session-temporary function, so the recorded top-level statement holds only `$1` and the nested `ALTER ROLE` is not recorded (`pg_stat_statements.track = top`; `log_statement = none`; `log_min_error_statement = panic`). Neon accepts only plaintext passwords (a pre-computed SCRAM verifier is refused by its control plane), so `\password` in psql does not work.
+
+  ```python
+  # psycopg 3 binds parameters on the server; generate the password with secrets.token_urlsafe(32) and never print it
+  conn.execute("""CREATE FUNCTION pg_temp.asa_set_ro_password(p text) RETURNS void LANGUAGE plpgsql AS $f$
+                  BEGIN EXECUTE format('ALTER ROLE asa_golf_api_readonly PASSWORD %L', p); END $f$""")
+  conn.execute("SELECT pg_temp.asa_set_ro_password(%s)", (new_password,))
+  ```
+
+- **Afterwards:** check that the new URL connects on the pooled and direct hosts and the old one is refused, then update every place that holds it (`.env` with mode 600, and the API host's secret store).
 
 ### Neon Data API grants (revoked 2026-12-21)
 
@@ -273,7 +285,7 @@ Token buckets per user (authenticated routes) and per client address (unauthenti
 - **Athletes:** athlete access stays off until the project manager approves what an athlete may see.
 - **Rate limits** are kept in each instance's memory. With several instances each enforces its share (`ASA_GOLF_RATE_LIMIT_INSTANCES`); a shared store would be needed for exact global limits (ADR-004).
 - **Neon console:** the Data API and Neon Auth are still enabled there (their grants are revoked).
-- **Read-only role password:** it must be rotated before any deployment (see above).
+- **Read-only role password:** rotated on 2026-12-23. Rotate it again whenever someone who held it leaves, and after any suspected leak.
 - **Repository:** it is public. It holds no secrets and no data beyond official public results, but it means every pushed mistake is public at once.
 - **Branch protection:** `main` has none (repository settings; `docs/contributing.md`).
 - **Defences:** there is no web application firewall and no bot protection beyond rate limits; staging relies on Clerk's invitation-only sign-up and the API's checks.

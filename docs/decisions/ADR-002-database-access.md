@@ -31,7 +31,7 @@ How does the API reach the database with the least privilege, so that neither a 
 
 - **A new table needs a grant;** a test checks the documented grant list against the models.
 - **Writes are impossible for the API,** even if its code were wrong (tested on PostgreSQL 18.7 and verified on Neon).
-- **Rotation:** the read-only role's password must be rotated before deployment (`pg_stat_statements` recorded it).
+- **Rotation:** the read-only role's password had to be rotated before deployment (`pg_stat_statements` recorded it). Done on 2026-12-23 without recording the new one (`docs/security.md`, "Password rotation").
 
 ## Alternatives rejected
 
