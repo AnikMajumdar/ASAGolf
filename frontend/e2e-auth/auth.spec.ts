@@ -17,7 +17,8 @@ async function signIn(page: Page, emailAddress: string) {
 }
 
 test("a signed-out visitor is sent to sign-in and sees no data", async ({ page }) => {
-  await setupClerkTestingToken({ page });
+  // A real browser, without the testing token's request interception: on a deployed development instance Clerk
+  // first redirects through its handshake, then to the sign-in page.
   for (const path of ["/", "/players", "/tournaments", "/historical"]) {
     await page.goto(path);
     await expect(page).toHaveURL(/\/sign-in/);
