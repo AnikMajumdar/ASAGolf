@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from alembic import command
 from fastapi.testclient import TestClient
-from role_sql import ROLE, data_api_revocation, statements
+from role_sql import data_api_revocation, statements
 from sqlalchemy import create_engine, delete, func, inspect, select, text, update
 from sqlalchemy.engine import Connection, Engine, make_url
 from sqlalchemy.exc import DBAPIError, IntegrityError
@@ -259,6 +259,11 @@ def test_only_one_load_runs_at_a_time(migrated):
     assert run_load(migrated, "historical", nothing).status == "succeeded"
 
 
+# The documented role, under a name of its own: roles belong to the whole server, and the end-to-end database on a
+# developer's server may already grant to the documented name.
+ROLE = "asa_golf_api_readonly_pytest"
+
+
 def drop_role(connection: Connection) -> None:
     if connection.scalar(text("SELECT 1 FROM pg_roles WHERE rolname = :role"), {"role": ROLE}):
         connection.execute(text(f"DROP OWNED BY {ROLE}"))  # also revokes its database privileges
@@ -270,7 +275,7 @@ def test_the_documented_read_only_role_reads_everything_and_writes_nothing(migra
     password = "test-only-password"
     with migrated.begin() as connection:
         drop_role(connection)  # left over from an interrupted run
-        for statement in statements(make_url(postgres_url).database or "", password):
+        for statement in statements(make_url(postgres_url).database or "", password, ROLE):
             connection.execute(text(statement))
     role_engine = create_engine(make_url(postgres_url).set(username=ROLE, password=password))
     try:

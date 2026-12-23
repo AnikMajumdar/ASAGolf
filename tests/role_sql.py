@@ -37,9 +37,10 @@ def granted_tables() -> set[str]:
     return {name.strip() for name in grant.group(1).split(",")}
 
 
-def statements(database: str, password: str) -> list[str]:
-    """The documented statements for another database and a test password; nothing else is changed."""
-    sql = documented_sql()
+def statements(database: str, password: str, role: str = ROLE) -> list[str]:
+    """The documented statements for another database, a test password and (for tests that must not touch a role other
+    databases on the same server use) another role name; nothing else is changed."""
+    sql = documented_sql().replace(ROLE, role)
     if sql.count(PASSWORD_PLACEHOLDER) != 1 or f" {DOCUMENTED_DATABASE} " not in sql:
         raise ValueError("the documented SQL no longer has the expected placeholders")
     sql = sql.replace(PASSWORD_PLACEHOLDER, "'" + password.replace("'", "''") + "'")
