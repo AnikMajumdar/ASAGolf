@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { ApiError, apiGet, buildUrl } from "./client";
+import { ApiError, apiGet, apiTimeoutMs, buildUrl, DEFAULT_TIMEOUT_MS } from "./client";
 
 const response = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -30,6 +30,29 @@ describe("API client", () => {
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({ status: 503, code: "api_unreachable" });
     expect(String((error as Error).message)).not.toContain("ECONNREFUSED");
+  });
+
+  it("gives up on an API that does not answer in time", async () => {
+    const fetcher = vi.fn().mockRejectedValue(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+    await expect(apiGet("/seasons", undefined, fetcher, async () => undefined))
+      .rejects.toMatchObject({ status: 503, code: "api_unreachable", message: "The ASA Golf API did not answer in time." });
+    expect(fetcher.mock.calls[0][1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("reads the timeout strictly, within 1 to 60 seconds", () => {
+    expect(apiTimeoutMs(undefined)).toBe(DEFAULT_TIMEOUT_MS);
+    expect(apiTimeoutMs("5000")).toBe(5000);
+    expect(apiTimeoutMs("50")).toBe(DEFAULT_TIMEOUT_MS);
+    expect(apiTimeoutMs("soon")).toBe(DEFAULT_TIMEOUT_MS);
+  });
+
+  it("keeps the API's request id, so a failure can be found in its logs", async () => {
+    const fromBody = response(500, { error: { code: "internal_error", message: "an unexpected error occurred", request_id: "abc123" } });
+    await expect(apiGet("/seasons", undefined, vi.fn().mockResolvedValue(fromBody), async () => undefined))
+      .rejects.toMatchObject({ status: 500, requestId: "abc123" });
+    const fromHeader = new Response("bad gateway", { status: 502, headers: { "x-request-id": "def456" } });
+    await expect(apiGet("/seasons", undefined, vi.fn().mockResolvedValue(fromHeader), async () => undefined))
+      .rejects.toMatchObject({ status: 502, requestId: "def456" });
   });
 
   it("copes with a non-JSON error page", async () => {

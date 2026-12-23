@@ -43,6 +43,7 @@ next-env.d.ts
 # end-to-end tests
 /test-results/
 /playwright-report/
+/playwright-report-auth/
 /blob-report/
 /playwright/.cache/
 

@@ -6,6 +6,8 @@ export class ApiError extends Error {
     message: string,
     /** Seconds to wait before retrying (429 rate_limited, 503 database_busy). */
     readonly retryAfter?: number,
+    /** The API's X-Request-ID for this failure, to find it in the API's logs. */
+    readonly requestId?: string,
   ) {
     super(message);
     this.name = "ApiError";

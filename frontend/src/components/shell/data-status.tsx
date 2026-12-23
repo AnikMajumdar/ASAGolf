@@ -14,10 +14,11 @@ const BASIS = {
 export async function DataStatus() {
   const loaded = await attempt(() => api.dataset());
   if (!loaded.ok) {
+    const denied = loaded.error.status === 401 || loaded.error.status === 403;
     return (
-      <div className="rounded-xl border border-clay-400/20 bg-clay-400/[0.04] p-3.5">
-        <p className="eyebrow text-clay-300">API offline</p>
-        <p className="mt-1.5 text-[12px] text-text-dim">Data cannot be loaded.</p>
+      <div className={denied ? "rounded-xl border border-line bg-white/[0.02] p-3.5" : "rounded-xl border border-clay-400/20 bg-clay-400/[0.04] p-3.5"}>
+        <p className={denied ? "eyebrow" : "eyebrow text-clay-300"}>{denied ? "Data status" : "API offline"}</p>
+        <p className="mt-1.5 text-[12px] text-text-dim">{denied ? "Not available for this account." : "Data cannot be loaded."}</p>
       </div>
     );
   }

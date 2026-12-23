@@ -11,9 +11,11 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:auth": "playwright test --config playwright.auth.config.ts"
   },
   "dependencies": {
+    "@clerk/nextjs": "^7.15.3",
     "lucide-react": "^1.94.0",
     "next": "16.5.3",
     "react": "19.3.1",
@@ -21,6 +23,7 @@
     "recharts": "^3.11.3"
   },
   "devDependencies": {
+    "@clerk/testing": "^2.3.22",
     "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@testing-library/dom": "^10.4.2",
