@@ -252,10 +252,13 @@ REVOKE USAGE ON SCHEMA public FROM authenticated;
 
 - **Verified on Neon:** `authenticated` and `anonymous` read 0 of 22 tables and write none; no default privileges name `authenticated`; no data changed (same content fingerprint before and after).
 - **Tested:** `tests/test_postgres.py` runs these statements on PostgreSQL 18.7 after granting what the Data API grants.
-- **Still to do (project manager, Neon console):**
-  - Turn off the Data API and Neon Auth, which the project does not use.
-  - Turning the Data API on again may re-create the grants; run the verification above afterwards.
-  - The `neon_auth` schema holds Neon Auth's own empty tables (no users).
+- **Still to do (project manager, Neon console; no credentials for it were available in Sprint 8):**
+  1. Sign in at https://console.neon.tech and open the project that holds the `neondb` database.
+  2. **Data API:** the project's Data API page → turn it off (disable). Do not create or reset roles there.
+  3. **Neon Auth:** the project's Auth page → turn it off (disable, or delete the auth integration). Neon Auth has no users (checked 2026-12-24), so nothing is lost.
+  4. Check from a machine with the owner's `.env`: `uv run --env-file .env python scripts/check_neon_services.py` must print `off` for both (exit status 0). On 2026-12-24 it printed `ON` for both.
+  5. Run the privilege verification above; turning the Data API on again later may re-create its grants.
+  - The `neon_auth` schema holds Neon Auth's own empty tables (no users); leave it to Neon.
 - **To undo** (not recommended): `GRANT USAGE ON SCHEMA public TO authenticated; GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;`.
 
 ## Secrets

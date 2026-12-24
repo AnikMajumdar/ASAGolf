@@ -1,0 +1,215 @@
+# Sprint 8: Final Operational Deployment
+
+Started 2026-12-24. Sprint 8's aim: turn the deployed MVP into a product that any member of the UC Davis Women's Golf club can open, register for and use without a developer. Sprint 7's report is `docs/sprint-7-mvp.md`.
+
+**Status words used below.** *Completed*: built and committed. *Tested*: covered by checks that pass. *Deployed*: running in production and checked there. *Awaiting external access*: needs an account or a decision this sprint cannot reach. *Blocked*: cannot proceed without that.
+
+## 1. Baseline audit (2026-12-24, before any change)
+
+### Already completed (not redone)
+
+| Area | State found | Evidence |
+|---|---|---|
+| Git | `main` = `dc6a995`, the only branch, local and remote. Sprint 6 (`0dc4079`) and Sprint 7 (`dc6a995`) were merged into `main` with merge commits on 2026-12-23, at the owner's request and without pull requests (no GitHub login was available). No open pull requests | `git branch -a`; GitHub pull request list |
+| PR #7 | GitHub shows "closed, not merged" because its stacked base branch (`feat/sprint5-api`) was deleted after #6 merged. Its reviewed head `f67e030` is on `main` through merge commit `dd2dc03` (parents `c446a06`, `f67e030`). Nothing is missing | `git merge-base --is-ancestor f67e030 main`; `docs/sprint-6-audit.md` |
+| CI | Run 36 on `dc6a995`: all five jobs green | GitHub Actions |
+| Production | Both projects serve `dc6a995` (`meta.commit`), deployed 2026-12-24 00:07 UTC by the CLI; region `cle1`; neither project is connected to GitHub | Vercel deployments API |
+| Probes | `/livez` 200, `/readyz` 200, `/seasons` without a token 401, `/docs` 404; dashboard `/sign-in`, `/sign-up`, `/robots.txt` 200 | `curl` |
+| Vercel settings | Secrets (`ASA_GOLF_API_DATABASE_URL`, `CLERK_SECRET_KEY`) are *sensitive* (write-only) variables; previews are behind Vercel Authentication (`all_except_custom_domains`); Git fork protection on | Vercel projects API |
+| Database | Neon PostgreSQL 18.7 at migration head `c364d60a1537`; 2,175 rows in 22 tables; `data_load` empty | Owner connection, read-only queries |
+| Read-only role | `asa_golf_api_readonly`: `SELECT` on 21 tables (not `alembic_version`), no write privilege, cannot create in `public`, read-only sessions, 10 s statement timeout | `has_table_privilege` checks; a `CREATE TABLE` attempt was refused |
+| Tests | Backend 389 passed, 12 PostgreSQL tests skipped without a local server; ruff, mypy and the secret check clean. Dashboard lint, types and 34 unit tests pass | Local runs |
+| Sign-up | Clerk `sign_up_mode: public`, accounts lock after 10 failed attempts, password at least 15 characters with breach checks | Clerk configuration |
+
+### Outstanding at the start
+
+| Item | Phase |
+|---|---|
+| A new account has **no role** and sees no golf data until someone with Clerk access grants one. The sprint requires read access by default | 2 |
+| No account has the `admin` role. Three Clerk accounts exist: two `+clerk_test` fixtures (`coach`, no role) and the project manager's UC Davis account (`coach`) | 2 (preserve; report) |
+| **Neon Data API and Neon Auth are still enabled**: the Data API answers (PostgREST, `401` without a token) and Neon Auth answers `200` with email-and-password sign-up open (0 accounts). Their roles have no table privileges, so no golf data is reachable through them | 1.2 |
+| Backups are manual and kept only on the project manager's Mac (latest 2026-12-23) | 1.3 |
+| No uptime monitoring or alerting | 1.4 |
+| No data for 2023-24, 2025-26 or 2026-27. Official rosters for all three are saved; no official result documents exist for them; Clippd collection is paused pending written permission, and whether the request was sent is not recorded | 3 |
+| Vercel Hobby's "personal or non-commercial use" term not yet evaluated for a club-wide rollout | 1.1 / F |
+| `main` has no branch protection | 7 |
+
+### Production risks
+
+1. **Clerk development instance in production.** Clerk states development instances have "a more relaxed security posture and are not suitable for production workloads"; they allow 100 users by default and show a "Development mode" badge. A production instance needs a domain the project owns.
+2. **`+clerk_test` addresses.** On a development instance anyone can sign in to a `+clerk_test` account with the fixed code `424242`. The two test accounts are documented in this public repository, so they must never hold a role beyond what every account has.
+3. **Unused Neon services** (Data API, Neon Auth) widen the attack surface; Neon Auth would accept sign-ups that write rows into the production database.
+4. **Single copy of backups** on one laptop; Neon Free keeps 6 hours of history.
+5. **Hobby terms:** Vercel may disable Hobby projects without notice (Terms §4), and Hobby is limited to personal or non-commercial use.
+6. **No alerting:** an outage would be noticed only by users.
+7. **Plain `curl` on the dashboard's `/` answers 404**, because Clerk's protection answers non-navigation requests that way; browsers get the sign-in redirect. Uptime checks must use `/sign-in`.
+
+### External access this sprint does not have
+
+| Access | Needed for | Consequence |
+|---|---|---|
+| GitHub write API (the GitHub CLI has no login; the connected GitHub tools are read-only) | Opening and merging pull requests, repository secrets, branch protection | Prepared and documented; the project manager completes them |
+| Neon console or API key | Turning off the Data API and Neon Auth | Exact steps and a verification script provided |
+| Clippd correspondence (email from an official UC Davis account) | The data request | Drafts prepared; the project manager sends them |
+
+Available: the Vercel CLI (project owner), the Clerk CLI (application owner), the database owner's and the read-only role's connection strings (local `.env`), `git push`, and read-only GitHub access.
+
+### Implementation sequence
+
+1. Phase 2 first (code): a default read-only role for every signed-in account, so the rollout does not depend on an administrator.
+2. Phase 1 in parallel: off-machine encrypted backups and uptime monitoring as GitHub Actions workflows (free on a public repository), a tested restoration, Neon instructions, Vercel checks.
+3. Phase 3: season inventories from official sources, the Clippd status, and the alternatives that need approval.
+4. Phases 4 and 5: wording and states for open access; README and operational documentation; the secret audit.
+5. Phases 6 and 7: full tests, a pull request, deployment from `main`, production checks as a standard user and as an administrator, the rollout instructions and this report's final sections.
+
+## 2. Decisions taken in the project manager's absence (2026-12-24)
+
+The project manager was asked once, together, about the four points below and was not available. The pragmatic choice for each:
+
+| Question | Choice | Why |
+|---|---|---|
+| How Sprint 8 reaches `main` | Merged directly with a merge commit, after an independent code review and green CI on the branch; then deployed from `main` | No pull request can be opened from this environment (the GitHub CLI has no login and the connected GitHub tools are read-only). In the same situation in Sprint 7 the owner chose a direct merge; leaving it unmerged would keep new accounts without data. An exception to `docs/contributing.md`, like Sprint 7's |
+| Was the Clippd request sent? | Treated as **not sent** | Nothing records it. The development agent sends no external correspondence |
+| New data sources | **None approved**: nothing collected | Every route needs the project manager's approval (`docs/historical-seasons-2023-27.md`) |
+| Vercel Hobby's non-commercial term | **Unconfirmed**: stays on Hobby; escalated (section 10) | Depends on facts only the project manager knows |
+
+## 3. Phase 1: production infrastructure and security
+
+### 3.1 Vercel
+
+| Check | Result | Status |
+|---|---|---|
+| Both projects deploy from `main` | By procedure: the CLI deploys a clean checkout of `main` and records its commit (`meta.commit`); neither project is connected to GitHub (unchanged architecture) | Completed; verified at release (section 9) |
+| Build settings | `vercel.json` (API: FastAPI, `cle1`, 30 s, excludes non-API files) and `frontend/vercel.json` (Next.js, `cle1`); Node 26.x; deployments run in `cle1` | Verified |
+| Environment variables | API: 10 (one sensitive: the read-only database URL), plus `ASA_GOLF_OIDC_DEFAULT_ROLE=member` added 2026-12-24. Dashboard: 4 (one sensitive: the Clerk secret key). No `DATABASE_URL`, no authorized parties, no trusted proxies | Verified |
+| Previews and production secrets | Previews share the production variables (needed to check a release before promotion), but every preview URL is behind Vercel Authentication (an anonymous request is redirected to Vercel's login: checked 2026-12-24), secrets are write-only sensitive variables, only the owner deploys (no Git integration; fork protection on), and no secret reaches the browser (the browser-delivered build contains only Clerk's publishable key; the sign-in tests scan every response) | Verified |
+| Health | `/livez` 200, `/readyz` 200, data routes 401 without a token, docs 404 | Verified (and monitored, 3.4) |
+
+### 3.2 Neon
+
+| Requirement | Finding | Status |
+|---|---|---|
+| Data API disabled if unused | **Still enabled**: it answers (`401`, PostgREST). Its roles have no privilege on any table and there is no function in `public`, so it exposes no golf data | Awaiting external access: console steps in `docs/security.md`; `scripts/check_neon_services.py` verifies |
+| Neon Auth disabled if unused | **Still enabled**, with email-and-password sign-up open and 0 accounts. A sign-up would write rows into its own schema | As above |
+| The API uses the read-only role | `asa_golf_api_readonly`: SELECT on 21 tables, no write, read-only sessions, 10 s timeout, cannot create objects (a `CREATE TABLE` was refused) | Verified |
+| No database credentials in the browser | The browser never calls the API or the database; build output and live responses scanned | Verified |
+| Writes limited to approved workflows | Only the owner role writes (loaders, migrations, by hand); the API's and the backup's roles cannot | Verified |
+| Least privilege | New `asa_golf_backup` role for backups: SELECT on `public` only, read-only, 3 connections, no access to Neon's schemas | Completed, verified |
+| Rotated password in use | The read-only role connects with the password rotated on 2026-12-23 (production `/readyz` 200) | Verified |
+| No destructive operation | Only additive: one role and its grants | — |
+
+### 3.3 Backups and recovery
+
+- **Strategy** (`docs/runbooks/backup-and-restore.md`): Neon's 6-hour instant restore; a **daily automated backup** on GitHub Actions (dump through `asa_golf_backup`, restore check in the job, AES-256 encryption, 90-day artifacts); manual backups before risky changes.
+- **Independent of the laptop:** the workflow runs on GitHub's machines; the copies are GitHub artifacts; decryption needs only the passphrase (to be kept in a password manager) and GnuPG; restoration works on any machine with PostgreSQL 18.
+- **Test restoration (2026-12-24):** a fresh backup through the new role restored into an empty PostgreSQL 18.7 and matched its manifest (revision `c364d60a1537`, 2,175 rows in 22 tables, fingerprint `99b77c01…`); the workflow's encryption was rehearsed, the decrypted copy restored and matched again, and a wrong passphrase was refused.
+- **Never in Git:** `.gitignore` covers dumps, schema copies, manifests and encrypted archives; the workflow uploads only the encrypted file.
+- **Status:** completed and tested. **Awaiting external access:** the two repository secrets (the owner adds them once; until then the scheduled run fails at its first step and emails the owner).
+
+### 3.4 Monitoring
+
+- **Uptime monitor** (`.github/workflows/monitor.yml`): every 15 minutes the dashboard's sign-in page, `/livez`, the API's refusal of requests without a token, and Clerk's signing keys; at 08:07 and 20:07 UTC the database (`/readyz`), so Neon can still suspend. A failed run emails the owner.
+- **Application errors and sign-in failures:** from Vercel's logs and the Clerk dashboard (procedures in `docs/operations.md`); no free alerting on log contents.
+- **Outage diagnosis and recovery:** `docs/runbooks/incident-response.md`, "Outage".
+- **Status:** completed; every check passed against production when run by hand. Scheduled runs start once the workflow is on `main` (GitHub runs schedules from the default branch).
+
+## 4. Phase 2: open registration and access control
+
+**Design.** Registration stays in Clerk (`sign_up_mode: public`, email verified by code, passwords of 15+ characters checked against breaches, lockout after 10 failures, Google). The default role is given by the API, not stored in Clerk: with `ASA_GOLF_OIDC_DEFAULT_ROLE=member`, every verified token gets the new `member` role on top of its own. This needs no webhook, cannot fail for a new account, and keeps roles out of anything a user can write.
+
+| User type | Golf data | Administrative routes | Source of the role |
+|---|---|---|---|
+| Registered user | All approved data | No | `member`, from the API, for every verified token |
+| Coach, analyst | All approved data | No | Clerk public metadata (unchanged) |
+| Administrator | All approved data (as a member) | Yes | `admin` in Clerk public metadata only |
+
+- **Preserved:** every existing account and role. No account had `admin` before Sprint 8 and none has it now; the project manager's account keeps `coach`; the owner accounts of Clerk, Vercel and Neon are unchanged.
+- **No escalation:** only `member` can be a default (start-up fails on anything else); roles never come from headers, parameters or unsafe metadata; public metadata is not writable from a user's browser (tested from the browser).
+- **Status:** completed; tested (unit, access matrix, real-Clerk end to end); deployment in section 9.
+
+## 5. Phase 3: historical data
+
+Summary (details: `docs/historical-seasons-2023-27.md`, `data/historical/season_inventory/`):
+
+| Season | Events (official schedule) | Results available from an approved source | Loaded | Gaps |
+|---|---|---|---|---|
+| 2023-24 | 10 (9 completed, 1 canceled) | None | None | All 9 completed events; 8 rostered players |
+| 2025-26 | 10 completed | None | None | All 10; 8 players |
+| 2026-27 | 10 (4 completed, 6 to come) | None | None | The 4 completed events; 7 players |
+
+- **Why:** no official UC Davis result documents exist for these seasons; Clippd (the approved source in principle) needs written permission and the request is not recorded as sent; Golfstat and host-school documents are not approved sources. The official schedule prints team standings (and for 2026-27 team round scores), recorded as printed but not loaded, because loading them would be a new use of the source.
+- **Integrity:** the database was inspected first (nothing to remove or re-import); provenance of every saved page is recorded with SHA-256; nothing was estimated.
+- **Status:** inventory completed and tested; data acquisition **blocked** on the project manager's source decisions (Clippd first).
+
+## 6. Phase 4: product refinement
+
+| Workflow | Where | Status |
+|---|---|---|
+| Registration and sign-in (P0) | `/sign-up`, `/sign-in`; account menu | Completed, tested (real Clerk) |
+| Navigation, tournament list, detail and results (P0) | `/tournaments`, `/tournaments/[id]`, `/historical/[id]` | Tested (end to end, three sizes) |
+| Player and team performance (P0) | `/players`, `/players/[id]`, `/` | Tested |
+| Missing data (P0) | Season cards, coverage strip, timeline gaps | Tested; now says why a season is empty |
+| Historical comparisons, trends, tournament summaries (P1) | Overview timeline and season cards, player trends | Tested where data exists |
+
+Review as a club member (desktop and phone screenshots of every page): internal wording replaced ("project manager decision", stored decision codes), missing seasons explained on the page, a clipped chart label fixed, and the sign-in pages describe open registration. No dead ends: unknown records show a not-found page (tested); errors show plain messages with a reference.
+
+## 7. Phase 5: documentation and security audit
+
+- **README:** all 14 required sections, updated for the club, open registration, operations and costs.
+- **Operational documents:** registration (`docs/club-guide.md`), administrator duties (`docs/administrator-guide.md`), administrator management (`docs/deployment.md`, "Accounts and access"), ingestion and correction (`docs/runbooks/data-ingestion.md`), backup and restore, deployment and rollback, monitoring and troubleshooting, known limitations (section 11).
+- **Security audit:** no credential, private host name, provider account or project identifier, or personal email address in tracked files or in the content of any commit (gitleaks over the full history, the project's secret check, and targeted searches). `.env.example` files hold placeholders only. `.gitignore` covers environment files, dumps and backup artifacts, generated files and local tools' caches. No secret was ever committed, so none needed rotating for that reason.
+
+## 8. Phase 6: tests (before release)
+
+| Suite | Result |
+|---|---|
+| Backend: unit, API, authorization matrix, operations, rate limits, errors, probes, PostgreSQL 18 integration | 429 passed; coverage 95% (critical modules above the 90% gate) |
+| Lint, types, secrets | ruff, mypy, the secret check and gitleaks (full history) clean; actionlint clean for the workflows |
+| Dashboard unit and component | 35 passed |
+| Dashboard end to end (production build, real API, three screen sizes) | 15 passed |
+| Sign-in end to end with real Clerk (local API with the default role) | 14 passed: signed-out redirect, open sign-up form, robots, API without token, coach session, account without a role reads as member, registration without invitation, session persistence, wrong password, password reset, self-escalation refused, expired token refused, administrator path, no secrets in the browser |
+| Deployed API preview of the branch, real Clerk token for an account without a role | `/me` member; `/seasons` 200; `/admin/runtime` 403 |
+| Backup rehearsal and monitor checks | Section 3 |
+
+Production results are in section 9.
+
+## 10. Hosting costs and free-tier limits
+
+**Cost today: $0 a month.** No subscription, upgrade or paid service was added in Sprint 8. If a free allowance runs out, the service pauses or refuses (it is never billed); the thresholds and the response plan are in `docs/operations.md`, "Quota safety plan".
+
+| Service | Plan | What limits the club | If it is not enough |
+|---|---|---|---|
+| Vercel (both projects) | Hobby, $0 | Per month: 1,000,000 function invocations, 4 hours of active CPU, 100 GB of data transfer (read 2026-12-24). A club uses a small fraction. Exceeding a limit pauses the feature, usually for 30 days | Pro: a $20/month platform fee including $20 of usage, plus $20/month per additional member |
+| Neon | Free, $0 | Compute hours and a 6-hour restore window; the compute suspends when idle (the first page after a quiet period waits a second or two) | Neon's paid plans |
+| Clerk | Free, development instance, $0 | **100 accounts at most**, a "Development mode" label, and Clerk's statement that development instances are not meant for production | A production instance is free up to 50,000 monthly retained users, but needs a domain the club controls (a UC Davis subdomain, or a purchased domain: a yearly cost) |
+| GitHub | Free, public repository | CI, the monitor and the backups use Actions at no cost on a public repository. Scheduled workflows stop after 60 days without repository activity; backups are kept 90 days | — |
+
+**Vercel Hobby and non-commercial use (Phase 1.1, acceptance F).** Vercel's Terms of Service (updated 2026-10-19, §4) allow the Hobby plan "for your personal or non-commercial use" only, and Vercel "may shut down and terminate projects or deployments using the Hobby plan without notice". The current documentation no longer defines "commercial". Evaluation for the club: ASA Golf charges nothing, carries no advertising, sells nothing and is not hosted for payment, which is consistent with non-commercial use. It would **not** qualify if anyone is paid to build, run or host it (for example a paid student or staff role whose duties include it), if it carries sponsorship, or if it is operated as a service of a university department rather than for the club. **Status: not confirmed.** The project manager must confirm those facts; if any of them holds, the compliant options are Vercel Pro ($20 a month at least, which needs approval) or a hosting arrangement the university provides. The platform-dependent risk (shutdown without notice) is mitigated by the daily backups and the documented redeploy procedure.
+
+## 11. Known limitations and unresolved issues
+
+| Item | Impact | Owner and next step |
+|---|---|---|
+| No results for 2023-24, 2025-26, 2026-27 | The newest seasons show "no data" | Project manager: send the Clippd request; decide the other routes (`docs/historical-seasons-2023-27.md`) |
+| Clerk development instance | 100 accounts at most; "Development mode" label; relaxed security posture; `+clerk_test` addresses sign in with a fixed code | Project manager: a domain, then a Clerk production instance |
+| Neon Data API and Neon Auth still on | Unneeded attack surface (no golf data reachable) | Owner: console steps in `docs/security.md` |
+| Backup secrets not set | Automated backups fail until they are set (manual backups still work) | Repository owner: two secrets (`docs/runbooks/backup-and-restore.md`) |
+| Vercel Hobby terms unconfirmed | Compliance risk; possible shutdown without notice | Project manager: confirm (section 10) |
+| No branch protection on `main`; Sprint 8 merged without a pull request | Changes can reach `main` untested | Repository owner: branch protection (`docs/contributing.md`); future changes through pull requests |
+| Open registration | The data is as private as creating an account; anyone can read it after signing up | Accepted by the project manager's decision |
+| Sign-in tests not in CI | They need the Clerk secret key as a repository secret | Run them before each release (`docs/deployment.md`) |
+| Rate limits per Vercel instance; cold starts | A burst may be allowed per instance; the first request after idle is slower | Accepted at this scale (ADR-004) |
+| Monitoring is best effort | GitHub may delay scheduled runs, and pauses them after 60 days without activity | Optional: a free outside monitor (`docs/operations.md`) |
+| Error alerting | No alert on log contents (Hobby keeps logs briefly) | Read logs after a report (`docs/operations.md`) |
+
+## 12. Club rollout instructions
+
+For the project manager, once section 9 shows production verified:
+
+1. **Share** https://asa-golf-dashboard.vercel.app and `docs/club-guide.md` (or its content) with the club. Suggested message:
+
+   > ASA Golf, our team's results and performance dashboard, is open to every club member. Go to https://asa-golf-dashboard.vercel.app, choose **Sign up**, and register with your email (you'll get a 6-digit code) or with Google. No invitation is needed. You'll see every season we have data for: 2021-22, 2022-23 and two 2024-25 events so far; newer seasons will appear when their results become available. Please keep what you see within the club. Questions or something that looks wrong: [administrator's name and contact].
+
+2. **Watch the first week:** the account count in Clerk (the development instance allows 100), the monitor's emails, and Vercel's usage page.
+3. **Do the owner tasks** in section 11 (backup secrets first, then Neon, branch protection and the Hobby confirmation).
+4. **Name an administrator** and give them `docs/administrator-guide.md`. Making their account `admin` is optional (`docs/deployment.md`, "Accounts and access").
