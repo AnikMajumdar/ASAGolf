@@ -11,20 +11,40 @@ export function EmptyState({ title, children, className }: { title: string; chil
   );
 }
 
-export function ApiErrorState({ status, code, message }: { status: number; code: string; message: string }) {
-  const unreachable = code === "api_unreachable" || status === 503;
+function ErrorPanel({ eyebrow, title, children }: { eyebrow: string; title: string; children: ReactNode }) {
   return (
     <div role="alert" className="surface mx-auto mt-6 max-w-xl rounded-2xl p-6">
-      <p className="eyebrow text-clay-300">{unreachable ? "API unavailable" : `Error ${status}`}</p>
-      <p className="mt-2 text-[15px] font-medium text-text">{unreachable ? "The data could not be loaded." : message}</p>
-      <p className="mt-2 text-[13px] leading-5 text-text-dim">
-        {unreachable
-          ? <>Start the API on this machine with <code className="num rounded bg-white/5 px-1.5 py-0.5 text-[12px]">uv run --env-file .env python -m asa_golf.api</code>, then reload.</>
-          : <>Code <code className="num">{code}</code>.</>}
-      </p>
-      {unreachable ? <p className="mt-2 text-[12px] text-text-faint">{message}</p> : null}
+      <p className="eyebrow text-clay-300">{eyebrow}</p>
+      <p className="mt-2 text-[15px] font-medium text-text">{title}</p>
+      <div className="mt-2 text-[13px] leading-5 text-text-dim">{children}</div>
     </div>
   );
+}
+
+/** An API failure as the page's content: sign-in, access and rate-limit problems get their own explanation. */
+export function ApiErrorState({ status, code, message, retryAfter }: { status: number; code: string; message: string; retryAfter?: number }) {
+  if (status === 401) {
+    return <ErrorPanel eyebrow="Sign-in required" title="Sign in to see this page.">{message}</ErrorPanel>;
+  }
+  if (status === 403 && code === "forbidden") {
+    return <ErrorPanel eyebrow="No access" title="Your account cannot open this page.">{message}</ErrorPanel>;
+  }
+  if (status === 429) {
+    return (
+      <ErrorPanel eyebrow="Too many requests" title="Please wait a moment.">
+        {retryAfter ? `Try again in ${retryAfter} seconds.` : "Try again shortly."}
+      </ErrorPanel>
+    );
+  }
+  if (code === "api_unreachable" || status === 503) {
+    return (
+      <ErrorPanel eyebrow="API unavailable" title="The data could not be loaded.">
+        Start the API on this machine with <code className="num rounded bg-white/5 px-1.5 py-0.5 text-[12px]">uv run --env-file .env python -m asa_golf.api</code>, then reload.
+        <p className="mt-2 text-[12px] text-text-faint">{message}</p>
+      </ErrorPanel>
+    );
+  }
+  return <ErrorPanel eyebrow={`Error ${status}`} title={message}>Code <code className="num">{code}</code>.</ErrorPanel>;
 }
 
 export function Skeleton({ className }: { className?: string }) {

@@ -208,4 +208,4 @@ How the engine would reuse its code:
 ## Not done yet
 
 - **API:** the API does not read the `hist_*` tables yet (Sprint 4). It counts hole-level data only, so 2021-22 and 2022-23 appear with zero tournaments, and players seen only in those seasons appear with zero rounds.
-- **Read-only role:** grants on the `hist_*` tables are added when the API reads them (`docs/api-security.md`).
+- **Read-only role:** grants on the `hist_*` tables are added when the API reads them (`docs/security.md`).

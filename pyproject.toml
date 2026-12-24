@@ -19,6 +19,7 @@ dev = [
     "httpx2>=2.18.1",
     "mypy>=2.5",
     "pytest>=8.2",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17",
 ]
 
@@ -45,3 +46,13 @@ select = ["F", "E9", "W6"]
 [tool.mypy]
 python_version = "3.12"
 files = ["src"]
+
+[tool.coverage.run]
+source = ["asa_golf"]
+# Starts uvicorn and nothing else; the end-to-end tests run it.
+omit = ["*/asa_golf/api/__main__.py"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true

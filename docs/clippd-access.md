@@ -1,6 +1,12 @@
 # ASA Golf: Clippd Data Access
 
-## Status (2026-12-18)
+## Status (2026-12-22)
+
+- **Unchanged since 2026-12-20:** no reply from Clippd is recorded, and it is not recorded whether the request was sent (see the log). Collection stays paused; no permission is assumed.
+- **Follow-up:** a short follow-up is drafted below for the project manager's review. It is **not sent**: the development agent sends no external correspondence.
+- **Fallback:** official UC Davis sources remain the approved fallback (PM decision 2026-12-20; `docs/data-sources.md`, "Source register"). They cannot fill 2023-24 onward (coverage audit), so that gap stays open until Clippd answers or the PM approves another official source.
+
+### Earlier status (2026-12-18)
 
 - **Request approved for sending, not yet confirmed sent.** The project manager reviewed the draft below and will send it from an official UC Davis account (2026-12-18).
   - The development agent does not send email on the program's behalf.
@@ -45,6 +51,7 @@
 | 2026-12-18 | Contact identified (ToS §17.6); request drafted below | Development agent | Draft ready |
 | 2026-12-18 | Draft reviewed; the PM will send it from an official UC Davis account | PM | Not yet confirmed sent |
 | 2026-12-20 | The PM has no reply from Clippd | PM | Waiting; collection stays paused |
+| 2026-12-22 | Follow-up drafted (below) for the PM's review; not sent | Development agent | Awaiting the PM |
 | | Request sent (record the date, sender and recipient) | PM | |
 | | Clippd's response (record who replied, what is permitted and any restrictions) | | |
 
@@ -68,6 +75,23 @@ Update this log when the request is sent and when Clippd replies. Record who rep
 > 6. May we keep and use the pages already saved for the two 2025 events, or should we delete them?
 >
 > We are happy to give more detail or to sign a data-use agreement.
+>
+> Thank you,
+> [Name], [Title], UC Davis Women's Golf, [official email]
+
+## Draft follow-up (for the project manager's review; not sent)
+
+Send it only if the original request was sent and about two weeks have passed without a reply. Otherwise send the original request first and record it in the log above.
+
+> **Subject:** Following up: Partner API access for UC Davis Women's Golf (team 3540)
+>
+> Hello Clippd team,
+>
+> I am following up on my message of [date of the original request] about Partner API access, or written permission, for UC Davis Women's Golf results on Clippd Scoreboard (team 3540) from the 2023-24 season onward.
+>
+> In short: we are building an internal analytics tool for our coaching staff; we keep other schools' results at team level only; and we have collected nothing from Clippd since reading your Terms of Service. We would value a written answer on access, storage and attribution, and on whether we may keep the pages already saved for two 2025 events (tournaments 232994 and 234273).
+>
+> If someone else handles partner requests, I would be grateful for their contact. We are glad to sign a data-use agreement.
 >
 > Thank you,
 > [Name], [Title], UC Davis Women's Golf, [official email]

@@ -44,16 +44,63 @@ class ErrorDetail(BaseModel):
     code: str
     message: str
     details: list[dict[str, Any]] | None = None
+    request_id: str | None = Field(default=None, description="Also in the X-Request-ID header and the API's logs; "
+                                                             "quote it when reporting a problem")
 
 
 class ErrorResponse(BaseModel):
     error: ErrorDetail
 
 
+DatabaseState = Literal["ok", "unavailable", "not_configured", "busy"]
+
+
 class Health(BaseModel):
     status: Literal["ok", "degraded"]
-    database: Literal["ok", "unavailable", "not_configured"]
+    database: DatabaseState
     api_version: str
+
+
+class Probe(BaseModel):
+    """Liveness (`ok`) or readiness (`ready`, `not_ready`). No token needed; no other detail is given."""
+
+    status: Literal["ok", "ready", "not_ready"]
+
+
+class Me(BaseModel):
+    id: str = Field(description="The identity provider's user id (local-development in local mode)")
+    auth_method: Literal["local", "oidc"]
+    roles: list[str] = Field(description="Known roles from the verified token: admin, coach, analyst, athlete")
+    permissions: list[str] = Field(description="What the roles allow now, e.g. read:team, read:players")
+    athlete_access: Literal["enabled", "disabled"]
+    player_id: int | None = Field(description="An athlete's own player record, from the verified token")
+
+
+class PoolStatus(BaseModel):
+    size: int = Field(description="Configured connections kept open")
+    max_overflow: int
+    timeout_seconds: float
+    checked_out: int | None = Field(description="Connections in use now")
+    idle: int | None = Field(description="Open connections waiting in the pool")
+    overflow: int | None = Field(description="Connections beyond size in use now (negative while the pool fills)")
+
+
+class RateLimitStatus(BaseModel):
+    enabled: bool
+    instances: int
+    per_instance: dict[str, str] = Field(description="Each class's limit on this instance: requests/period:burst")
+    tracked_buckets: int
+
+
+class Runtime(BaseModel):
+    api_version: str
+    environment: Literal["local", "staging"]
+    auth_mode: Literal["local", "oidc"]
+    athlete_access: Literal["enabled", "disabled"]
+    started_at: datetime
+    uptime_seconds: float
+    database_pool: PoolStatus | None = Field(description="None until the first request opens the pool")
+    rate_limits: RateLimitStatus
 
 
 class SeasonItem(BaseModel):

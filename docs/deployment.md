@@ -1,91 +1,120 @@
-# ASA Golf: Deployment Requirements, Configuration and Rollback
+# ASA Golf: Deployment, Release and Rollback
 
-Status (2026-12-20): **not deployed.** The API runs on one machine only: it refuses every request that is not made on that machine. A shared or public deployment needs the project manager's approval of the hosting decision and of every item in the checklist below.
+Status (2026-12-22): **not deployed.** Everything runs on a developer's machine. The staging environment is implemented and tested in code, but no host is chosen or provisioned; that, inviting users, and making anything reachable from the internet need the project manager's approval.
 
 ## Components
 
 | Component | What | State |
 |---|---|---|
-| Database | Neon PostgreSQL 18.7, database `neondb` | Production data. Migrations at `37671f2ff250`; `c364d60a1537` (load history) awaits authorization |
-| API | FastAPI app `asa_golf.api.app:app`, run with uvicorn | Local development only (`python -m asa_golf.api`, bound to 127.0.0.1) |
-| Ingestion | `python -m asa_golf.ingest` (Clippd pages) and `python -m asa_golf.historical.load` (official PDFs) | Run by the database owner, by hand |
-| CI | GitHub Actions (`.github/workflows/ci.yml`) | Every pull request and every push to `main` |
+| Database | Neon PostgreSQL 18.7, database `neondb` (us-east-2) | Production data. Migrations at `c364d60a1537` (head), applied 2026-12-21 |
+| API | FastAPI app `asa_golf.api.app:app` on uvicorn | Local only (`python -m asa_golf.api`); staging mode ready, not deployed |
+| Dashboard | Next.js 16 (`frontend/`) | Local only; Clerk sign-in prepared, not wired (no Clerk application yet) |
+| Loaders | `python -m asa_golf.ingest` (saved Clippd pages), `python -m asa_golf.historical.load` (official PDFs) | Run by the database owner, by hand; one at a time; every run recorded |
+| CI | GitHub Actions (`.github/workflows/ci.yml`) | Every push and pull request |
 
-## Environment configuration
+## Environments
 
-| Variable | Used by | Required | Notes |
-|---|---|---|---|
-| `DATABASE_URL` | Alembic, ingest, historical load, report | For those tools | The database owner. Never the API's connection in a deployment |
-| `ASA_GOLF_API_DATABASE_URL` | API | In any deployment | The read-only role (`docs/api-security.md`), created on Neon 2026-12-20 and set in the local `.env`. Without it the API falls back to `DATABASE_URL` |
-| `ASA_GOLF_AUTH_MODE` | API | No (default `local`) | `oidc` for any shared use. An unknown value stops start-up |
-| `ASA_GOLF_OIDC_ISSUER`, `ASA_GOLF_OIDC_AUDIENCE`, `ASA_GOLF_OIDC_JWKS_URL` | API | In `oidc` mode | From the Clerk application (values in `docs/api-security.md`). The JWKS URL must be `https` |
-| `ASA_GOLF_OIDC_ROLES_CLAIM` | API | No (default `roles`) | The claim that lists `coach`, `analyst` or `player` |
-| `ASA_GOLF_TEST_DATABASE_URL` | PostgreSQL tests | No | A disposable database whose name contains `test`. The tests refuse Neon hosts |
+| | `local` (default) | `staging` (not deployed) |
+|---|---|---|
+| Who can reach the API | This machine only (client address and Host must be loopback) | Exact host names in `ASA_GOLF_ALLOWED_HOSTS`, over HTTPS |
+| Authentication | `local` (the developer) or `oidc` | `oidc` (Clerk), enforced at start-up |
+| Database role | The read-only role, or the owner's URL as a fallback | The read-only role only; start-up fails if `DATABASE_URL` is set |
+| Rate limits | On by default; may be turned off | Must be on |
+| API docs | Served | Off unless `ASA_GOLF_API_DOCS=true` |
+| Athletes | Off | Off until the project manager approves |
 
-Secrets (connection strings, passwords):
-- **Deployed:** kept in a secret manager.
-- **Locally:** kept in `.env`, which is git-ignored.
-- **Never committed:** CI fails the build if a credential is committed (`scripts/check_secrets.sh`).
+Every variable is described in `docs/operations.md`.
 
-## Before any shared or public deployment
+## Before the staging deployment
 
-Every item needs the project manager's approval. Status on 2026-12-20:
+Each item needs the project manager's approval where marked. Status on 2026-12-22:
 
 | # | Requirement | Status |
 |---|---|---|
-| 1 | Hosting decision: where the API runs, who operates it, and where HTTPS ends | Not decided |
-| 2 | Read-only Neon role created and the API pointed at it | Done 2026-12-20 (approved); the local API uses it. Rotate its password with Neon before deploying (`docs/api-security.md`) |
-| 3 | Authentication in `oidc` mode with the identity provider (application, JWT template, roles assigned) | Code and tests ready. Clerk chosen 2026-12-20; its application is not set up yet |
-| 4 | Decision on athlete access (the `player` role) | Pending; players are refused until then |
-| 5 | Local-only guard replaced by the deployment's allowed host names and trusted proxy settings (`LOCAL_CLIENTS`, `LOCAL_HOSTS` in `asa_golf/api/app.py`) | A deliberate code change, in the deployment pull request only |
-| 6 | HTTPS only (TLS at the proxy, HSTS) | Depends on 1 |
-| 7 | CORS limited to the dashboard's origin | None sent today |
-| 8 | Rate limiting, at the proxy or in the app | Not implemented |
-| 9 | `/api/v1/docs` and `/api/v1/openapi.json` disabled or protected (they hold no data but are served without a token) | Not implemented |
-| 10 | Logs that never contain tokens or connection strings, kept as university policy requires | The app logs neither; check the host's access logs |
-| 11 | Monitoring. `/api/v1/health` needs a token in `oidc` mode, so the monitor needs a service account or a separate liveness check | Decision needed |
-| 12 | Backup and restore: Neon's restore window confirmed for the project's plan, and a restore rehearsed on a branch | Not done |
+| 1 | Hosting decision (`docs/hosting-comparison.md`) | **PM decision.** Recommendation: Vercel Hobby (dashboard) + Render free (API) + Neon Free + Clerk Hobby |
+| 2 | Read-only Neon role for the API | Done (2026-12-20; `data_load` grant 2026-12-21). Password rotated 2026-12-23 (`docs/security.md`) |
+| 3 | Neon Data API grants removed | Done 2026-12-21. **PM:** turn off the Data API and Neon Auth in the Neon console |
+| 4 | Clerk application: invite-only, roles in public metadata, `asa-golf-api` JWT template | **PM:** create it (steps in `docs/security.md`), then share the Frontend API URL (not a secret) |
+| 5 | Dashboard wired to Clerk (`frontend/README.md`, "Clerk") | Code seam ready; needs item 4 |
+| 6 | Athlete access policy | **PM decision.** Athletes are refused until then |
+| 7 | Staging environment settings (allowed hosts, trusted proxies, authorized party) | Implemented and tested; values depend on item 1 |
+| 8 | HTTPS only, HSTS | Managed TLS on every recommended host; HSTS sent in staging |
+| 9 | CORS | None needed: the browser never calls the API |
+| 10 | Rate limiting, pool limits, timeouts | Done (`docs/operations.md`) |
+| 11 | API docs off in staging | Done (default) |
+| 12 | Logs without secrets | Done (JSON access log; `docs/security.md`) |
+| 13 | Monitoring: uptime on `/api/v1/livez`, provider usage alerts at 75% and 90% | Configure after item 1 (`docs/operations.md`) |
+| 14 | Backup and restore | Done: verified `pg_dump` backups before and after migration `c364d60a1537`, and a rehearsed restore (`docs/runbooks/backup-and-restore.md`). A new backup on 2026-12-23 was restored and verified. Neon Free keeps only 6 hours of history |
+| 15 | Branch protection on `main` requiring "All required checks" | **PM (repository admin):** `docs/contributing.md` |
+
+## Deploying the API to staging (once approved)
+
+1. **Host:** create the service from this repository: Python 3.12, install with `uv sync --locked --no-dev`.
+2. **Start command:**
+
+   ```
+   uv run uvicorn asa_golf.api.app:app --host 0.0.0.0 --port $PORT --no-proxy-headers --no-access-log --timeout-graceful-shutdown 20
+   ```
+
+3. **Health check path:** `/api/v1/livez`.
+4. **Variables:**
+   - Secrets: `ASA_GOLF_API_DATABASE_URL`, the rotated read-only role on the pooled host.
+   - Plain: `ASA_GOLF_ENVIRONMENT=staging`, `ASA_GOLF_AUTH_MODE=oidc` with the Clerk variables, `ASA_GOLF_ALLOWED_HOSTS`, `ASA_GOLF_OIDC_AUTHORIZED_PARTIES`.
+   - Never `DATABASE_URL`.
+5. **Check:**
+   - Start-up succeeds; if it refuses, the message names the missing setting.
+   - `/api/v1/livez` answers `200`, `/api/v1/readyz` answers `200 ready`, and `/api/v1/seasons` without a token answers `401`.
+   - With an invited coach's token, `/api/v1/me` shows `coach`.
+6. **Trusted proxies:** set `ASA_GOLF_TRUSTED_PROXIES` (`docs/operations.md`, "Proxies and client addresses").
+
+The dashboard: build with `npm ci && npm run build`; start with `npm run start`; set `ASA_GOLF_API_URL` to the API's HTTPS URL, and Clerk's keys once wired.
 
 ## Releasing a change
 
-1. **Code:** changes reach `main` only through reviewed pull requests with green CI. They are merged with merge commits, in stack order, after the project manager authorizes the merge.
-2. **Database migrations** (database owner, with approval):
-   1. Read-only checks on Neon: `uv run --env-file .env alembic current` and `alembic check`.
-   2. Back up: create a Neon branch (an instant copy) or take a row-level snapshot.
-   3. Review the SQL: `uv run alembic upgrade <current>:<target> --sql`.
-   4. Apply: `uv run --env-file .env alembic upgrade head`, then `alembic check`. Confirm that every pre-existing row is unchanged.
-3. **Data loads:** each run is recorded in `data_load`; check the last row's `status` and `changed`. Dry run first (`python -m asa_golf.historical.load --dry-run`), then the load, then the load again to confirm it changes nothing.
-4. **API**, once hosted: deploy the new version, then check `/api/v1/health` and a few routes.
+1. **Code:** changes reach `main` only through pull requests whose "All required checks" passed (`docs/contributing.md`). Merge with merge commits after the project manager authorizes the merge.
+2. **Database migrations** (database owner, after approval; `docs/runbooks/database-migrations.md`):
+   1. Back up and verify the backup.
+   2. Review the SQL (`alembic upgrade <current>:<target> --sql`).
+   3. Rehearse on a restored copy.
+   4. Apply with the **direct** (non-pooler) owner URL.
+   5. Grant the read-only role SELECT on any new table.
+   6. Verify.
+3. **Data loads** (`docs/runbooks/data-ingestion.md`):
+   - One at a time: a second loader stops with "another load is running".
+   - Each run is recorded in `data_load`; `python -m asa_golf.loads` shows the history.
+4. **API and dashboard**, once hosted:
+   - Deploy the new version; the host keeps the previous one for rollback.
+   - Check `/api/v1/readyz` and a few pages.
 
 ## Rollback
 
 ### Application code
 
-- Revert the merge commit with a new pull request (`git revert -m 1 <merge commit>`), then redeploy the previous version. Never force-push `main`.
+- Revert the merge commit with a new pull request (`git revert -m 1 <merge commit>`), then redeploy the previous version (on most hosts: "roll back" to the previous deploy). Never force-push `main`.
 - The API only reads, so rolling back code never needs a data change unless the release included a migration.
 
 ### Database migrations
 
-Use them only with a backup in hand and the project manager's approval. To recover from a data mistake, restoring from a Neon branch or point in time is safer than downgrading.
+Use them only with a verified backup in hand and the project manager's approval. To recover from a data mistake, restoring a backup (or Neon's point-in-time restore, within its 6-hour window on the Free plan) is safer than downgrading. Never test a downgrade on production: rehearse on a restored copy (`docs/runbooks/database-migrations.md`).
 
 | Revision | Downgrade command | What is lost, and how to recover it |
 |---|---|---|
-| `c364d60a1537` load history and lookup indexes | `alembic downgrade 37671f2ff250` | Drops `data_load` (the load history) and the three indexes. No golf data is touched. The API falls back to ingestion times for `data_version`; the loaders refuse to run until the migration is applied again. The lost history cannot be recovered, except from a backup |
-| `37671f2ff250` historical round totals | `alembic downgrade 237f7fc627f8` | Drops the seven `hist_*` tables and every historical row. The seasons, players, roster memberships and source documents the historical load added stay. To recover: `alembic upgrade head`, then `python -m asa_golf.historical.load` (the records and decisions are in the repository) |
-| `237f7fc627f8` team results | `alembic downgrade 8007b6d10455` | Drops the team-result tables and the added columns. To recover: upgrade, then re-ingest the saved Clippd pages |
+| `c364d60a1537` load history and lookup indexes | `alembic downgrade 37671f2ff250` | Drops `data_load` and the three indexes. No golf data is touched (rehearsed 2026-12-21 on a restored copy: same content fingerprint). The API falls back to ingestion times for `data_version`; the loaders refuse to run until the migration is applied again. The history is lost except from a backup |
+| `37671f2ff250` historical round totals | `alembic downgrade 237f7fc627f8` | Drops the seven `hist_*` tables and every historical row; the seasons, players, roster memberships and source documents the historical load added stay. Recover: `alembic upgrade head`, then `python -m asa_golf.historical.load` |
+| `237f7fc627f8` team results | `alembic downgrade 8007b6d10455` | Drops the team-result tables and the added columns. Recover: upgrade, then re-ingest the saved Clippd pages |
 | `8007b6d10455` initial schema | Never in production | Drops everything |
 
 ### Data loads
 
-- **One historical event:** as the owner, after approval, run `DELETE FROM hist_event WHERE slug = '<event_id>';`. The delete cascades to its team rounds, player results and held entries. Running the loader again restores the event.
-- **Historical review decisions:** edit `data/historical/review_decisions.json` and run the loader again. It updates rows in place, keyed by event, team listing order and player.
+- **One historical event:** as the owner, after approval, run `DELETE FROM hist_event WHERE slug = '<event_id>';`. The delete cascades to its team rounds, player results and held entries; running the loader again restores the event.
+- **Historical review decisions:** edit `data/historical/review_decisions.json` and run the loader again. It updates rows in place.
 - **Clippd tournaments:** running the ingest for a tournament again replaces its rounds and updates its team results in place.
-- **Everything:** use Neon's point-in-time restore (or a branch taken before the load). Verify the restored branch before making it the primary one.
-- **After any manual change** (including the deletes above): run a loader once, so that the load history records the change and `data_version` moves. Otherwise clients keep the old version.
+- **Everything:** restore the latest verified backup (`docs/runbooks/backup-and-restore.md`).
+- **After any manual change:** run a loader once, so the load history records the change (as drift) and `data_version` moves.
 
 ### Read-only role
 
-Run as the owner. Then point the API back at its previous connection, which is allowed only while the API is local.
+Run as the owner, then point the API at another connection (allowed only in the local environment):
 
 ```sql
 DROP OWNED BY asa_golf_api_readonly;  -- revokes its privileges in this database
@@ -94,5 +123,5 @@ DROP ROLE asa_golf_api_readonly;
 
 ### Authentication
 
-- Switching `ASA_GOLF_AUTH_MODE` back to `local` is acceptable only while the local-only guard is in place.
-- If the identity provider or its settings break in a shared deployment, take the API offline. Never disable authentication.
+- Switching `ASA_GOLF_AUTH_MODE` back to `local` works only in the local environment; staging refuses to start that way.
+- If Clerk or its settings break in staging, take the API offline. Never disable authentication.

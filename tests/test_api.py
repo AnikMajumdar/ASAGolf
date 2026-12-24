@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from asa_golf.api import create_app
+from asa_golf.api.routes import API_VERSION
 from asa_golf.clippd import parse_team_results, parse_tournament, read_board
 from asa_golf.historical.load import load_all
 from asa_golf.historical.pdf_records import PDF_DIR, competitor_name_keys, parse_pdf
@@ -71,7 +72,7 @@ def get(client, path, status=200, **params):
 
 
 def test_health_and_catalog(client):
-    assert get(client, "/health") == {"status": "ok", "database": "ok", "api_version": "1.2.0"}
+    assert get(client, "/health") == {"status": "ok", "database": "ok", "api_version": API_VERSION}
     seasons = get(client, "/seasons")
     assert seasons["data"] == [{"label": "2024-25", "start_year": 2024, "tournaments": 2, "player_rounds": 30,
                                 "team_results": 26, "roster_players": 5, "historical_events": 0,
@@ -468,11 +469,12 @@ def test_unreachable_database_returns_503_without_details(tmp_path):
     with TestClient(create_app(create_engine(f"sqlite:///{missing}")), **LOCAL) as broken:
         health = broken.get("/api/v1/health")
         assert health.status_code == 503 and health.json() == {"status": "degraded", "database": "unavailable",
-                                                               "api_version": "1.2.0"}
+                                                               "api_version": API_VERSION}
         for path in ("/seasons", "/historical/events", "/players/1/summary"):
             response = broken.get(f"/api/v1{path}")
             assert response.status_code == 503 and response.json() == {"error": {
-                "code": "database_unavailable", "message": "the database could not be reached or queried"}}
+                "code": "database_unavailable", "message": "the database could not be reached or queried",
+                "request_id": response.headers["x-request-id"]}}
             assert "no-such-directory" not in response.text
 
 

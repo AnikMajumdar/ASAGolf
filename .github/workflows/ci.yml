@@ -1,9 +1,9 @@
 name: CI
 
+# Every push (so feature branches are checked before a pull request exists) and every pull request.
 on:
-  pull_request:
   push:
-    branches: [main]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -12,14 +12,14 @@ permissions:
 # Actions are pinned to commit SHAs; the comment gives the release.
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
-  checks:
-    name: Lint, type check and tests
+  lint:
+    name: Backend lint and types
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -29,17 +29,45 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies from the lock file
         run: uv sync --locked
-      - name: Check that no secrets are committed
+      - name: Check that no secrets are committed (project patterns)
         run: bash scripts/check_secrets.sh
       - name: Lint (ruff)
         run: uv run ruff check .
       - name: Type check (mypy)
         run: uv run mypy
-      - name: Tests (SQLite; PostgreSQL tests run in the next job)
-        run: uv run pytest -q
 
-  postgres:
-    name: PostgreSQL migrations and integration tests
+  security:
+    name: Secret and dependency scans
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0  # the whole history: a secret removed later is still exposed
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7.2.0
+        with:
+          node-version: "24"
+      - name: Install gitleaks 8.30.1 (checksum verified)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+      - name: Secret scan of the full history (gitleaks, .gitleaks.toml)
+        run: '"$RUNNER_TEMP/gitleaks" git --no-banner --redact --config .gitleaks.toml .'
+      - name: Python dependencies have no known vulnerabilities (pip-audit on uv.lock)
+        run: |
+          uv export --frozen --format requirements-txt --no-emit-project --all-groups > "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit@2.10.1 --disable-pip --no-deps --progress-spinner off -r "$RUNNER_TEMP/requirements.txt"
+      - name: Dashboard dependencies have no known high or critical vulnerabilities (npm audit)
+        run: npm audit --prefix frontend --audit-level=high
+
+  backend:
+    name: Backend tests on PostgreSQL 18.7 (migrations, unit, API, integration, coverage)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
@@ -70,6 +98,10 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies from the lock file
         run: uv sync --locked
+      - name: Migrations have a single head and render as SQL
+        run: |
+          test "$(uv run alembic heads | wc -l)" -eq 1
+          uv run alembic upgrade head --sql > /dev/null
       - name: Apply every migration to an empty database
         run: uv run alembic upgrade head
       - name: Check the models match the migrations
@@ -79,13 +111,38 @@ jobs:
           uv run alembic downgrade base
           uv run alembic upgrade head
           uv run alembic check
-      - name: PostgreSQL integration tests
-        run: uv run pytest -q -m postgres
+      - name: Unit, API and PostgreSQL integration tests, with coverage (at least 90% overall)
+        run: uv run pytest -q --cov --cov-report=term --cov-report=xml
+      - name: Coverage of the critical modules (at least 90%)
+        run: >-
+          uv run coverage report --fail-under=90
+          --include='*/asa_golf/analytics/*,*/asa_golf/api/*,*/asa_golf/loads.py,*/asa_golf/queries.py,*/asa_golf/data_quality.py'
+      - name: Keep the coverage report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: backend-coverage
+          path: coverage.xml
+          retention-days: 7
 
   frontend:
-    name: Dashboard (contract, lint, types, unit tests, build, end-to-end)
+    name: Dashboard and full-stack end-to-end tests on PostgreSQL 18.7
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: asa_golf_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     defaults:
       run:
         working-directory: frontend
@@ -117,19 +174,34 @@ jobs:
         run: npm run lint
       - name: Type check (TypeScript)
         run: npm run typecheck
-      - name: Unit and component tests (Vitest)
-        run: npm test
+      - name: Unit and component tests with coverage (Vitest; src/lib at least 80% of lines)
+        run: npm run test:coverage
       - name: Production build
         run: npm run build
-      - name: Build the end-to-end database from the repository's own sources
-        run: uv run python ../scripts/build_e2e_db.py ../.e2e/asa.db
+      - name: Build the end-to-end database on PostgreSQL from the repository's own sources (migrations, then loads)
+        working-directory: .
+        run: uv run python scripts/build_e2e_db.py postgresql+psycopg://postgres:postgres@localhost:5432/asa_golf_e2e
+      - name: Create the API's read-only role exactly as docs/security.md documents it
+        working-directory: .
+        run: |
+          uv run python - <<'PY'
+          import sys
+          sys.path.insert(0, "tests")
+          from role_sql import statements
+          from sqlalchemy import create_engine, text
+          engine = create_engine("postgresql+psycopg://postgres:postgres@localhost:5432/asa_golf_e2e")
+          with engine.begin() as connection:
+              for statement in statements("asa_golf_e2e", "e2e-only-password"):
+                  connection.execute(text(statement))
+          PY
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps chromium
-      - name: End-to-end tests (real API and the production build; desktop, tablet and phone)
+      - name: End-to-end tests (production build, real API through the read-only role, PostgreSQL; three screen sizes)
         run: npm run e2e
         env:
           CI: "true"
           E2E_SKIP_BUILD: "1"
+          E2E_DATABASE_URL: postgresql+psycopg://asa_golf_api_readonly:e2e-only-password@localhost:5432/asa_golf_e2e
       - name: Keep the Playwright report when the end-to-end tests fail
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
@@ -137,3 +209,19 @@ jobs:
           name: playwright-report
           path: frontend/playwright-report
           retention-days: 7
+
+  required:
+    # The one check to require in branch protection: it fails unless every job above succeeded.
+    name: All required checks
+    if: always()
+    needs: [lint, security, backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every required job succeeded
+        run: |
+          echo "lint=${{ needs.lint.result }} security=${{ needs.security.result }} backend=${{ needs.backend.result }} frontend=${{ needs.frontend.result }}"
+          test "${{ needs.lint.result }}" = success
+          test "${{ needs.security.result }}" = success
+          test "${{ needs.backend.result }}" = success
+          test "${{ needs.frontend.result }}" = success

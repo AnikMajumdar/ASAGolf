@@ -31,7 +31,8 @@ export default defineConfig({
       command: `uv run python -m asa_golf.api --port ${API_PORT}`,
       cwd: "..",
       url: `${API_URL}/api/v1/health`,
-      env: { ASA_GOLF_API_DATABASE_URL: database, ASA_GOLF_AUTH_MODE: "local" },
+      // The suite sends many parallel requests as the one local developer; rate limits have their own API tests.
+      env: { ASA_GOLF_API_DATABASE_URL: database, ASA_GOLF_AUTH_MODE: "local", ASA_GOLF_RATE_LIMIT_ENABLED: "false" },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
     }]),

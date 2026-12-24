@@ -1,6 +1,6 @@
 import { cache } from "react";
 
-import { apiGet, type Query, type Schemas } from "./client";
+import { apiGet, apiJson, type Query, type Schemas } from "./client";
 
 export { ApiError, type Envelope, type Schemas } from "./client";
 
@@ -9,6 +9,7 @@ const seasonQuery = (season?: string): Query => ({ season });
 
 /** Typed API endpoints. React `cache` dedupes identical calls within one server render. */
 export const api = {
+  me: cache(() => apiJson<S["Me"]>("/me")),
   dataset: cache(() => apiGet<S["DatasetStatus"]>("/dataset")),
   seasons: cache(() => apiGet<S["SeasonItem"][]>("/seasons")),
   timeline: cache((season?: string, dataset?: "hole_level" | "round_totals", order: "asc" | "desc" = "asc") =>

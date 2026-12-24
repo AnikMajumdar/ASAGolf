@@ -1,10 +1,25 @@
 # ASA Golf: Data Sources and Schema
 
-Status:
-- The schema is at `237f7fc627f8` (team results and round details) on Neon.
-  - Applied on 2026-12-18, then the two loaded 2025 events were backfilled.
-  - The backfill was run twice with identical content, and the pre-existing data checksums were unchanged.
-- Neon holds 2 tournaments, 30 UC Davis rounds, 540 hole scores, 26 team results and 78 team rounds.
+Status (2026-12-22):
+- **Schema:** Neon is at `c364d60a1537` (load history), applied 2026-12-21 (`docs/runbooks/database-migrations.md`).
+- **Hole-level data:** 2 tournaments, 30 UC Davis rounds, 540 hole scores, 26 team results and 78 team rounds.
+- **Round totals:** 17 historical events (`docs/historical-round-totals.md`).
+- Table-by-table definitions are in `docs/data-dictionary.md`.
+
+## Source register
+
+Every source the project uses or has considered. "Permission" is what allows the use; official UC Davis sources are the approved fallback while Clippd is unavailable (PM decision, 2026-12-20). That fallback never licenses inferring missing statistics. A new source needs the project manager's approval before any data from it is loaded.
+
+| Source | Owner | Data | Seasons available | Coverage in the database | Access | Permission | Reliability | Known limitations | Last verified |
+|---|---|---|---|---|---|---|---|---|---|
+| Official rosters (`ucdavisaggies.com/sports/womens-golf/roster`) | UC Davis Athletics | Player names per season | 2021-22 to 2026-27 (saved in `data/roster/`) | Memberships for players with loaded results | Public pages, saved as JSON with source URLs | Public official site; the identity authority (PM) | Authoritative for identity | The site's player ids change every season; printed name variants need evidenced aliases | 2026-12-18 |
+| Official result PDFs (linked from the schedule and recaps) | UC Davis Athletics (results as published) | Team and individual round totals | 2021-22 (10 events), 2022-23 (7 of 10) | All 17 loaded | Public PDFs, saved byte for byte in `data/raw/ucdavis/` with a download log | Public official documents; approved (historical dataset 2026-12-18; fallback 2026-12-20) | Official; one printed discrepancy (Gunrock 2022) kept as printed | Round totals only; no par for team rounds; none for 2023-24 onward; 3 events recap-only | 2026-12-18 |
+| Official schedules and recaps | UC Davis Athletics | Event list, dates, venues, narrative recaps | 2021-22 to 2026-27 | Event metadata for loaded events | Public pages (`data/raw/ucdavis/schedule/`) | Public official site | Official; recaps are narrative | Recaps are not result documents: no statistics are taken from them | 2026-12-18 |
+| Saved Clippd tournament pages | Clippd Limited | Hole-by-hole UC Davis rounds; every team's round totals | Clippd covers 2023-24 onward; 2 events saved (2024-25) | Both saved events loaded | Saved HTML only; no further collection | **Not granted** (Terms §5, §10.3). Collection paused (PM, 2026-12-18); request pending (`docs/clippd-access.md`) | Matched the official recaps for both events, except the Royal Ka'anapali yardage (flagged) | `legacy` course ids in some 2023-24 events; one course discrepancy (231247) | 2026-12-18 |
+| Clippd Partner API | Clippd Limited | Leaderboards, teams, rosters | — | Not used | Bearer key required (401 without) | **None:** no key | — | — | 2026-12-18 |
+| Clippd team and schedule pages | Clippd Limited | Event inventory, current ranking | 2023-24 onward | Used only to list events, before the pause | Saved HTML | Same as Clippd above | — | Not authoritative for rosters | 2026-12-18 |
+| Host-school or conference documents (e.g. Golfstat, bigwest.org) | Host schools, conferences | Possibly results for 2023-24 onward | Unknown | None | Public pages | **Not approved:** a new source needs PM approval | Unknown | Not reviewed | 2026-12-18 (identified only) |
+| University of Hawaiʻi at Mānoa tournament scorecard | Host school | Royal Ka'anapali set-up (yardage) | 2024-25 | None | Not obtained | PM: the primary source for the yardage question | — | The PM does not have it (2026-12-20) | 2026-12-20 |
 
 ## Scope
 
