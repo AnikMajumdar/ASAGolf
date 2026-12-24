@@ -31,7 +31,7 @@ flowchart LR
 ```
 
 - **The browser never calls the API.** Pages fetch it from the dashboard's server, so tokens stay on the server and no CORS is needed.
-- **The API is reachable on the internet** at its own address, but answers nothing without a valid Clerk token that carries a role, except its two probes.
+- **The API is reachable on the internet** at its own address, but answers nothing without a valid Clerk token, except its two probes. Every valid token is a `member` and reads the golf data; administrative routes also need `admin`.
 
 ## Environments
 

@@ -174,7 +174,7 @@ Not built yet: hole difficulty, segments and par-type views (`/tournaments/{id}/
 
 - **Backend readiness:** the project manager approved the Sprint 4 checkpoint on 2026-12-20. Before building, confirm the frontend stack, the metrics and filters, missing-data handling, user roles and hosting.
 - **Sign-in:** Clerk (project manager, 2026-12-20). The dashboard gets a token from the `asa-golf-api` JWT template and sends it as a bearer token (`docs/security.md`). The Clerk application is not set up yet.
-- **Data coverage:** 2023-24, 2025-26 and most of 2024-25 have no data until Clippd grants access.
+- **Data coverage:** 2023-24, 2025-26, 2026-27 and most of 2024-25 have no data until Clippd grants access or the project manager approves another official source (`docs/historical-seasons-2023-27.md`).
 - **Athlete access:** the `player` role is refused; the PM must decide how athletes see their own data.
 - **Historical team analytics:** no summary statistics across events yet.
 - **Data version:** no load-history table, so `data_version` misses re-loads of existing documents.

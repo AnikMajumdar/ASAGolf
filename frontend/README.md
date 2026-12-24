@@ -111,7 +111,7 @@ The dashboard's server sends the signed-in user's token to the API; the browser 
 - **Same mode for build and run:** the layouts read the mode while prerendering, so set it for `npm run build` too (Vercel does).
 - **Keys:** `clerk env pull --app <ASA Golf app id> --file .env.local` (`clerk apps list` shows the id) writes the development keys to the git-ignored `.env.local`. The secret key never goes in the repository, chat or CI logs.
 - **Keyless mode:** Clerk is never started without keys (in development Clerk would otherwise create a temporary application through its servers, an external request the project has not approved).
-- **Accounts and roles:** anyone can sign up; only an admin can give an account a role (public metadata), and without one it sees no data (`../docs/security.md`, "Clerk set-up").
+- **Accounts and roles:** anyone can sign up, and every account reads the golf data as a `member` (the API's default role). Only `admin` is set in Clerk public metadata, which users cannot edit (`../docs/security.md`, "Clerk set-up").
 - **Error states:** a deployed dashboard never shows commands or internal messages: "Your session has ended" (sign in again), "No access" (the account may not open that view), "API unavailable" (reload), with the API's request id as a reference.
 
 ### Sign-in tests

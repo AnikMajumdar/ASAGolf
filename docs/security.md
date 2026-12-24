@@ -17,7 +17,7 @@ Status on 2026-12-24. Every control below is implemented and tested in this repo
 ## Threat model
 
 What is protected:
-- **Individual performance analytics of named UC Davis student-athletes.** Tournament scores are public, but analytics about individuals are for authorized staff (and, once approved, the athlete herself).
+- **Individual performance analytics of named UC Davis student-athletes.** Tournament scores are public, but analytics about individuals are for signed-in club members. Since Sprint 8 anyone who registers is a member (project manager's decision), so sign-in protects them from anonymous visitors and crawlers, not from someone willing to create an account.
 - **The integrity of the dataset.** Values come from official sources and documented decisions; nothing may change them silently.
 - **Credentials:** the Neon owner role, the API's read-only role, and the dashboard's Clerk keys (once created).
 - **Free-tier capacity.** Exhausting it would take the service down (`docs/operations.md`).
