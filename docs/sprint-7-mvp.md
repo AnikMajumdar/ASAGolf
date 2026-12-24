@@ -96,29 +96,14 @@ Browser ──HTTPS──> asa-golf-dashboard (Vercel, Next.js) ──HTTPS + Be
 
 ## 7. Git and pull requests
 
-State on 2026-12-23:
+**Merged into `main` on 2026-12-23, at the owner's request, without pull requests.** No pull request could be opened during the sprint: the GitHub CLI never got a login (five device codes expired unapproved). The owner then asked for everything to go to `main` directly, so:
 
-| Branch | State |
-|---|---|
-| `main` | `dd2dc03`, unchanged this sprint; CI green |
-| `feat/sprint6-production-readiness` | The 14 Sprint 6 commits and the closure record (`4386a49`); CI green. Not merged |
-| `feat/sprint7-mvp` | Sprint 6 plus this sprint's work; CI green. Not merged. Production is deployed from its head (each deployment's `meta.commit`) |
-| The seven earlier feature branches | Deleted after checking that `main` contains every commit |
+1. `feat/sprint6-production-readiness` was merged into `main` with a merge commit, then `feat/sprint7-mvp` (which contains it) with a second merge commit. Nothing was force-pushed or rewritten; `main` gained only the two merge commits.
+2. CI ran on the new `main`.
+3. Production was redeployed from `main` (each deployment records `main`'s commit in `meta.commit`; `docs/deployment.md`).
+4. Every other branch was deleted, so `main` is the only branch. The seven earlier feature branches had been deleted before, after checking that `main` contained them.
 
-**Not merged, because no pull request could be opened:** the GitHub CLI never got a login (four device codes expired unapproved), and the session had no other way to create pull requests. Pushing straight to `main` would skip the reviewed-pull-request rule, so it was not done. To finish, with a GitHub login that can write to the repository:
-
-```
-gh pr create --base main --head feat/sprint6-production-readiness --title "Sprint 6: production readiness, and its closure" --body-file <Sprint 6 description>
-gh pr create --base main --head feat/sprint7-mvp --title "Sprint 7: the deployed MVP (Clerk sign-in, Vercel, README)" --body-file <Sprint 7 description>
-# after "All required checks" passes on each, and the project manager authorizes:
-gh pr merge <Sprint 6 number> --merge          # first: merge commit, no squash or rebase
-gh pr merge <Sprint 7 number> --merge          # then; it now shows only Sprint 7's commits
-git switch main && git pull                     # then redeploy from main: docs/deployment.md, "Deploying"
-gh api -X DELETE repos/AnikMajumdar/ASAGolf/git/refs/heads/feat/sprint6-production-readiness   # after both merges
-gh api -X DELETE repos/AnikMajumdar/ASAGolf/git/refs/heads/feat/sprint7-mvp
-```
-
-Without the CLI: open https://github.com/AnikMajumdar/ASAGolf/compare/main...feat/sprint6-production-readiness?expand=1 (then the same for `feat/sprint7-mvp`), and use "Create a merge commit". Merging both leaves `main` with the same tree as the Sprint 7 head that production runs; redeploying from `main` then records `main`'s commit.
+This was an exception to `docs/contributing.md` (changes reach `main` through reviewed pull requests); the rule still applies to future work.
 
 ## 8. Outstanding requirements (need a person)
 
@@ -128,7 +113,6 @@ Without the CLI: open https://github.com/AnikMajumdar/ASAGolf/compare/main...fea
 | Give the real users (coaches, analysts) their roles in Clerk | Project manager, with Clerk access | Anyone can sign up, but only accounts with a role see data; none has one yet except the test coach |
 | Turn off the Neon Data API and Neon Auth | Neon owner (console) | Unused services; their grants are already revoked |
 | Branch protection on `main` requiring "All required checks" | Repository administrator | Stops untested merges |
-| Merge the Sprint 6 and Sprint 7 pull requests, then redeploy from `main` | A GitHub login with write access; the PM's authorization | Production should match `main` |
 | Athlete access policy | Project manager | Athletes are refused until then |
 | A Clerk production instance and a custom domain | Project manager | Removes the development badge and the 100-user limit |
 | Uptime monitoring and usage alerts | Whoever operates the service | None configured yet |
@@ -145,7 +129,7 @@ Without the CLI: open https://github.com/AnikMajumdar/ASAGolf/compare/main...fea
 
 ## 10. Recommended next sprint priorities
 
-1. **Merge, redeploy from `main`, and connect the Vercel projects to GitHub** (production deploys from `main` only), after branch protection is on.
+1. **Branch protection on `main`, then connect the Vercel projects to GitHub** (production deploys from `main` only), so later changes go through pull requests and CI again.
 2. **Give the coaches their roles** and collect their feedback on the MVP; fix what blocks their use first.
 3. **Data:** the 2023-24 to 2026-27 gap (Clippd's reply, or other official sources the PM approves); three recap-only 2022-23 events need official result documents.
 4. **Operations:** an uptime check on `/api/v1/livez`, usage alerts, and the sign-in tests in CI with a Clerk test key stored as a repository secret.
