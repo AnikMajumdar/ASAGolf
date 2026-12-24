@@ -68,7 +68,8 @@ export function TeamTimelineChart({ points }: { points: TimelinePoint[] }) {
           {metric === "percentile" ? (
             <LineChart data={points} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
               <CartesianGrid {...GRID} />
-              <XAxis dataKey="key" {...AXIS} tickFormatter={(key: string) => points.find((p) => p.key === key)?.tick ?? ""} interval="preserveStartEnd" minTickGap={18} />
+              {/* Padding keeps a gap at either end (seasons without data) from sitting on the edge, where its label is cut. */}
+              <XAxis dataKey="key" {...AXIS} padding={{ left: 12, right: 24 }} tickFormatter={(key: string) => points.find((p) => p.key === key)?.tick ?? ""} interval="preserveStartEnd" minTickGap={18} />
               <YAxis {...AXIS} domain={[0, 1]} ticks={[0, 0.25, 0.5, 0.75, 1]} tickFormatter={(v: number) => `${Math.round(v * 100)}%`} width={44} />
               {gaps}
               <Tooltip content={<Tip />} cursor={{ stroke: "rgba(255,255,255,0.12)" }} />

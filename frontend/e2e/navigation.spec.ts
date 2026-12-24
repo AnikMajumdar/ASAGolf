@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { API_URL } from "../playwright.config";
+
 test("the main navigation reaches every section and marks the current one", async ({ page }) => {
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
@@ -18,7 +20,7 @@ test("an unknown record shows a not-found page, not an error", async ({ page }) 
 });
 
 test("the sidebar says who the API takes the viewer to be", async ({ page, request }) => {
-  const me = await (await request.get(`${process.env.E2E_API_URL ?? "http://127.0.0.1:8765"}/api/v1/me`)).json();
+  const me = await (await request.get(`${API_URL}/api/v1/me`)).json();
   expect(me).toMatchObject({ id: "local-development", auth_method: "local", roles: ["admin", "analyst"] });
   await page.goto("/");
   const account = page.getByTestId("viewer-status");

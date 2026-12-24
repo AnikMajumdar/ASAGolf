@@ -10,7 +10,7 @@ import { ApiErrorState, EmptyState } from "@/components/ui/states";
 import { Table, Td, Th } from "@/components/ui/table";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { dateRange, fixed, percent, plural, signed, toPar, tone } from "@/lib/format";
+import { dateRange, fixed, percent, plural, reviewDecisions, signed, toPar, tone } from "@/lib/format";
 import { attempt, seasonParam } from "@/lib/load";
 
 export const metadata: Metadata = { title: "Historical results" };
@@ -58,7 +58,7 @@ export default async function HistoricalPage({ searchParams }: PageProps<"/histo
       ) : null}
 
       <Card>
-        <CardHeader title="Events" description="UC Davis team result in each event. ‘Reviewed’ events were loaded under the project manager’s documented decisions." />
+        <CardHeader title="Events" description="UC Davis team result in each event. ‘Reviewed’ events needed a documented decision before loading, such as a weather-shortened event or a printed total that differs from its rounds; point at the badge to read it." />
         <CardBody>
           {events.length === 0 ? <EmptyState title="No historical events in this season" /> : (
             <Table>
@@ -77,7 +77,7 @@ export default async function HistoricalPage({ searchParams }: PageProps<"/histo
                     <Td numeric className="text-text-dim">{toPar(e.uc_davis_total_to_par)}</Td>
                     <Td>
                       <div className="flex flex-wrap gap-1">
-                        <Badge tone={e.review_status === "validated" ? "green" : "neutral"} title={e.review_note ?? undefined}>{e.review_status === "validated" ? "Validated" : "Reviewed"}</Badge>
+                        <Badge tone={e.review_status === "validated" ? "green" : "neutral"} title={e.review_note ? reviewDecisions(e.review_note).map((d) => d.text).join(" ") : undefined}>{e.review_status === "validated" ? "Validated" : "Reviewed"}</Badge>
                         {e.unresolved_entry_count ? <Badge tone="amber" title="UC Davis results whose identity is held">{e.unresolved_entry_count} held</Badge> : null}
                         {byEvent.get(e.event_id)?.data_quality.length ? <Badge tone="amber">Data note</Badge> : null}
                       </div>

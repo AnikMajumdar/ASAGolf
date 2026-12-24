@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 export const metadata: Metadata = {
   title: { default: "ASA Golf", template: "%s · ASA Golf" },
   description: "Performance analytics for UC Davis Women’s Golf.",
-  // A restricted staff tool: never in search results.
+  // A sign-in-only club tool: never in search results.
   robots: { index: false, follow: false },
 };
 

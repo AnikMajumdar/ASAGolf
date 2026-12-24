@@ -10,7 +10,7 @@ import { ApiErrorState, EmptyState } from "@/components/ui/states";
 import { Table, Td, Th } from "@/components/ui/table";
 import { api, type Schemas } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { dateRange, plural, toPar } from "@/lib/format";
+import { dateRange, plural, reviewDecisions, toPar } from "@/lib/format";
 import { attempt } from "@/lib/load";
 
 export const metadata: Metadata = { title: "Historical event" };
@@ -52,7 +52,10 @@ export default async function HistoricalEventPage({ params }: PageProps<"/histor
 
       {event.review_note ? (
         <div className="rounded-2xl border border-line bg-white/[0.02] px-5 py-4 text-[13px] leading-5 text-text-dim">
-          <p className="eyebrow mb-1">Review decision</p>{event.review_note}
+          <p className="eyebrow mb-1">Why this event needed a decision</p>
+          {reviewDecisions(event.review_note).map((d, i) => (
+            <p key={i} className={i ? "mt-2" : undefined}>{d.text}{d.decidedOn ? <span className="text-text-faint"> Decided <span className="num">{d.decidedOn}</span>.</span> : null}</p>
+          ))}
         </div>
       ) : null}
       {discrepancies.length ? (
@@ -122,7 +125,7 @@ export default async function HistoricalEventPage({ params }: PageProps<"/histor
       {event.unresolved_entries.length ? (
         <Card>
           <CardHeader title="Results with identity held"
-            description="Printed for UC Davis but not on that season’s official roster. Held by project manager decision: not attributed to any player and never in player statistics." />
+            description="Printed for UC Davis but not on that season’s official roster, so the identity is unconfirmed: shown as printed, never attributed to a player, and never in player statistics." />
           <CardBody>
             <Table>
               <thead><tr><Th>Name as printed</Th><Th>Status</Th><Th numeric>Pos</Th>{numbers.map((n) => <Th key={n} numeric>R{n}</Th>)}<Th numeric>Total</Th></tr></thead>

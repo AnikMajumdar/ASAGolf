@@ -71,3 +71,12 @@ export function plural(n: number, one: string, many = `${one}s`): string {
 export function shortSeason(label: string): string {
   return /^\d{4}-\d{2}$/.test(label) ? `${label.slice(2, 4)}–${label.slice(5)}` : label;
 }
+
+/** A historical event's stored review note ("code: action (who, date). Why", decisions joined by " | ") as members
+ * should read it: each decision's explanation and date. The codes stay in the data for developers. */
+export function reviewDecisions(note: string): { text: string; decidedOn: string | null }[] {
+  return note.split(" | ").map((part) => {
+    const match = /^[a-z0-9_]+: [a-z_]+ \([^,()]+, (\d{4}-\d{2}-\d{2})\)\. ([\s\S]+)$/.exec(part.trim());
+    return match ? { text: match[2], decidedOn: match[1] } : { text: part.trim(), decidedOn: null };
+  });
+}
