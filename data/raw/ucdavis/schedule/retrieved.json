@@ -1,0 +1,26 @@
+{
+ "2023-24": {
+  "url": "https://ucdavisaggies.com/sports/womens-golf/schedule/2023-24",
+  "retrieved_at_utc": "2026-12-24T18:16:08Z",
+  "http_status": 200,
+  "bytes": 705916,
+  "sha256": "61ad5926b3bec291d67fdb2ca90089503f8d4539c01eeae8f4cd8f7022995cf4",
+  "note": "Official UC Davis Athletics schedule page, saved byte for byte; read for the season inventory only"
+ },
+ "2025-26": {
+  "url": "https://ucdavisaggies.com/sports/womens-golf/schedule/2025-26",
+  "retrieved_at_utc": "2026-12-24T18:16:11Z",
+  "http_status": 200,
+  "bytes": 691526,
+  "sha256": "b35c4d00bf475f56aabee550ce6cc4530c492dc6ab451e352b6296c829be05f1",
+  "note": "Official UC Davis Athletics schedule page, saved byte for byte; read for the season inventory only"
+ },
+ "2026-27": {
+  "url": "https://ucdavisaggies.com/sports/womens-golf/schedule/2026-27",
+  "retrieved_at_utc": "2026-12-24T18:16:13Z",
+  "http_status": 200,
+  "bytes": 689659,
+  "sha256": "626e675f68f06bcc5f17576e8723a08861efaa09e2f3de830b904d672ec0ec60",
+  "note": "Official UC Davis Athletics schedule page, saved byte for byte; read for the season inventory only"
+ }
+}

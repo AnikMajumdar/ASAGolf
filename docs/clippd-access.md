@@ -1,8 +1,9 @@
 # ASA Golf: Clippd Data Access
 
-## Status (2026-12-22)
+## Status (2026-12-24)
 
-- **Unchanged since 2026-12-20:** no reply from Clippd is recorded, and it is not recorded whether the request was sent (see the log). Collection stays paused; no permission is assumed.
+- **Unchanged since 2026-12-20:** no reply from Clippd is recorded, and it is still not recorded whether the request was sent (checked again in Sprint 8: no document or log entry says so). Collection stays paused; no permission is assumed. The project manager has been asked to confirm (`docs/historical-seasons-2023-27.md`, "Decisions for the project manager").
+- **Why it matters now:** Clippd is the only route to complete results for 2023-24, 2025-26 and 2026-27; official UC Davis sources have no result documents for them.
 - **Follow-up:** a short follow-up is drafted below for the project manager's review. It is **not sent**: the development agent sends no external correspondence.
 - **Fallback:** official UC Davis sources remain the approved fallback (PM decision 2026-12-20; `docs/data-sources.md`, "Source register"). They cannot fill 2023-24 onward (coverage audit), so that gap stays open until Clippd answers or the PM approves another official source.
 
@@ -52,6 +53,7 @@
 | 2026-12-18 | Draft reviewed; the PM will send it from an official UC Davis account | PM | Not yet confirmed sent |
 | 2026-12-20 | The PM has no reply from Clippd | PM | Waiting; collection stays paused |
 | 2026-12-22 | Follow-up drafted (below) for the PM's review; not sent | Development agent | Awaiting the PM |
+| 2026-12-24 | Sprint 8 check: still no record that the request was sent; PM asked to confirm, and to send the request (or the follow-up) | Development agent | Awaiting the PM |
 | | Request sent (record the date, sender and recipient) | PM | |
 | | Clippd's response (record who replied, what is permitted and any restrictions) | | |
 

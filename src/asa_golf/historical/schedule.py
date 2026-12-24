@@ -75,6 +75,17 @@ def _parse_game(block: str) -> dict:
     }
 
 
+def schedule_rows(page: str) -> list[dict]:
+    """Every row of a saved schedule page, in page order, without the tournament wrappers that `parse_schedule` needs.
+    From 2025-26 the official pages wrap the whole season in one wrapper, and rows of events not yet played have no
+    full date (`date` is None; `date_label` keeps the printed day)."""
+    rows = []
+    for gm in _GAME_START_RE.finditer(page):
+        end = page.find("</li>", page.find("sidearm-schedule-game-toggle", gm.start())) + len("</li>")
+        rows.append(_parse_game(page[gm.start():end]))
+    return rows
+
+
 def parse_schedule(season: str, root: Path = Path(".")) -> list[dict]:
     """Return one dict per tournament (multi-day rows merged) in schedule order."""
     page = (root / schedule_file(season)).read_text(encoding="utf-8")

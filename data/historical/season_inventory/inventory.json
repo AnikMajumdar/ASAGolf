@@ -1,0 +1,1682 @@
+{
+ "generated_by": "scripts/season_inventory.py",
+ "seasons": {
+  "2023-24": {
+   "schedule": {
+    "url": "https://ucdavisaggies.com/sports/womens-golf/schedule/2023-24",
+    "file": "data/raw/ucdavis/schedule/2023-24.html",
+    "sha256": "61ad5926b3bec291d67fdb2ca90089503f8d4539c01eeae8f4cd8f7022995cf4",
+    "retrieved_at_utc": "2026-12-24T18:16:08Z"
+   },
+   "roster": {
+    "file": "data/roster/ucdavis_womens_golf_2023-24.json",
+    "source_url": "https://ucdavisaggies.com/sports/womens-golf/roster?season=2023-24",
+    "retrieved_on": "2026-12-18",
+    "players": [
+     "Lauren Calderon",
+     "Vani Karimanal",
+     "Abby Leighton",
+     "Marina Mata",
+     "Skyler May",
+     "Katelyn Parr",
+     "Elle Rastvortseva",
+     "Keira Wang"
+    ]
+   },
+   "events": [
+    {
+     "event_name": "Badger Invitational",
+     "dates": [
+      "2023-09-17",
+      "2023-09-18",
+      "2023-09-19"
+     ],
+     "start_date": "2023-09-17",
+     "end_date": "2023-09-19",
+     "dates_printed_in_full": true,
+     "location": "University Ridge Golf Course, Verona, Wisc.",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2023-09-17",
+       "result": {
+        "printed": "13th of 15",
+        "position": 13,
+        "tied": false,
+        "field_size": 15
+       }
+      },
+      {
+       "date": "2023-09-18",
+       "result": {
+        "printed": "11th of 15",
+        "position": 11,
+        "tied": false,
+        "field_size": 15
+       }
+      },
+      {
+       "date": "2023-09-19",
+       "result": {
+        "printed": "9th of 15",
+        "position": 9,
+        "tied": false,
+        "field_size": 15
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "9th of 15",
+      "position": 9,
+      "tied": false,
+      "field_size": 15
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2023/9/17/womens-golf-consistent-start-fuels-aggies-during-round-one-of-badger-invitational.aspx"
+     ],
+     "schedule_game_ids": [
+      "27082",
+      "27083",
+      "27084"
+     ]
+    },
+    {
+     "event_name": "Coeur d'Alene Resort Collegiate Invitational",
+     "dates": [
+      "2023-09-24",
+      "2023-09-25",
+      "2023-09-26"
+     ],
+     "start_date": "2023-09-24",
+     "end_date": "2023-09-26",
+     "dates_printed_in_full": true,
+     "location": "Coeur d'Alene Golf Resort, Coeur d'Alene, ID",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2023-09-24",
+       "result": {
+        "printed": "3rd of 13",
+        "position": 3,
+        "tied": false,
+        "field_size": 13
+       }
+      },
+      {
+       "date": "2023-09-25",
+       "result": {
+        "printed": "1st of 13",
+        "position": 1,
+        "tied": false,
+        "field_size": 13
+       }
+      },
+      {
+       "date": "2023-09-26",
+       "result": {
+        "printed": "1st of 13",
+        "position": 1,
+        "tied": false,
+        "field_size": 13
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "1st of 13",
+      "position": 1,
+      "tied": false,
+      "field_size": 13
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2023/9/24/womens-2023-coeur-d-alene-collegiate.aspx"
+     ],
+     "schedule_game_ids": [
+      "27085",
+      "27086",
+      "27087"
+     ]
+    },
+    {
+     "event_name": "New Mexico State Golf Iconic Classic",
+     "dates": [
+      "2023-10-09",
+      "2023-10-10",
+      "2023-10-11"
+     ],
+     "start_date": "2023-10-09",
+     "end_date": "2023-10-11",
+     "dates_printed_in_full": true,
+     "location": "NMSU Golf Course. Las Cruces, NM",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2023-10-09",
+       "result": {
+        "printed": "T4th of 16",
+        "position": 4,
+        "tied": true,
+        "field_size": 16
+       }
+      },
+      {
+       "date": "2023-10-10",
+       "result": {
+        "printed": "4th of 16",
+        "position": 4,
+        "tied": false,
+        "field_size": 16
+       }
+      },
+      {
+       "date": "2023-10-11",
+       "result": {
+        "printed": "5th of 16",
+        "position": 5,
+        "tied": false,
+        "field_size": 16
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "5th of 16",
+      "position": 5,
+      "tied": false,
+      "field_size": 16
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2023/10/9/womens-golf-strong-start-secures-aggies-fifth-place-finish-at-golf-iconic-classic.aspx"
+     ],
+     "schedule_game_ids": [
+      "27088",
+      "27089",
+      "27090"
+     ]
+    },
+    {
+     "event_name": "Rainbow Wahine Invitational",
+     "dates": [
+      "2023-10-23",
+      "2023-10-24",
+      "2023-10-25"
+     ],
+     "start_date": "2023-10-23",
+     "end_date": "2023-10-25",
+     "dates_printed_in_full": true,
+     "location": "Kapolei Golf Club, Kapolei, HI",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2023-10-23",
+       "result": {
+        "printed": "T6th of 16",
+        "position": 6,
+        "tied": true,
+        "field_size": 16
+       }
+      },
+      {
+       "date": "2023-10-24",
+       "result": {
+        "printed": "3rd of 16",
+        "position": 3,
+        "tied": false,
+        "field_size": 16
+       }
+      },
+      {
+       "date": "2023-10-25",
+       "result": {
+        "printed": "T2 of 16",
+        "position": 2,
+        "tied": true,
+        "field_size": 16
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "T2 of 16",
+      "position": 2,
+      "tied": true,
+      "field_size": 16
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2023/10/23/womens-golf-aggies-make-a-splash-at-rainbow-wahine-invitational.aspx"
+     ],
+     "schedule_game_ids": [
+      "27091",
+      "27092",
+      "27093"
+     ]
+    },
+    {
+     "event_name": "Beach Invitational",
+     "dates": [
+      "2024-02-12",
+      "2024-02-12"
+     ],
+     "start_date": "2024-02-12",
+     "end_date": "2024-02-12",
+     "dates_printed_in_full": true,
+     "location": "Seal Beach Country Club, Seal Beach, CA",
+     "home_away": "away",
+     "status": "canceled",
+     "schedule_results_by_day": [
+      {
+       "date": "2024-02-12",
+       "result": {
+        "printed": "Canceled",
+        "canceled": true
+       }
+      },
+      {
+       "date": "2024-02-12",
+       "result": {
+        "printed": "Canceled",
+        "canceled": true
+       }
+      }
+     ],
+     "final_standing_printed": null,
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2024/2/12/womens-golf-aggies-wrap-up-day-one-of-battle-at-the-boundary.aspx"
+     ],
+     "schedule_game_ids": [
+      "27094",
+      "27095"
+     ]
+    },
+    {
+     "event_name": "Battle at the Boundary",
+     "dates": [
+      "2024-02-12",
+      "2024-02-13"
+     ],
+     "start_date": "2024-02-12",
+     "end_date": "2024-02-13",
+     "dates_printed_in_full": true,
+     "location": "El Macero Country Club, Davis, Calif.",
+     "home_away": "home",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2024-02-12",
+       "result": {
+        "printed": "3rd of 3",
+        "position": 3,
+        "tied": false,
+        "field_size": 3
+       }
+      },
+      {
+       "date": "2024-02-13",
+       "result": {
+        "printed": "2nd of 3",
+        "position": 2,
+        "tied": false,
+        "field_size": 3
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "2nd of 3",
+      "position": 2,
+      "tied": false,
+      "field_size": 3
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2024/2/12/womens-golf-aggies-wrap-up-day-one-of-battle-at-the-boundary.aspx"
+     ],
+     "schedule_game_ids": [
+      "27672",
+      "27673"
+     ]
+    },
+    {
+     "event_name": "The Causeway Invitational",
+     "dates": [
+      "2024-02-26",
+      "2024-02-27"
+     ],
+     "start_date": "2024-02-26",
+     "end_date": "2024-02-27",
+     "dates_printed_in_full": true,
+     "location": "Del Paso Country Club, Sacramento, Calif.",
+     "home_away": "neutral",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2024-02-26",
+       "result": {
+        "printed": "3rd of 12",
+        "position": 3,
+        "tied": false,
+        "field_size": 12
+       }
+      },
+      {
+       "date": "2024-02-27",
+       "result": {
+        "printed": "2nd of 12",
+        "position": 2,
+        "tied": false,
+        "field_size": 12
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "2nd of 12",
+      "position": 2,
+      "tied": false,
+      "field_size": 12
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2024/2/26/womens-golf-2024-the-causeway-invitational.aspx"
+     ],
+     "schedule_game_ids": [
+      "27096",
+      "27097"
+     ]
+    },
+    {
+     "event_name": "Silicon Valley Invitational",
+     "dates": [
+      "2024-03-11",
+      "2024-03-12"
+     ],
+     "start_date": "2024-03-11",
+     "end_date": "2024-03-12",
+     "dates_printed_in_full": true,
+     "location": "Green Hills Country Club, Millbrae, CA",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2024-03-11",
+       "result": {
+        "printed": "8th of 10",
+        "position": 8,
+        "tied": false,
+        "field_size": 10
+       }
+      },
+      {
+       "date": "2024-03-12",
+       "result": {
+        "printed": "T6th of 10",
+        "position": 6,
+        "tied": true,
+        "field_size": 10
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "T6th of 10",
+      "position": 6,
+      "tied": true,
+      "field_size": 10
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2024/3/11/womens-golf-in-eighth-after-opening-day-of-silicon-valley-showcase.aspx"
+     ],
+     "schedule_game_ids": [
+      "27098",
+      "27099"
+     ]
+    },
+    {
+     "event_name": "Fresno State Classic",
+     "dates": [
+      "2024-03-25",
+      "2024-03-26"
+     ],
+     "start_date": "2024-03-25",
+     "end_date": "2024-03-26",
+     "dates_printed_in_full": true,
+     "location": "Copper River Country Club, Fresno, CA",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2024-03-25",
+       "result": {
+        "printed": "T13th of 21",
+        "position": 13,
+        "tied": true,
+        "field_size": 21
+       }
+      },
+      {
+       "date": "2024-03-26",
+       "result": {
+        "printed": "13th of 21",
+        "position": 13,
+        "tied": false,
+        "field_size": 21
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "13th of 21",
+      "position": 13,
+      "tied": false,
+      "field_size": 21
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2024/3/25/womens-golf-aggies-in-13th-after-battling-darkness-at-fresno-state-classic.aspx"
+     ],
+     "schedule_game_ids": [
+      "27100",
+      "27101"
+     ]
+    },
+    {
+     "event_name": "The Big West Championship",
+     "dates": [
+      "2024-04-14",
+      "2024-04-15",
+      "2024-04-16"
+     ],
+     "start_date": "2024-04-14",
+     "end_date": "2024-04-16",
+     "dates_printed_in_full": true,
+     "location": "Spanish Trails Country Club, Las Vegas, NV",
+     "home_away": "neutral",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2024-04-14",
+       "result": {
+        "printed": "3rd of 9",
+        "position": 3,
+        "tied": false,
+        "field_size": 9
+       }
+      },
+      {
+       "date": "2024-04-15",
+       "result": {
+        "printed": "3rd of 9",
+        "position": 3,
+        "tied": false,
+        "field_size": 9
+       }
+      },
+      {
+       "date": "2024-04-16",
+       "result": {
+        "printed": "4th of 9",
+        "position": 4,
+        "tied": false,
+        "field_size": 9
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "4th of 9",
+      "position": 4,
+      "tied": false,
+      "field_size": 9
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2024/4/14/womens-golf-aggies-in-third-after-first-day-of-the-big-west-championship.aspx"
+     ],
+     "schedule_game_ids": [
+      "27102",
+      "27103",
+      "27104"
+     ]
+    }
+   ],
+   "summary": {
+    "events": 10,
+    "completed": 9,
+    "canceled": 1,
+    "not_played_yet": 0,
+    "with_official_uc_davis_result_document": 0,
+    "with_printed_team_round_scores": 0,
+    "with_printed_standing_only": 9,
+    "with_official_recaps": 10,
+    "result_links_elsewhere_by_host": {}
+   },
+   "database": {
+    "hole_level_tournaments": 0,
+    "round_total_events": 0,
+    "roster_memberships": 0
+   }
+  },
+  "2025-26": {
+   "schedule": {
+    "url": "https://ucdavisaggies.com/sports/womens-golf/schedule/2025-26",
+    "file": "data/raw/ucdavis/schedule/2025-26.html",
+    "sha256": "b35c4d00bf475f56aabee550ce6cc4530c492dc6ab451e352b6296c829be05f1",
+    "retrieved_at_utc": "2026-12-24T18:16:11Z"
+   },
+   "roster": {
+    "file": "data/roster/ucdavis_womens_golf_2025-26.json",
+    "source_url": "https://ucdavisaggies.com/sports/womens-golf/roster?season=2025-26",
+    "retrieved_on": "2026-12-18",
+    "players": [
+     "Yu Bai",
+     "Lauren Calderon",
+     "Claire Chang",
+     "Michelle Ho",
+     "Gabriella Ilardi",
+     "Vani Karimanal",
+     "Elina Kuang",
+     "Wendi Ma"
+    ]
+   },
+   "events": [
+    {
+     "event_name": "Leadership and Golf Invitational",
+     "dates": [
+      "2025-09-15",
+      "2025-09-16"
+     ],
+     "start_date": "2025-09-15",
+     "end_date": "2025-09-16",
+     "dates_printed_in_full": true,
+     "location": "University Place, Wash.",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2025-09-15",
+       "result": {
+        "printed": "10th out of 16",
+        "position": 10,
+        "tied": false,
+        "field_size": 16
+       }
+      },
+      {
+       "date": "2025-09-16",
+       "result": {
+        "printed": "5th out of 16",
+        "position": 5,
+        "tied": false,
+        "field_size": 16
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "5th out of 16",
+      "position": 5,
+      "tied": false,
+      "field_size": 16
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2025/9/15/womens-golf-aggies-sit-10th-after-opening-two-rounds-at-golf-leadership-invite.aspx",
+      "https://ucdavisaggies.com/news/2025/9/16/womens-golf-uc-davis-climbs-leaderboard-on-final-day-to-finish-fifth-at-the-leadership-golf-invitational.aspx"
+     ],
+     "schedule_game_ids": [
+      "28560",
+      "28561"
+     ]
+    },
+    {
+     "event_name": "Colonel Wollenberg Ram Classic",
+     "dates": [
+      "2025-09-22",
+      "2025-09-23"
+     ],
+     "start_date": "2025-09-22",
+     "end_date": "2025-09-23",
+     "dates_printed_in_full": true,
+     "location": "Fort Collins, Colo.",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2025-09-22",
+       "result": {
+        "printed": "7th out of 13",
+        "position": 7,
+        "tied": false,
+        "field_size": 13
+       }
+      },
+      {
+       "date": "2025-09-23",
+       "result": {
+        "printed": "8th out of 13",
+        "position": 8,
+        "tied": false,
+        "field_size": 13
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "8th out of 13",
+      "position": 8,
+      "tied": false,
+      "field_size": 13
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2025/9/22/womens-golf-uc-davis-sits-seventh-after-32-holes-at-the-ram-classic.aspx",
+      "https://ucdavisaggies.com/news/2025/9/23/womens-golf-aggies-finish-weather-shortened-ram-classic-in-eighth-place.aspx"
+     ],
+     "schedule_game_ids": [
+      "28562",
+      "28563"
+     ]
+    },
+    {
+     "event_name": "Marilynn Smith Sunflower Invitational",
+     "dates": [
+      "2025-10-06",
+      "2025-10-07"
+     ],
+     "start_date": "2025-10-06",
+     "end_date": "2025-10-07",
+     "dates_printed_in_full": true,
+     "location": "Lawrence, Kan.",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2025-10-06",
+       "result": {
+        "printed": "4th out of 14",
+        "position": 4,
+        "tied": false,
+        "field_size": 14
+       }
+      },
+      {
+       "date": "2025-10-07",
+       "result": {
+        "printed": "4th out of 14",
+        "position": 4,
+        "tied": false,
+        "field_size": 14
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "4th out of 14",
+      "position": 4,
+      "tied": false,
+      "field_size": 14
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2025/10/7/womens-golf-calderon-finishes-third-aggies-end-marilynn-smith-sunflower-invite-in-fourth.aspx"
+     ],
+     "schedule_game_ids": [
+      "28564",
+      "28565"
+     ]
+    },
+    {
+     "event_name": "Stanford Intercollegiate",
+     "dates": [
+      "2025-10-17",
+      "2025-10-18",
+      "2025-10-19"
+     ],
+     "start_date": "2025-10-17",
+     "end_date": "2025-10-19",
+     "dates_printed_in_full": true,
+     "location": "Stanford, Calif.",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2025-10-17",
+       "result": {
+        "printed": "12th out of 19",
+        "position": 12,
+        "tied": false,
+        "field_size": 19
+       }
+      },
+      {
+       "date": "2025-10-18",
+       "result": {
+        "printed": "15th out of 19",
+        "position": 15,
+        "tied": false,
+        "field_size": 19
+       }
+      },
+      {
+       "date": "2025-10-19",
+       "result": {
+        "printed": "14th out of 19",
+        "position": 14,
+        "tied": false,
+        "field_size": 19
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "14th out of 19",
+      "position": 14,
+      "tied": false,
+      "field_size": 19
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2025/10/17/womens-golf-yu-yoyo-bai-paces-aggies-in-first-round-of-the-stanford-intercollegiate.aspx",
+      "https://ucdavisaggies.com/news/2025/10/18/womens-golf-michelle-ho-shoots-third-lowest-score-in-aggie-history-at-stanford-intercollegiate.aspx",
+      "https://ucdavisaggies.com/news/2025/10/19/womens-golf-aggies-finish-14th-at-stanford-intercollegiate.aspx"
+     ],
+     "schedule_game_ids": [
+      "28566",
+      "28567",
+      "28568"
+     ]
+    },
+    {
+     "event_name": "San Diego State Classic",
+     "dates": [
+      "2026-02-09",
+      "2026-02-10"
+     ],
+     "start_date": "2026-02-09",
+     "end_date": "2026-02-10",
+     "dates_printed_in_full": true,
+     "location": "San Diego, Calif.",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2026-02-09",
+       "result": {
+        "printed": "4th out of 12",
+        "position": 4,
+        "tied": false,
+        "field_size": 12
+       }
+      },
+      {
+       "date": "2026-02-10",
+       "result": {
+        "printed": "5th out of 12",
+        "position": 5,
+        "tied": false,
+        "field_size": 12
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "5th out of 12",
+      "position": 5,
+      "tied": false,
+      "field_size": 12
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2026/2/9/womens-golf-calderon-sits-third-after-two-rounds-at-the-sdsu-classic-aggies-enter-clubhouse-fourth-overall.aspx",
+      "https://ucdavisaggies.com/news/2026/2/10/womens-golf-calderon-finishes-sixth-overall-as-aggies-post-fifth-place-finish-at-sdsu-classic.aspx"
+     ],
+     "schedule_game_ids": [
+      "28569",
+      "28570"
+     ]
+    },
+    {
+     "event_name": "Causeway Invitational",
+     "dates": [
+      "2026-02-23",
+      "2026-02-24"
+     ],
+     "start_date": "2026-02-23",
+     "end_date": "2026-02-24",
+     "dates_printed_in_full": true,
+     "location": "Sacramento, Calif.",
+     "home_away": "home",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2026-02-23",
+       "result": {
+        "printed": "2nd out of 10",
+        "position": 2,
+        "tied": false,
+        "field_size": 10
+       }
+      },
+      {
+       "date": "2026-02-24",
+       "result": {
+        "printed": "2nd out of 10",
+        "position": 2,
+        "tied": false,
+        "field_size": 10
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "2nd out of 10",
+      "position": 2,
+      "tied": false,
+      "field_size": 10
+     },
+     "result_links": [
+      {
+       "label": "Results",
+       "url": "https://scoreboard.clippd.com/tournaments/238634/scoring/team",
+       "host": "scoreboard.clippd.com",
+       "official_uc_davis_document": false
+      }
+     ],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2026/2/23/womens-golf-karimanal-sits-first-after-two-rounds-aggies-hold-down-second-place-at-causeway-invitational.aspx",
+      "https://ucdavisaggies.com/news/2026/2/24/womens-golf-womens-golf-battles-to-second-place-at-causeway-invitational.aspx"
+     ],
+     "schedule_game_ids": [
+      "28571",
+      "28572"
+     ]
+    },
+    {
+     "event_name": "Juli Inkster Invitational",
+     "dates": [
+      "2026-03-09",
+      "2026-03-10"
+     ],
+     "start_date": "2026-03-09",
+     "end_date": "2026-03-10",
+     "dates_printed_in_full": true,
+     "location": "Fairfax, Calif.",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2026-03-09",
+       "result": {
+        "printed": "6th out of 14",
+        "position": 6,
+        "tied": false,
+        "field_size": 14
+       }
+      },
+      {
+       "date": "2026-03-10",
+       "result": {
+        "printed": "4th out of 14",
+        "position": 4,
+        "tied": false,
+        "field_size": 14
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "4th out of 14",
+      "position": 4,
+      "tied": false,
+      "field_size": 14
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2026/3/9/womens-golf-calderon-sits-third-at-juli-inkster-invitational-aggies-enter-clubhouse-sixth-overall.aspx",
+      "https://ucdavisaggies.com/news/2026/3/10/womens-golf-womens-golf-takes-fourth-at-the-juli-inkster-invitational.aspx"
+     ],
+     "schedule_game_ids": [
+      "28573",
+      "28574"
+     ]
+    },
+    {
+     "event_name": "Silicon Valley Showcase",
+     "dates": [
+      "2026-03-30",
+      "2026-03-31"
+     ],
+     "start_date": "2026-03-30",
+     "end_date": "2026-03-31",
+     "dates_printed_in_full": true,
+     "location": "Millbrae, Calif.",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2026-03-30",
+       "result": {
+        "printed": "4th out of 10",
+        "position": 4,
+        "tied": false,
+        "field_size": 10
+       }
+      },
+      {
+       "date": "2026-03-31",
+       "result": {
+        "printed": "4th out of 10",
+        "position": 4,
+        "tied": false,
+        "field_size": 10
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "4th out of 10",
+      "position": 4,
+      "tied": false,
+      "field_size": 10
+     },
+     "result_links": [
+      {
+       "label": "Full Results",
+       "url": "https://results.golfstat.com/public/leaderboards/gsnav.cfm?pg=team&tid=29476",
+       "host": "results.golfstat.com",
+       "official_uc_davis_document": false
+      }
+     ],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2026/3/30/womens-golf-yu-yoyo-bai-enters-clubhouse-tied-for-second-at-silicon-valley-showcase.aspx",
+      "https://ucdavisaggies.com/news/2026/3/31/womens-golf-womens-golf-finishes-fourth-at-silicon-valley-showcase-yu-yoyo-bai-posts-top-four-finish.aspx"
+     ],
+     "schedule_game_ids": [
+      "28575",
+      "28582"
+     ]
+    },
+    {
+     "event_name": "Chevron Silverado Showdown",
+     "dates": [
+      "2026-04-06",
+      "2026-04-07",
+      "2026-04-08"
+     ],
+     "start_date": "2026-04-06",
+     "end_date": "2026-04-08",
+     "dates_printed_in_full": true,
+     "location": "Napa, Calif.",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2026-04-06",
+       "result": {
+        "printed": "7th out of 16",
+        "position": 7,
+        "tied": false,
+        "field_size": 16
+       }
+      },
+      {
+       "date": "2026-04-07",
+       "result": {
+        "printed": "5th out of 16",
+        "position": 5,
+        "tied": false,
+        "field_size": 16
+       }
+      },
+      {
+       "date": "2026-04-08",
+       "result": {
+        "printed": "6th out of 16",
+        "position": 6,
+        "tied": false,
+        "field_size": 16
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "6th out of 16",
+      "position": 6,
+      "tied": false,
+      "field_size": 16
+     },
+     "result_links": [
+      {
+       "label": "Full Results",
+       "url": "https://scoreboard.clippd.com/tournaments/239375/scoring/team?displayMode=score",
+       "host": "scoreboard.clippd.com",
+       "official_uc_davis_document": false
+      }
+     ],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2026/4/6/womens-golf-michelle-ho-sits-second-after-opening-round-at-the-silverado-showdown.aspx",
+      "https://ucdavisaggies.com/news/2026/4/7/womens-golf-aggies-climb-leaderboard-at-silverado-showdown-sit-fifth-after-two-rounds.aspx",
+      "https://ucdavisaggies.com/news/2026/4/8/womens-golf-womens-golf-finishes-sixth-at-highly-competitive-silverado-showdown.aspx"
+     ],
+     "schedule_game_ids": [
+      "28576",
+      "28577",
+      "28578"
+     ]
+    },
+    {
+     "event_name": "Big West Championships",
+     "dates": [
+      "2026-04-19",
+      "2026-04-20",
+      "2026-04-21"
+     ],
+     "start_date": "2026-04-19",
+     "end_date": "2026-04-21",
+     "dates_printed_in_full": true,
+     "location": "Maui, Hawaii",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2026-04-19",
+       "result": {
+        "printed": "1st out of 9",
+        "position": 1,
+        "tied": false,
+        "field_size": 9
+       }
+      },
+      {
+       "date": "2026-04-20",
+       "result": {
+        "printed": "2nd out of 9",
+        "position": 2,
+        "tied": false,
+        "field_size": 9
+       }
+      },
+      {
+       "date": "2026-04-21",
+       "result": {
+        "printed": "2nd out of 9",
+        "position": 2,
+        "tied": false,
+        "field_size": 9
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "2nd out of 9",
+      "position": 2,
+      "tied": false,
+      "field_size": 9
+     },
+     "result_links": [
+      {
+       "label": "Full Results",
+       "url": "https://scoreboard.clippd.com/tournaments/240004/scoring/tee-times",
+       "host": "scoreboard.clippd.com",
+       "official_uc_davis_document": false
+      }
+     ],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2026/4/20/womens-golf-aggies-sit-atop-leaderboard-after-first-round-of-big-west-championships.aspx",
+      "https://ucdavisaggies.com/news/2026/4/20/womens-golf-womens-golf-remain-in-contention-after-second-round-at-big-west-championships.aspx",
+      "https://ucdavisaggies.com/news/2026/4/21/womens-golf-womens-golf-finishes-just-shy-of-big-west-championship-post-second-place-finish.aspx"
+     ],
+     "schedule_game_ids": [
+      "28579",
+      "28580",
+      "28581"
+     ]
+    }
+   ],
+   "summary": {
+    "events": 10,
+    "completed": 10,
+    "canceled": 0,
+    "not_played_yet": 0,
+    "with_official_uc_davis_result_document": 0,
+    "with_printed_team_round_scores": 0,
+    "with_printed_standing_only": 10,
+    "with_official_recaps": 10,
+    "result_links_elsewhere_by_host": {
+     "results.golfstat.com": 1,
+     "scoreboard.clippd.com": 3
+    }
+   },
+   "database": {
+    "hole_level_tournaments": 0,
+    "round_total_events": 0,
+    "roster_memberships": 0
+   }
+  },
+  "2026-27": {
+   "schedule": {
+    "url": "https://ucdavisaggies.com/sports/womens-golf/schedule/2026-27",
+    "file": "data/raw/ucdavis/schedule/2026-27.html",
+    "sha256": "626e675f68f06bcc5f17576e8723a08861efaa09e2f3de830b904d672ec0ec60",
+    "retrieved_at_utc": "2026-12-24T18:16:13Z"
+   },
+   "roster": {
+    "file": "data/roster/ucdavis_womens_golf_2026-27.json",
+    "source_url": "https://ucdavisaggies.com/sports/womens-golf/roster?season=2026-27",
+    "retrieved_on": "2026-12-18",
+    "players": [
+     "Yu Bai",
+     "Claire Chang",
+     "Nina Choe",
+     "Michelle Ho",
+     "Gabriella Ilardi",
+     "Vani Karimanal",
+     "Wendi Ma"
+    ]
+   },
+   "events": [
+    {
+     "event_name": "Leadership and Golf Invitational",
+     "dates": [
+      "2026-09-14",
+      "2026-09-15"
+     ],
+     "start_date": "2026-09-14",
+     "end_date": "2026-09-15",
+     "dates_printed_in_full": true,
+     "location": "Seattle, Wash.",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2026-09-14",
+       "result": {
+        "printed": "6th Of 17 (286-299 - 585, +9)",
+        "position": 6,
+        "tied": false,
+        "field_size": 17,
+        "team_round_strokes": [
+         286,
+         299
+        ],
+        "team_total_strokes": 585,
+        "team_to_par_printed": "+9"
+       }
+      },
+      {
+       "date": "2026-09-15",
+       "result": {
+        "printed": "7th Of 17 (286-299-296 - 881, +17)",
+        "position": 7,
+        "tied": false,
+        "field_size": 17,
+        "team_round_strokes": [
+         286,
+         299,
+         296
+        ],
+        "team_total_strokes": 881,
+        "team_to_par_printed": "+17"
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "7th Of 17 (286-299-296 - 881, +17)",
+      "position": 7,
+      "tied": false,
+      "field_size": 17,
+      "team_round_strokes": [
+       286,
+       299,
+       296
+      ],
+      "team_total_strokes": 881,
+      "team_to_par_printed": "+17"
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2026/9/14/womens-golf-choe-second-aggies-sixth-after-first-day-of-leadership-and-golf-invitational.aspx",
+      "https://ucdavisaggies.com/news/2026/9/15/womens-golf-choe-paces-four-top-40-finishers-at-leadership-and-golf-invitational.aspx"
+     ],
+     "schedule_game_ids": [
+      "29484",
+      "29485"
+     ]
+    },
+    {
+     "event_name": "Ben Connell Ram Classic",
+     "dates": [
+      "2026-09-21",
+      "2026-09-22"
+     ],
+     "start_date": "2026-09-21",
+     "end_date": "2026-09-22",
+     "dates_printed_in_full": true,
+     "location": "Fort Collins, Colo.",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2026-09-21",
+       "result": {
+        "printed": "3rd Of 13 (285-286 - 571, -5)",
+        "position": 3,
+        "tied": false,
+        "field_size": 13,
+        "team_round_strokes": [
+         285,
+         286
+        ],
+        "team_total_strokes": 571,
+        "team_to_par_printed": "-5"
+       }
+      },
+      {
+       "date": "2026-09-22",
+       "result": {
+        "printed": "T4th Of 13 (285-286-292 - 863, -1)",
+        "position": 4,
+        "tied": true,
+        "field_size": 13,
+        "team_round_strokes": [
+         285,
+         286,
+         292
+        ],
+        "team_total_strokes": 863,
+        "team_to_par_printed": "-1"
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "T4th Of 13 (285-286-292 - 863, -1)",
+      "position": 4,
+      "tied": true,
+      "field_size": 13,
+      "team_round_strokes": [
+       285,
+       286,
+       292
+      ],
+      "team_total_strokes": 863,
+      "team_to_par_printed": "-1"
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2026/9/21/womens-golf-karimanal-co-leader-choe-tied-for-fifth-aggies-third.aspx",
+      "https://ucdavisaggies.com/news/2026/9/22/womens-golf-uc-davis-ties-for-fourth-aggie-trio-individual-top-12-at-ram-classic.aspx"
+     ],
+     "schedule_game_ids": [
+      "29486",
+      "29487"
+     ]
+    },
+    {
+     "event_name": "Marilynn Smith Sunflower Invitational",
+     "dates": [
+      "2026-10-05",
+      "2026-10-06"
+     ],
+     "start_date": "2026-10-05",
+     "end_date": "2026-10-06",
+     "dates_printed_in_full": true,
+     "location": "Lawrence, Kan.",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2026-10-05",
+       "result": {
+        "printed": "4th Of 14 (302-295 - 597, +29)",
+        "position": 4,
+        "tied": false,
+        "field_size": 14,
+        "team_round_strokes": [
+         302,
+         295
+        ],
+        "team_total_strokes": 597,
+        "team_to_par_printed": "+29"
+       }
+      },
+      {
+       "date": "2026-10-06",
+       "result": {
+        "printed": "4th Of 14 (302-295-300 - 897, +45)",
+        "position": 4,
+        "tied": false,
+        "field_size": 14,
+        "team_round_strokes": [
+         302,
+         295,
+         300
+        ],
+        "team_total_strokes": 897,
+        "team_to_par_printed": "+45"
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "4th Of 14 (302-295-300 - 897, +45)",
+      "position": 4,
+      "tied": false,
+      "field_size": 14,
+      "team_round_strokes": [
+       302,
+       295,
+       300
+      ],
+      "team_total_strokes": 897,
+      "team_to_par_printed": "+45"
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2026/10/5/womens-golf-top-10-duo-has-aggies-fourth-after-day-one-in-kansas.aspx",
+      "https://ucdavisaggies.com/news/2026/10/6/womens-golf-uc-davis-fourth-karimanal-choe-top-8.aspx"
+     ],
+     "schedule_game_ids": [
+      "29488",
+      "29489"
+     ]
+    },
+    {
+     "event_name": "Stanford Intercollegiate",
+     "dates": [
+      "2026-10-16",
+      "2026-10-17",
+      "2026-10-18"
+     ],
+     "start_date": "2026-10-16",
+     "end_date": "2026-10-18",
+     "dates_printed_in_full": true,
+     "location": "Stanford, Calif.",
+     "home_away": "away",
+     "status": "completed",
+     "schedule_results_by_day": [
+      {
+       "date": "2026-10-16",
+       "result": {
+        "printed": "10th Of 17 (293, +9)",
+        "position": 10,
+        "tied": false,
+        "field_size": 17,
+        "team_round_strokes": [
+         293
+        ],
+        "team_total_strokes": null,
+        "team_to_par_printed": "+9"
+       }
+      },
+      {
+       "date": "2026-10-17",
+       "result": {
+        "printed": "12th Of 17 (293-298 - 591, +23)",
+        "position": 12,
+        "tied": false,
+        "field_size": 17,
+        "team_round_strokes": [
+         293,
+         298
+        ],
+        "team_total_strokes": 591,
+        "team_to_par_printed": "+23"
+       }
+      },
+      {
+       "date": "2026-10-18",
+       "result": {
+        "printed": "12th Of 17 (293-298-297 - 898, +36)",
+        "position": 12,
+        "tied": false,
+        "field_size": 17,
+        "team_round_strokes": [
+         293,
+         298,
+         297
+        ],
+        "team_total_strokes": 898,
+        "team_to_par_printed": "+36"
+       }
+      }
+     ],
+     "final_standing_printed": {
+      "printed": "12th Of 17 (293-298-297 - 898, +36)",
+      "position": 12,
+      "tied": false,
+      "field_size": 17,
+      "team_round_strokes": [
+       293,
+       298,
+       297
+      ],
+      "team_total_strokes": 898,
+      "team_to_par_printed": "+36"
+     },
+     "result_links": [],
+     "recap_urls": [
+      "https://ucdavisaggies.com/news/2026/10/16/womens-golf-choe-leads-aggies-in-opening-round-at-stanford-intercollegiate.aspx",
+      "https://ucdavisaggies.com/news/2026/10/17/womens-golf-aggies-complete-second-round-at-stanford-intercollegiate.aspx",
+      "https://ucdavisaggies.com/news/2026/10/18/womens-golf-aggies-end-fall-schedule-with-12th-place-showing-at-stanford-intercollegiate.aspx"
+     ],
+     "schedule_game_ids": [
+      "29490",
+      "29491",
+      "29492"
+     ]
+    },
+    {
+     "event_name": "Alice and John Wallace Classic",
+     "dates": [
+      "2027-02-13",
+      "2027-02-14",
+      "2027-02-15"
+     ],
+     "start_date": "2027-02-13",
+     "end_date": "2027-02-15",
+     "dates_printed_in_full": false,
+     "location": "Palm Desert, Calif.",
+     "home_away": "away",
+     "status": "not played yet",
+     "schedule_results_by_day": [
+      {
+       "date": "2027-02-13",
+       "result": null
+      },
+      {
+       "date": "2027-02-14",
+       "result": null
+      },
+      {
+       "date": "2027-02-15",
+       "result": null
+      }
+     ],
+     "final_standing_printed": null,
+     "result_links": [],
+     "recap_urls": [],
+     "schedule_game_ids": [
+      "29493",
+      "29494",
+      "29495"
+     ]
+    },
+    {
+     "event_name": "Causeway Invitational",
+     "dates": [
+      "2027-02-22",
+      "2027-02-23"
+     ],
+     "start_date": "2027-02-22",
+     "end_date": "2027-02-23",
+     "dates_printed_in_full": false,
+     "location": "Sacramento, Calif.",
+     "home_away": "home",
+     "status": "not played yet",
+     "schedule_results_by_day": [
+      {
+       "date": "2027-02-22",
+       "result": null
+      },
+      {
+       "date": "2027-02-23",
+       "result": null
+      }
+     ],
+     "final_standing_printed": null,
+     "result_links": [],
+     "recap_urls": [],
+     "schedule_game_ids": [
+      "29496",
+      "29497"
+     ]
+    },
+    {
+     "event_name": "Juli Inkster Invitational",
+     "dates": [
+      "2027-03-09",
+      "2027-03-10"
+     ],
+     "start_date": "2027-03-09",
+     "end_date": "2027-03-10",
+     "dates_printed_in_full": false,
+     "location": "San Francisco, Calif.",
+     "home_away": "away",
+     "status": "not played yet",
+     "schedule_results_by_day": [
+      {
+       "date": "2027-03-09",
+       "result": null
+      },
+      {
+       "date": "2027-03-10",
+       "result": null
+      }
+     ],
+     "final_standing_printed": null,
+     "result_links": [],
+     "recap_urls": [],
+     "schedule_game_ids": [
+      "29498",
+      "29499"
+     ]
+    },
+    {
+     "event_name": "Dr. Donnis Thompson Invitational",
+     "dates": [
+      "2027-03-22",
+      "2027-03-23",
+      "2027-03-24"
+     ],
+     "start_date": "2027-03-22",
+     "end_date": "2027-03-24",
+     "dates_printed_in_full": false,
+     "location": "Maui, Hawaii",
+     "home_away": "away",
+     "status": "not played yet",
+     "schedule_results_by_day": [
+      {
+       "date": "2027-03-22",
+       "result": null
+      },
+      {
+       "date": "2027-03-23",
+       "result": null
+      },
+      {
+       "date": "2027-03-24",
+       "result": null
+      }
+     ],
+     "final_standing_printed": null,
+     "result_links": [],
+     "recap_urls": [],
+     "schedule_game_ids": [
+      "29500",
+      "29501",
+      "29502"
+     ]
+    },
+    {
+     "event_name": "Chevron Silverado Showdown",
+     "dates": [
+      "2027-04-05",
+      "2027-04-06",
+      "2027-04-07"
+     ],
+     "start_date": "2027-04-05",
+     "end_date": "2027-04-07",
+     "dates_printed_in_full": false,
+     "location": "Napa, Calif.",
+     "home_away": "away",
+     "status": "not played yet",
+     "schedule_results_by_day": [
+      {
+       "date": "2027-04-05",
+       "result": null
+      },
+      {
+       "date": "2027-04-06",
+       "result": null
+      },
+      {
+       "date": "2027-04-07",
+       "result": null
+      }
+     ],
+     "final_standing_printed": null,
+     "result_links": [],
+     "recap_urls": [],
+     "schedule_game_ids": [
+      "29503",
+      "29504",
+      "29505"
+     ]
+    },
+    {
+     "event_name": "Mountain West Championships",
+     "dates": [
+      "2027-04-20",
+      "2027-04-21",
+      "2027-04-22"
+     ],
+     "start_date": "2027-04-20",
+     "end_date": "2027-04-22",
+     "dates_printed_in_full": false,
+     "location": "Rancho Mirage, Calif.",
+     "home_away": "neutral",
+     "status": "not played yet",
+     "schedule_results_by_day": [
+      {
+       "date": "2027-04-20",
+       "result": null
+      },
+      {
+       "date": "2027-04-21",
+       "result": null
+      },
+      {
+       "date": "2027-04-22",
+       "result": null
+      }
+     ],
+     "final_standing_printed": null,
+     "result_links": [],
+     "recap_urls": [],
+     "schedule_game_ids": [
+      "29506",
+      "29507",
+      "29508"
+     ]
+    }
+   ],
+   "summary": {
+    "events": 10,
+    "completed": 4,
+    "canceled": 0,
+    "not_played_yet": 6,
+    "with_official_uc_davis_result_document": 0,
+    "with_printed_team_round_scores": 4,
+    "with_printed_standing_only": 0,
+    "with_official_recaps": 4,
+    "result_links_elsewhere_by_host": {}
+   },
+   "database": {
+    "hole_level_tournaments": 0,
+    "round_total_events": 0,
+    "roster_memberships": 0
+   }
+  }
+ }
+}

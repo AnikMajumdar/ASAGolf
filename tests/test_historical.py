@@ -19,6 +19,7 @@ from asa_golf.historical.load import (
     read_records,
 )
 from asa_golf.historical.pdf_records import OUTPUT_DIR, Identities, generate
+from asa_golf.historical.schedule import schedule_file, schedule_rows
 from asa_golf.models import (
     Base,
     HistEvent,
@@ -216,3 +217,17 @@ def test_duplicate_records_are_rejected():
     assert check_duplicates(records) == []
     problems = check_duplicates([*records, records[0]])
     assert any(p.startswith("PDF") for p in problems) and any(p.startswith("slug") for p in problems)
+
+
+def test_schedule_rows_read_pages_without_tournament_wrappers():
+    def rows(season: str) -> list[dict]:
+        return schedule_rows((ROOT / schedule_file(season)).read_text(encoding="utf-8"))
+
+    season_2025 = rows("2025-26")  # one wrapper for the whole season: parse_schedule would merge every event
+    assert len(season_2025) == 23 and season_2025[-1]["row_name"] == "Big West Championships"
+    assert season_2025[0]["date"] == "2025-09-15" and season_2025[0]["result"] == "10th out of 16"
+    season_2026 = rows("2026-27")
+    played, scheduled = season_2026[:9], season_2026[9:]
+    assert all(r["date"] and r["result"] for r in played)
+    assert season_2026[1]["result"] == "7th Of 17 (286-299-296 - 881, +17)"
+    assert all(r["date"] is None and r["result"] is None and r["date_label"] for r in scheduled)
