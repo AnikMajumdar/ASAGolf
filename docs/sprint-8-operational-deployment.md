@@ -233,7 +233,7 @@ Production results are in section 9.
 | Open registration | The data is as private as creating an account; anyone can read it after signing up | Accepted by the project manager's decision |
 | Sign-in tests not in CI | They need the Clerk secret key as a repository secret | Run them before each release (`docs/deployment.md`) |
 | Rate limits per Vercel instance; cold starts | A burst may be allowed per instance; the first request after idle is slower | Accepted at this scale (ADR-004) |
-| Monitoring is best effort | GitHub may delay scheduled runs, and pauses them after 60 days without activity | Optional: a free outside monitor (`docs/operations.md`) |
+| Monitoring is best effort, and **not yet observed on schedule** | GitHub had run neither scheduled workflow by 20:52 UTC on 2026-12-24 (two hours after they were added); it may delay schedules, and pauses them after 60 days without activity | Owner: Actions → "Uptime monitor" → Run workflow once (needs a GitHub login), then confirm scheduled runs appear; if they do not, a free outside monitor (`docs/operations.md`) |
 | Error alerting | No alert on log contents (Hobby keeps logs briefly) | Read logs after a report (`docs/operations.md`) |
 
 ## 12. Club rollout instructions
@@ -256,19 +256,19 @@ Status words as at the top: *Completed*, *Tested*, *Deployed*, *Awaiting externa
 |---|---|---|---|
 | 1 | Executive summary | Section 14 | — |
 | 2 | Final repository state | `main` is the only branch; Sprint 6, 7 and 8 are on it as merge commits; the working tree is clean | Completed |
-| 3 | Final `main` commit | The Sprint 8 merge `6fe4461`, followed only by this report's closing documentation commit (`git log 6fe4461..main` lists documentation only) | Completed |
+| 3 | Final `main` commit | The Sprint 8 merge `6fe4461`; then `dd86b6b` (this report) and `814bbb3` (everyone an administrator, section 15), and the documentation commit recording it | Completed |
 | 4 | Pull requests and merge commits | No pull request could be opened (section 2). Merge commits: Sprint 6 `0dc4079`, Sprint 7 `dc6a995`, Sprint 8 `6fe4461`. PR #7's "closed" record is explained in section 1 | Completed (exception recorded) |
 | 5 | Deleted branches | `feat/sprint8-operational-deployment`, after verification (the Sprint 6 and 7 branches were deleted in Sprint 7) | Completed |
 | 6 | CI and tests | CI runs 37 to 40 green; backend 429 passed (95% coverage); dashboard 35 unit and 15 end-to-end; real-Clerk 14 locally and 14 in production (sections 8 and 9) | Tested |
 | 7 | Production dashboard | https://asa-golf-dashboard.vercel.app | Deployed, tested |
 | 8 | Production API | https://asa-golf-api.vercel.app/api/v1 | Deployed, tested |
-| 9 | Production commit | Both projects: `6fe44611e80f90246be392dfe1345d988e846350` (`main`) | Deployed, verified |
+| 9 | Production commit | Both projects: `814bbb3165be8a53d4933343686fdc558895efc6` (`main`, section 15); before it `6fe4461` (section 9) | Deployed, verified |
 | 10 | Registration and authorization tests | Open registration, default `member` role, administrators, no escalation, expired and forged tokens, a wrong password, password reset, session persistence: all passed in production (section 9). The 10-attempt lockout is Clerk's setting (verified in its configuration, not triggered) | Tested, deployed |
 | 11 | Historical data, three seasons | Inventoried from official sources; **no results loaded**: no approved source has them (section 5) | Completed (inventory); **Blocked** (results: the project manager's source decisions) |
 | 12 | Data quality and provenance | Existing data unchanged (fingerprint `99b77c01…`); saved pages with SHA-256 and retrieval records; nothing estimated | Completed |
 | 13 | Database security audit | Read-only API role verified; new read-only backup role; Data API and Neon Auth still on but expose no table (section 3.2) | Completed; console steps **awaiting external access** |
 | 14 | Backup and restoration | Automated, encrypted, restore-checked daily backups built; restoration tested twice on 2026-12-24 (section 3.3) | Completed, tested; **awaiting external access** (two repository secrets) |
-| 15 | Monitoring | Uptime monitor active on `main` since 18:48 UTC (section 3.4); every check passed against production by hand. Its first scheduled run had not started by 19:05 UTC (GitHub can delay a new schedule's first run): confirm a green run under Actions → "Uptime monitor" | Deployed; first scheduled run to be confirmed |
+| 15 | Monitoring | Uptime monitor registered and active on `main` since 18:48 UTC (section 3.4); every check passed against production by hand. **GitHub had started no scheduled run by 20:52 UTC** (neither workflow; the file on `main` and its attribution are correct) | Deployed; **awaiting external access**: the owner runs it once by hand and checks that scheduled runs follow (section 11) |
 | 16 | README and documentation | README, member and administrator guides, runbooks (correction, outage, backups), security, operations, deployment, index | Completed |
 | 17 | Hosting costs and free-tier limits | $0 a month; limits and Vercel Hobby evaluation (section 10); the project manager confirmed Hobby and free tiers on 2026-12-24 | Completed |
 | 18 | Known limitations | Section 11 | Completed |
@@ -287,3 +287,16 @@ It is **not yet complete** in four respects, none of which needs more engineerin
 4. **Growth limit:** the Clerk development instance allows 100 accounts and labels itself "Development mode"; a club-owned domain and a Clerk production instance remove both.
 
 Sprint 8 is the last planned engineering sprint. What remains is operation (section 12 and `docs/administrator-guide.md`), the owner tasks above, and data loads once a source is approved, with the existing loaders and runbooks.
+
+## 15. After the release: the project manager's decisions (2026-12-24, afternoon)
+
+The project manager asked for three things: **everyone to have admin access for now**, everything committed and pushed to `main`, and to keep everything on free tiers ("Vercel hobby is perfect").
+
+| Decision | What was done | Verified |
+|---|---|---|
+| Every account is an administrator, for now | The API's default roles became `member,admin` (`ASA_GOLF_OIDC_DEFAULT_ROLE` on the API's Vercel project, production and preview). Code `814bbb3`: `admin` can be a default only together with `member`; any other role still stops start-up. Clerk is unchanged: the roles come from the API, so every existing and every new account is covered, and nothing needs cleaning up later | `814bbb3` passed CI (run 42); previews checked; **both production domains serve `814bbb3`** (deployed 20:49 UTC). Against production, the 14 real-Clerk tests passed with `E2E_DEFAULT_ROLES=member,admin`: a new account is `admin` and `member`, reads the data and `/admin/runtime`, and still cannot add any role it writes itself. Clerk afterwards: the same 3 accounts and roles |
+| Free tiers only; Vercel Hobby | Recorded (section 10); no plan changed | — |
+| Everything committed and pushed | `main` holds all of it; the working tree is clean | — |
+
+**What administrator access means today:** one read-only page of the API's own status (`/api/v1/admin/runtime`: version, connection pool, rate limits, uptime; no secrets, no changes). The dashboard has no administrative pages. **Before anything administrative is added**, or when the club wants administrators chosen one by one, set `ASA_GOLF_OIDC_DEFAULT_ROLE` back to `member` and redeploy the API (`docs/deployment.md`, "Accounts and access").
+
