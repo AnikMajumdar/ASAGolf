@@ -21,7 +21,7 @@ from asa_golf.models import Base
 DOC = Path(__file__).resolve().parents[1] / "docs/security.md"
 OWN, OTHER = 7, 8
 SAMPLES = {"{tournament_id}": "234273", "{course_id}": "EB-USA-207", "{event_id}": "2021-09-19-badger-invitational"}
-COLUMNS = ("admin", "coach", "analyst", "athlete", "no role")
+COLUMNS = ("admin", "coach", "analyst", "member", "athlete", "no role")
 
 
 def documented_matrix() -> dict[str, dict[str, str]]:
@@ -133,7 +133,7 @@ def test_a_player_filter_needs_the_player_permission(monkeypatch):
 def test_roles_and_player_ids_come_only_from_verified_claims(client):
     assert roles_from(["coach", "Coach", "ADMIN", "superuser", 1, None]) == ("coach",)
     assert roles_from("analyst") == ("analyst",) and roles_from({"roles": "admin"}) == ()
-    assert roles_from(["player"]) == ("athlete",)
+    assert roles_from(["player"]) == ("athlete",) and roles_from(["member"]) == ("member",)
     assert [player_id_from(v) for v in (7, "7", True, 0, -3, "7a", "٣", 2**31, 7.0, None)] == [
         7, 7, None, None, None, None, None, None, None, None]
     coach = bearer(token(roles=["coach"]))
@@ -147,6 +147,31 @@ def test_a_removed_role_stops_working_within_the_bounded_token_lifetime(client):
     long_lived = client.get("/api/v1/seasons", headers=bearer(token(lifetime=3600)))
     assert long_lived.status_code == 401 and long_lived.json()["error"]["code"] == "invalid_token"
     assert client.get("/api/v1/seasons", headers=bearer(token(lifetime=OIDC.max_token_lifetime_seconds))).status_code == 200
+
+
+def test_with_the_default_role_every_signed_in_account_reads_the_data_but_not_admin_routes():
+    oidc = OidcSettings(OIDC.issuer, OIDC.audience, OIDC.jwks_url, default_roles=("member",))
+    with TestClient(make_app(athlete_access=False, oidc=oidc), **LOCAL) as client:
+        new_account = bearer(token(roles=None, sub="user_new"))
+        me = client.get("/api/v1/me", headers=new_account).json()
+        assert (me["roles"], me["permissions"]) == (["member"], ["read:operations", "read:players", "read:team"])
+        for route in sorted(MATRIX):
+            if ROUTE_RULES[route].policy != "admin":
+                assert client.get(url(route), headers=new_account).status_code not in (401, 403), route
+        for attempt in ({"headers": {"X-Roles": "admin"}}, {"params": {"role": "admin"}}):
+            headers = {**new_account, **attempt.get("headers", {})}
+            refused = client.get("/api/v1/admin/runtime", headers=headers, params=attempt.get("params"))
+            assert refused.status_code == 403
+        unknown_roles = bearer(token(roles=["superuser", "Admin"]))
+        assert client.get("/api/v1/admin/runtime", headers=unknown_roles).status_code == 403
+
+        administrator = bearer(token(roles=["admin"]))
+        assert client.get("/api/v1/me", headers=administrator).json()["roles"] == ["admin", "member"]
+        assert client.get("/api/v1/admin/runtime", headers=administrator).status_code == 200
+        assert client.get("/api/v1/seasons", headers=administrator).status_code == 200
+        athlete = bearer(token(roles=["athlete"], player_id=OWN))
+        assert client.get(f"/api/v1/players/{OTHER}/summary", headers=athlete).status_code == 404  # allowed; no data
+        assert client.get("/api/v1/seasons", headers=bearer(token(lifetime=3600, roles=None))).status_code == 401
 
 
 def test_the_authorized_party_is_checked_when_configured():

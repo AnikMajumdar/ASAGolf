@@ -2426,7 +2426,7 @@
             "title": "Player Id"
           },
           "roles": {
-            "description": "Known roles from the verified token: admin, coach, analyst, athlete",
+            "description": "Known roles from the verified token: admin, coach, analyst, athlete, member (every signed-in account when the API gives the default role)",
             "items": {
               "type": "string"
             },
@@ -4932,7 +4932,7 @@
   "info": {
     "description": "Read-only analytics for UC Davis women's golf.\n\n* Individual data covers UC Davis roster players only. Other schools appear only as teams.\n* Hole-level analytics use rounds with hole-by-hole scores only.\n* `/historical` serves the 2021-22 and 2022-23 official results, which have round totals only. They never enter\n  hole-level analytics. UC Davis results whose identity is held appear only as an event's `unresolved_entries`.\n* Access: in the `local` environment, requests from other machines are refused. With `ASA_GOLF_AUTH_MODE=oidc`, every\n  route except `/livez` and `/readyz` needs a bearer access token, and each route needs a permission that the token's\n  roles grant (`/me` shows them; the matrix is in docs/security.md). Athlete access is off until approved.\n* Rate limits per user and per client address; `429 rate_limited` carries `Retry-After`.\n* Every statistic carries its sample size (`n`, `n_clusters`), a `status` (`ok`, `insufficient`, `no_data`)\n  and `warnings`. Do not show intervals unless the status is `ok`.\n* `meta.data_version` changes only when the data changes (see `/dataset`). Paged lists carry `meta.pagination`.\n* Unknown query parameters are refused with `422 unknown_parameter`, so a misspelt filter never returns\n  unfiltered data.\n* Every response has an `X-Request-ID`; errors repeat it as `error.request_id`.\n",
     "title": "ASA Golf Analytics API",
-    "version": "1.3.0"
+    "version": "1.4.0"
   },
   "openapi": "3.1.0",
   "paths": {

@@ -51,6 +51,7 @@ export default defineConfig({
         ASA_GOLF_OIDC_ISSUER: clerkIssuer(),
         ASA_GOLF_OIDC_AUDIENCE: "asa-golf-api",
         ASA_GOLF_OIDC_JWKS_URL: `${clerkIssuer()}/.well-known/jwks.json`,
+        ASA_GOLF_OIDC_DEFAULT_ROLE: "member",
       },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

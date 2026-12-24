@@ -9,7 +9,9 @@ Two modes, chosen with ASA_GOLF_AUTH_MODE (see docs/security.md):
   provider (Clerk). Its signature is checked against the provider's published keys (JWKS). Issuer, audience, expiry,
   issue time and subject are required and checked; the token's lifetime is bounded, so a removed role stops working
   within that time; and, when configured, its authorized party (`azp`) must be an allowed origin. Roles and the
-  athlete's player id come only from these verified claims, never from anything else the client sends.
+  athlete's player id come only from these verified claims, never from anything else the client sends. With
+  ASA_GOLF_OIDC_DEFAULT_ROLE=member, every verified token also carries the standard `member` role (open
+  registration); `admin` can never be a default.
 """
 
 import os
@@ -25,8 +27,9 @@ from .envvars import read_int, read_list, read_text
 from .errors import ApiError
 
 AuthMode = Literal["local", "oidc"]
-ROLES = ("admin", "coach", "analyst", "athlete")
+ROLES = ("admin", "coach", "analyst", "athlete", "member")
 ROLE_ALIASES = {"player": "athlete"}  # the athlete role's name before Sprint 6
+DEFAULT_ROLE_CHOICES = ("member",)  # the only role ASA_GOLF_OIDC_DEFAULT_ROLE may give every signed-in account
 # Asymmetric algorithms only: with an HMAC algorithm, anyone holding the provider's public key could sign tokens.
 ALGORITHMS = ("RS256", "ES256")
 REQUIRED_CLAIMS = ("exp", "iat", "iss", "aud", "sub")
@@ -66,6 +69,11 @@ class OidcSettings:
     authorized_parties: tuple[str, ...] = ()  # allowed `azp` values; not checked when empty
     max_token_lifetime_seconds: int = DEFAULT_MAX_TOKEN_LIFETIME_SECONDS
     player_id_claim: str = "player_id"
+    default_roles: tuple[str, ...] = ()  # added to every verified token's own roles
+
+    def __post_init__(self) -> None:
+        if set(self.default_roles) - set(DEFAULT_ROLE_CHOICES):
+            raise ValueError(f"the default role can only be {' or '.join(DEFAULT_ROLE_CHOICES)}")
 
 
 @dataclass(frozen=True)
@@ -90,6 +98,9 @@ class AuthSettings:
         parties = read_list(env, "ASA_GOLF_OIDC_AUTHORIZED_PARTIES")
         if any(not party.startswith("https://") and not party.startswith("http://localhost") for party in parties):
             raise ValueError("ASA_GOLF_OIDC_AUTHORIZED_PARTIES must list origins such as https://dashboard.example.edu")
+        default_role = read_text(env, "ASA_GOLF_OIDC_DEFAULT_ROLE").lower()
+        if default_role and default_role not in DEFAULT_ROLE_CHOICES:
+            raise ValueError(f"ASA_GOLF_OIDC_DEFAULT_ROLE must be empty or {' or '.join(DEFAULT_ROLE_CHOICES)}")
         return cls("oidc", OidcSettings(
             issuer=read_text(env, "ASA_GOLF_OIDC_ISSUER"), audience=read_text(env, "ASA_GOLF_OIDC_AUDIENCE"),
             jwks_url=read_text(env, "ASA_GOLF_OIDC_JWKS_URL"),
@@ -99,6 +110,7 @@ class AuthSettings:
             max_token_lifetime_seconds=read_int(env, "ASA_GOLF_OIDC_MAX_TOKEN_LIFETIME_SECONDS",
                                                 DEFAULT_MAX_TOKEN_LIFETIME_SECONDS, 30, 86_400),
             player_id_claim=read_text(env, "ASA_GOLF_OIDC_PLAYER_ID_CLAIM") or "player_id",
+            default_roles=(default_role,) if default_role else (),
         ))
 
 
@@ -151,7 +163,8 @@ class TokenVerifier:
             raise AuthError(401, "invalid_token", "the access token is invalid or has expired")
         if s.authorized_parties and claims.get("azp") not in s.authorized_parties:
             raise AuthError(401, "invalid_token", "the access token is invalid or has expired")
-        return Viewer(id=str(claims["sub"]), roles=roles_from(claims.get(s.roles_claim)), auth_method="oidc",
+        roles = tuple(sorted(set(roles_from(claims.get(s.roles_claim))) | set(s.default_roles)))
+        return Viewer(id=str(claims["sub"]), roles=roles, auth_method="oidc",
                       player_id=player_id_from(claims.get(s.player_id_claim)))
 
 

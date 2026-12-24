@@ -18,7 +18,9 @@ export function allowedSections(permissions: readonly string[]): Section[] {
 }
 
 export function viewerSummary(me: Schemas["Me"]): { title: string; detail: string } {
-  const roles = me.roles.length ? me.roles.join(" · ") : "No role";
+  // Every signed-in account is a "member"; a more specific role (coach, analyst, admin) says more about the viewer.
+  const shown = me.roles.length > 1 ? me.roles.filter((role) => role !== "member") : me.roles;
+  const roles = shown.length ? shown.join(" · ") : "No role";
   if (me.auth_method === "local") return { title: "Local development", detail: "This machine only" };
   if (me.permissions.some((p) => p.startsWith("read:team") || p.startsWith("read:players"))) return { title: roles, detail: "Signed in" };
   if (me.roles.includes("athlete")) {

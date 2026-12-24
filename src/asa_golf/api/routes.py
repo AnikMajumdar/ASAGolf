@@ -100,7 +100,7 @@ from .models import (
     TournamentItem,
 )
 
-API_VERSION = "1.3.0"
+API_VERSION = "1.4.0"
 SEASON_PATTERN = re.compile(r"^\d{4}-\d{2}$")
 ID_PATTERN = r"^[A-Za-z0-9:_-]{1,40}$"
 EVENT_ID_PATTERN = r"^\d{4}-\d{2}-\d{2}-[a-z0-9-]{1,100}$"

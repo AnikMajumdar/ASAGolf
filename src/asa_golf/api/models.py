@@ -70,7 +70,8 @@ class Probe(BaseModel):
 class Me(BaseModel):
     id: str = Field(description="The identity provider's user id (local-development in local mode)")
     auth_method: Literal["local", "oidc"]
-    roles: list[str] = Field(description="Known roles from the verified token: admin, coach, analyst, athlete")
+    roles: list[str] = Field(description="Known roles from the verified token: admin, coach, analyst, athlete, member "
+                                         "(every signed-in account when the API gives the default role)")
     permissions: list[str] = Field(description="What the roles allow now, e.g. read:team, read:players")
     athlete_access: Literal["enabled", "disabled"]
     player_id: int | None = Field(description="An athlete's own player record, from the verified token")

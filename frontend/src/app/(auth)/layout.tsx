@@ -15,7 +15,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
       </Link>
       {children}
       <p className="max-w-sm text-center text-[12px] leading-5 text-text-faint">
-        For UC Davis women’s golf staff. A new account sees no data until the project manager gives it access.
+        For the UC Davis Women’s Golf club. Anyone can create an account, and every account can read the team’s results.
       </p>
     </main>
   );

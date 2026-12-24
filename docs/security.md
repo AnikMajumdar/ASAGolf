@@ -120,33 +120,33 @@ Every route has exactly one rule (`asa_golf/api/authorization.py`, `ROUTE_RULES`
 - Without a valid token (oidc mode), every route except `public` ones answers `401`.
 
 <!-- access-matrix:start -->
-| Route (GET) | Rule | Rate class | Player filter | admin | coach | analyst | athlete | no role |
-|---|---|---|---|---|---|---|---|---|
-| `/api/v1/livez` | public | unauthenticated | — | yes | yes | yes | yes | yes |
-| `/api/v1/readyz` | public | unauthenticated | — | yes | yes | yes | yes | yes |
-| `/api/v1/me` | authenticated | read | — | yes | yes | yes | yes | yes |
-| `/api/v1/health` | operations | read | — | yes | yes | yes | no | no |
-| `/api/v1/dataset` | operations | read | — | yes | yes | yes | no | no |
-| `/api/v1/admin/runtime` | admin | admin | — | yes | no | no | no | no |
-| `/api/v1/seasons` | team | read | — | no | yes | yes | no | no |
-| `/api/v1/tournaments` | team | read | — | no | yes | yes | no | no |
-| `/api/v1/tournaments/{tournament_id}/team-results` | team | read | — | no | yes | yes | no | no |
-| `/api/v1/tournaments/{tournament_id}/segments` | team | expensive | players | no | yes | yes | no | no |
-| `/api/v1/tournaments/{tournament_id}/holes` | team | expensive | players | no | yes | yes | no | no |
-| `/api/v1/tournaments/{tournament_id}/scorecards` | players | read | — | no | yes | yes | no | no |
-| `/api/v1/courses/{course_id}/holes` | team | expensive | players | no | yes | yes | no | no |
-| `/api/v1/team/results` | team | read | — | no | yes | yes | no | no |
-| `/api/v1/team/timeline` | team | expensive | — | no | yes | yes | no | no |
-| `/api/v1/team/scoring` | team | expensive | — | no | yes | yes | no | no |
-| `/api/v1/team/segments` | team | expensive | players | no | yes | yes | no | no |
-| `/api/v1/players` | players | expensive | — | no | yes | yes | no | no |
-| `/api/v1/players/{player_id}/summary` | own_player | expensive | — | no | yes | yes | own | no |
-| `/api/v1/players/{player_id}/trends` | own_player | expensive | — | no | yes | yes | own | no |
-| `/api/v1/players/{player_id}/scoring` | own_player | read | — | no | yes | yes | own | no |
-| `/api/v1/historical/events` | team | read | — | no | yes | yes | no | no |
-| `/api/v1/historical/events/{event_id}` | players | read | — | no | yes | yes | no | no |
-| `/api/v1/historical/players` | players | expensive | — | no | yes | yes | no | no |
-| `/api/v1/historical/players/{player_id}` | own_player | read | — | no | yes | yes | own | no |
+| Route (GET) | Rule | Rate class | Player filter | admin | coach | analyst | member | athlete | no role |
+|---|---|---|---|---|---|---|---|---|---|
+| `/api/v1/livez` | public | unauthenticated | — | yes | yes | yes | yes | yes | yes |
+| `/api/v1/readyz` | public | unauthenticated | — | yes | yes | yes | yes | yes | yes |
+| `/api/v1/me` | authenticated | read | — | yes | yes | yes | yes | yes | yes |
+| `/api/v1/health` | operations | read | — | yes | yes | yes | yes | no | no |
+| `/api/v1/dataset` | operations | read | — | yes | yes | yes | yes | no | no |
+| `/api/v1/admin/runtime` | admin | admin | — | yes | no | no | no | no | no |
+| `/api/v1/seasons` | team | read | — | no | yes | yes | yes | no | no |
+| `/api/v1/tournaments` | team | read | — | no | yes | yes | yes | no | no |
+| `/api/v1/tournaments/{tournament_id}/team-results` | team | read | — | no | yes | yes | yes | no | no |
+| `/api/v1/tournaments/{tournament_id}/segments` | team | expensive | players | no | yes | yes | yes | no | no |
+| `/api/v1/tournaments/{tournament_id}/holes` | team | expensive | players | no | yes | yes | yes | no | no |
+| `/api/v1/tournaments/{tournament_id}/scorecards` | players | read | — | no | yes | yes | yes | no | no |
+| `/api/v1/courses/{course_id}/holes` | team | expensive | players | no | yes | yes | yes | no | no |
+| `/api/v1/team/results` | team | read | — | no | yes | yes | yes | no | no |
+| `/api/v1/team/timeline` | team | expensive | — | no | yes | yes | yes | no | no |
+| `/api/v1/team/scoring` | team | expensive | — | no | yes | yes | yes | no | no |
+| `/api/v1/team/segments` | team | expensive | players | no | yes | yes | yes | no | no |
+| `/api/v1/players` | players | expensive | — | no | yes | yes | yes | no | no |
+| `/api/v1/players/{player_id}/summary` | own_player | expensive | — | no | yes | yes | yes | own | no |
+| `/api/v1/players/{player_id}/trends` | own_player | expensive | — | no | yes | yes | yes | own | no |
+| `/api/v1/players/{player_id}/scoring` | own_player | read | — | no | yes | yes | yes | own | no |
+| `/api/v1/historical/events` | team | read | — | no | yes | yes | yes | no | no |
+| `/api/v1/historical/events/{event_id}` | players | read | — | no | yes | yes | yes | no | no |
+| `/api/v1/historical/players` | players | expensive | — | no | yes | yes | yes | no | no |
+| `/api/v1/historical/players/{player_id}` | own_player | read | — | no | yes | yes | yes | own | no |
 <!-- access-matrix:end -->
 
 ## Database access

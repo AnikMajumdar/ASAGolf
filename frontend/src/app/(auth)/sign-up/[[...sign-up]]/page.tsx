@@ -10,8 +10,9 @@ import { LocalModeNotice } from "../../local-mode";
 
 export const metadata: Metadata = { title: "Create account" };
 
-/** Anyone may create an account (Clerk sign-up is open; invitations link here too). A new account has no role, so
- * the API shows it no data until someone with Clerk access sets its role. */
+/** Anyone may create an account (Clerk sign-up is open; invitations link here too). The API gives every signed-in
+ * account the standard "member" role, so a new account reads the golf data at once; roles beyond it (admin) are set
+ * only in Clerk's dashboard or backend. */
 export default function SignUpPage() {
   if (!clerkEnabled()) return <LocalModeNotice />;
   // Clerk's form reads the URL, so it streams in after the static shell.

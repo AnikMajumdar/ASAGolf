@@ -110,6 +110,23 @@ def test_settings_fail_closed():
             AuthSettings.from_env(broken)
 
 
+def test_the_default_role_can_only_be_the_standard_member_role():
+    full = {"ASA_GOLF_AUTH_MODE": "oidc", "ASA_GOLF_OIDC_ISSUER": ISSUER, "ASA_GOLF_OIDC_AUDIENCE": AUDIENCE,
+            "ASA_GOLF_OIDC_JWKS_URL": "https://idp.example.edu/keys"}
+
+    def default_roles(value: str) -> tuple[str, ...]:
+        oidc = AuthSettings.from_env({**full, "ASA_GOLF_OIDC_DEFAULT_ROLE": value}).oidc
+        assert oidc is not None
+        return oidc.default_roles
+
+    assert default_roles("") == () and default_roles(" Member ") == ("member",)
+    for refused in ("admin", "coach", "member,admin", "athlete"):
+        with pytest.raises(ValueError, match="ASA_GOLF_OIDC_DEFAULT_ROLE"):
+            default_roles(refused)
+    with pytest.raises(ValueError):
+        OidcSettings(ISSUER, AUDIENCE, "https://idp.example.edu/keys", default_roles=("admin",))
+
+
 def test_a_misconfigured_oidc_mode_stops_the_app_from_starting(monkeypatch):
     monkeypatch.setenv("ASA_GOLF_AUTH_MODE", "oidc")
     monkeypatch.delenv("ASA_GOLF_OIDC_ISSUER", raising=False)
