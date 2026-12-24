@@ -9,7 +9,7 @@ Who: a developer writes the migration; the database owner applies it, after the 
    - **Additive where possible:** new tables and nullable columns.
    - **A real `downgrade()`.**
    - **A docstring** saying what changes and what a downgrade loses.
-3. **Grants:** if it adds a table the API reads, add the table to the `GRANT SELECT` list in `docs/security.md`. `tests/test_api_security.py` fails until you do.
+3. **Grants:** if it adds a table the API reads, add the table to the `GRANT SELECT` list in `docs/security.md`. `tests/test_api_security.py` fails until you do. Every new table also needs `GRANT SELECT ON <table> TO asa_golf_backup;` after the migration, or the daily backup fails (on purpose) with "permission denied".
 4. **CI** applies every migration to an empty PostgreSQL 18.7, checks the models match (`alembic check`), downgrades to empty, and upgrades again. It also checks there is one head and that the SQL renders offline.
 5. Describe in the pull request what changes for the data and how to roll back (`docs/deployment.md`, "Rollback").
 

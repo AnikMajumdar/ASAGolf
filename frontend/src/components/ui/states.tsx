@@ -49,7 +49,7 @@ export function ApiErrorState({ status, code, message, retryAfter, requestId, mo
   if (status === 403 && code === "forbidden") {
     return (
       <ErrorPanel eyebrow="No access" title="Your account cannot open this page." requestId={requestId}>
-        {deployed ? "Your account has no role that allows this view. Ask the project manager to give it the coach or analyst role." : message}
+        {deployed ? "Your account does not have access to this view. If you think it should, contact the club’s ASA Golf administrator." : message}
       </ErrorPanel>
     );
   }

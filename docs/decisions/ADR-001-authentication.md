@@ -20,7 +20,7 @@ Which identity provider signs users in? And how does the API decide, without tru
 
 ## Decision
 
-- **Clerk** signs users in. Sign-up was invite-only; since 2026-12-23 it is open, and a new account sees no data until an admin gives it a role. Roles live in each user's **public** metadata (writable only by Clerk's dashboard and backend).
+- **Clerk** signs users in. Sign-up was invite-only; since 2026-12-23 it is open. Until 2026-12-24 a new account saw no data until an admin gave it a role; since Sprint 8 the API gives every verified token the `member` role (`ASA_GOLF_OIDC_DEFAULT_ROLE=member`), so every account reads the golf data and only `admin` needs a role in Clerk. Roles live in each user's **public** metadata (writable only by Clerk's dashboard and backend).
 - **The dashboard's server** asks Clerk for a token from the `asa-golf-api` template and sends it to the API as a bearer token. The browser never calls the API.
 - **The API** verifies every token itself (`asa_golf/api/security.py`):
   - a signature from Clerk's published keys (RS256/ES256), with keys cached 5 minutes and refreshed for unknown key ids;

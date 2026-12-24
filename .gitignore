@@ -17,5 +17,11 @@ htmlcov/
 .vercel/
 # Database backups and dumps (kept outside the repository; see docs/runbooks/backup-and-restore.md)
 *.dump
+*.backup
+*.sql.gz
+asa_golf_schema_*.sql
+manifest_*T*Z.json
+asa-golf-backup-*
+*.gpg
 # Editor settings
 .vscode/

@@ -1,9 +1,9 @@
-# ASA Golf: Analytics API Contract (v1.3)
+# ASA Golf: Analytics API Contract (v1.4)
 
-Status (2026-12-22):
+Status (2026-12-24):
 - Implemented with FastAPI (`src/asa_golf/api/`). Read-only.
 - **Local environment** (the default): runs on a developer's machine and answers that machine only.
-- **Staging environment:** implemented and tested, not deployed (`docs/deployment.md`).
+- **Staging environment:** deployed on Vercel at https://asa-golf-api.vercel.app (`docs/deployment.md`).
 - Authentication, roles, the access-control matrix and the database role are in `docs/security.md`; configuration in `docs/operations.md`.
 
 This is the contract the dashboard (`frontend/`) consumes; it reads data only through these routes, never from database tables. The dashboard calls the API from its server and generates its TypeScript types from `/api/v1/openapi.json` (`scripts/export_openapi.py`, `npm run gen:api`); CI fails when they drift. Versions 1.1 to 1.3 only add routes, fields, parameters and error codes, except that 1.2 refuses unknown query parameters (see below).
@@ -90,6 +90,11 @@ Filter values:
 - `order`: `asc` (oldest first, the default) or `desc`.
 - `limit`: 1–500, default 100. `offset`: 0 or more, default 0. Paged responses carry `meta.pagination` (`limit`, `offset`, `total`, `returned`).
 - Any other query parameter is refused with `422 unknown_parameter`, so a misspelt filter cannot silently return unfiltered data.
+
+### What changed in v1.4 (2026-12-24, Sprint 8)
+
+- **Open registration:** a new role, `member` (the standard registered user), reads what `coach` and `analyst` read: `read:team`, `read:players`, `read:operations`. With `ASA_GOLF_OIDC_DEFAULT_ROLE=member`, every verified token carries it on top of its own roles, so a new account reads the golf data without anyone granting a role. `admin` can never be the default.
+- **`/me`:** `roles` may now include `member`. No route, parameter or response shape changed.
 
 ### What changed in v1.3 (2026-12-22, Sprint 6)
 

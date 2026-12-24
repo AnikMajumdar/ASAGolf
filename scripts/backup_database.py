@@ -1,12 +1,14 @@
-"""Back up the database with pg_dump, and prove a backup can be restored. Run by the database owner.
+"""Back up the database with pg_dump, and prove a backup can be restored. Run by the database owner, or by the scheduled
+backup workflow (.github/workflows/backup.yml).
 
     uv run --env-file .env python scripts/backup_database.py backup ~/asa-golf-backups/neon
     uv run python scripts/backup_database.py verify ~/asa-golf-backups/neon/manifest_<stamp>.json postgresql+psycopg://...
 
-backup: reads DATABASE_URL (use Neon's direct host, without -pooler, as Neon advises for pg_dump). Writes, readable by
-  the owner only and never into the repository:
+backup: reads DATABASE_URL (use Neon's direct host, without -pooler, as Neon advises for pg_dump): the owner, or the
+  read-only backup role (asa_golf_backup, docs/runbooks/backup-and-restore.md). Writes, readable by the owner only and
+  never into the repository:
   - asa_golf_public_<stamp>.dump: custom-format dump of the public schema (tables, data, indexes, privileges)
-  - asa_golf_schema_<stamp>.sql: schema-only dump of the whole database, for reference
+  - asa_golf_schema_<stamp>.sql: schema-only dump of the same schema, as plain SQL for reading
   - manifest_<stamp>.json: tool versions, sha256 checksums, the Alembic revision, row counts and the dataset
     fingerprint (asa_golf.loads), taken before the dump and checked again after it
 verify: restores the dump into an empty scratch database (its name must contain "restore" or "test"; never Neon),
@@ -89,7 +91,8 @@ def backup(out: Path) -> None:
     env = libpq_env(url)
     subprocess.run([tool("pg_dump"), "--format=custom", "--compress=9", "--schema=public", "--file", str(dump)],
                    env=env, check=True)
-    subprocess.run([tool("pg_dump"), "--schema-only", "--file", str(schema)], env=env, check=True)
+    # Only `public`: Neon's own schemas (neon_auth, auth, pgrst) are not ours, and the backup role cannot lock them.
+    subprocess.run([tool("pg_dump"), "--schema-only", "--schema=public", "--file", str(schema)], env=env, check=True)
     unchanged = snapshot(engine)["dataset_fingerprint"] == before["dataset_fingerprint"]
     engine.dispose()
     manifest = {

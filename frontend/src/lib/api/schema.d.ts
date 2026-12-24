@@ -1401,7 +1401,7 @@ export interface components {
             player_id: number | null;
             /**
              * Roles
-             * @description Known roles from the verified token: admin, coach, analyst, athlete
+             * @description Known roles from the verified token: admin, coach, analyst, athlete, member (every signed-in account when the API gives the default role)
              */
             roles: string[];
         };

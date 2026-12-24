@@ -18,6 +18,9 @@ describe("access", () => {
     expect(viewerSummary(me({ auth_method: "local", roles: ["admin", "analyst"], permissions: ["read:team"] })))
       .toEqual({ title: "Local development", detail: "This machine only" });
     expect(viewerSummary(me({ roles: ["coach"], permissions: ["read:team", "read:players"] }))).toEqual({ title: "coach", detail: "Signed in" });
+    expect(viewerSummary(me({ roles: ["member"], permissions: ["read:team", "read:players"] }))).toEqual({ title: "member", detail: "Signed in" });
+    expect(viewerSummary(me({ roles: ["coach", "member"], permissions: ["read:team"] })).title).toBe("coach");
+    expect(viewerSummary(me({ roles: ["admin", "member"], permissions: ["admin", "read:team"] })).title).toBe("admin");
     expect(viewerSummary(me({ roles: ["athlete"] })).detail).toBe("Athlete access is not enabled yet");
     expect(viewerSummary(me({ roles: ["athlete"], athlete_access: "enabled" })).detail).toBe("Not linked to a player record");
     expect(viewerSummary(me({ roles: ["admin"], permissions: ["read:operations", "admin"] })).detail).toBe("No access to golf data");

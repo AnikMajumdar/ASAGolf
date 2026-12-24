@@ -171,8 +171,8 @@ function MissingSeasonCard({ label, current }: { label: string; current: boolean
   return (
     <div className="rounded-2xl border border-dashed border-line p-5">
       <p className="num text-[15px] font-medium text-text-dim">{label}</p>
-      <p className="mt-4 text-[13px] text-text-faint">{current ? "Current season. No data has been loaded." : "No data for this season."}</p>
-      <p className="mt-1 text-[12px] text-text-faint">Shown as missing, not as zero.</p>
+      <p className="mt-4 text-[13px] text-text-faint">{current ? "Current season. No results loaded yet." : "No data for this season."}</p>
+      <p className="mt-1 text-[12px] text-text-faint">No results from an approved official source are loaded for it. Shown as missing, not as zero.</p>
     </div>
   );
 }

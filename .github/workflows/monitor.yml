@@ -1,0 +1,56 @@
+name: Uptime monitor
+
+# Every 15 minutes: the dashboard's sign-in page, the API's liveness probe (/livez, which never touches the database,
+# so it does not keep Neon's compute awake), the API still refusing requests without a token, and Clerk publishing
+# its signing keys. Twice a day (and on manual runs): the API reaches the database (/readyz).
+# A failed run is the alert: GitHub emails failed scheduled runs to the person who last changed this file's schedule.
+# What to do when it fails: docs/runbooks/incident-response.md and docs/runbooks/troubleshooting.md.
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"  # availability
+    - cron: "7 8,20 * * *"  # database connectivity, twice a day
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: uptime-monitor
+  cancel-in-progress: false
+
+env:
+  DASHBOARD_URL: https://asa-golf-dashboard.vercel.app
+  API_URL: https://asa-golf-api.vercel.app/api/v1
+  CLERK_JWKS_URL: https://crucial-anteater-8018.clerk.accounts.dev/.well-known/jwks.json
+
+jobs:
+  check:
+    name: Dashboard, API, sign-in and database answer
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Dashboard serves its sign-in page
+        run: |
+          # "/" answers plain HTTP clients with 404 by design (Clerk protects it); /sign-in is public.
+          body=$(curl --silent --show-error --fail --retry 3 --retry-delay 10 --retry-all-errors --max-time 30 "$DASHBOARD_URL/sign-in")
+          grep -q "ASA Golf" <<<"$body" || { echo "::error::the dashboard's sign-in page does not look right"; exit 1; }
+      - name: API is alive (/livez)
+        run: |
+          body=$(curl --silent --show-error --fail --retry 3 --retry-delay 10 --retry-all-errors --max-time 30 "$API_URL/livez")
+          test "$body" = '{"status":"ok"}' || { echo "::error::/livez answered: $body"; exit 1; }
+      - name: API refuses data requests without a token
+        run: |
+          status=$(curl --silent --output response.json --write-out '%{http_code}' --retry 3 --retry-delay 10 --max-time 30 "$API_URL/seasons")
+          if [ "$status" != 401 ] || ! grep -q '"not_authenticated"' response.json; then
+            echo "::error::/seasons without a token answered $status"; exit 1
+          fi
+      - name: Clerk publishes the keys the API checks sign-ins against
+        run: |
+          keys=$(curl --silent --show-error --fail --retry 3 --retry-delay 10 --retry-all-errors --max-time 30 "$CLERK_JWKS_URL")
+          grep -q '"keys"' <<<"$keys" || { echo "::error::Clerk's signing keys could not be read"; exit 1; }
+      - name: API reaches the database (/readyz)
+        if: github.event_name == 'workflow_dispatch' || github.event.schedule == '7 8,20 * * *'
+        run: |
+          # The first request may wake a suspended Neon compute; retry before reporting an outage.
+          body=$(curl --silent --show-error --fail --retry 4 --retry-delay 15 --retry-all-errors --max-time 30 "$API_URL/readyz")
+          test "$body" = '{"status":"ready"}' || { echo "::error::/readyz answered: $body"; exit 1; }

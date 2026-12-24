@@ -39,11 +39,12 @@ describe("states", () => {
     expect(screen.getByRole("alert")).not.toHaveTextContent("internal_error");
   });
 
-  it("sends a signed-out user back to sign-in, and names the missing role", () => {
+  it("sends a signed-out user back to sign-in, and explains a refused view", () => {
     const { rerender } = render(<ApiErrorState status={401} code="not_signed_in" message="Sign in to see this page." mode="clerk" />);
     expect(screen.getByRole("link", { name: "Sign in again" })).toHaveAttribute("href", "/sign-in");
     rerender(<ApiErrorState status={403} code="forbidden" message="this route needs the read:team permission" mode="clerk" />);
-    expect(screen.getByRole("alert")).toHaveTextContent("coach or analyst role");
+    expect(screen.getByRole("alert")).toHaveTextContent("contact the club’s ASA Golf administrator");
+    expect(screen.getByRole("alert")).not.toHaveTextContent("read:team");
     rerender(<ApiErrorState status={503} code="sign_in_not_configured" message="Sign-in is not configured on this dashboard." mode="clerk" />);
     expect(screen.getByRole("alert")).toHaveTextContent("Sign-in is not configured");
   });

@@ -7,8 +7,30 @@ For anything that could expose data, damage data, or take the service down. Spee
 | Level | Examples | Response |
 |---|---|---|
 | High | A credential leaked; someone read data they should not; data changed unexpectedly | Immediately: contain, rotate, notify the project manager the same day |
-| Medium | Staging down; a provider allowance near exhaustion; repeated suspicious `401`/`429` from one address | Within a working day |
+| Medium | Production down (the uptime monitor's email); a provider allowance near exhaustion; repeated suspicious `401`/`429` from one address; a failed backup | Within a working day |
 | Low | A single failed load; a flaky test | Normal work |
+
+## Outage: diagnose and recover
+
+The uptime monitor's email names the failed check (Actions → "Uptime monitor" → the failed run). Confirm by hand, then follow the first row that matches:
+
+```
+curl -s -o /dev/null -w '%{http_code}\n' https://asa-golf-dashboard.vercel.app/sign-in     # 200
+curl -s https://asa-golf-api.vercel.app/api/v1/livez                                    # {"status":"ok"}
+curl -s https://asa-golf-api.vercel.app/api/v1/readyz                                   # {"status":"ready"}
+curl -s https://asa-golf-api.vercel.app/api/v1/seasons                                  # 401 not_authenticated
+```
+
+| What fails | Likely cause | Check | Recover |
+|---|---|---|---|
+| Dashboard and API both | Vercel incident, or the Hobby account paused (usage limit) | https://www.vercel-status.com; Vercel dashboard → Usage, and email from Vercel | Wait for Vercel; if paused for usage, follow `docs/operations.md`, "Quota safety plan" |
+| Dashboard only | A bad dashboard release, or its Clerk keys | `npx vercel ls` and `npx vercel logs` in `frontend/`; did a deployment just happen? | `npx vercel rollback` in `frontend/` (`docs/deployment.md`, "Rollback") |
+| `/livez` | A bad API release, or a start-up refusal (a variable is invalid) | `npx vercel logs` at the repository root: the start-up error names the variable | Roll back the API, or fix the variable and redeploy |
+| `/readyz` only (`503 not_ready`) | Neon: suspended for quota (`402`), an incident, or a changed password | https://neonstatus.com; Neon console → the project's usage; the API's log line `database_error` (type only) | Quota: see "Quota safety plan". Password: set `ASA_GOLF_API_DATABASE_URL` again and redeploy (`docs/security.md`, "Password rotation") |
+| `/seasons` without a token is not `401` | Authentication misconfigured | The API's variables (`docs/deployment.md`, "Configuration on Vercel") | Take the API offline at once if it serves data without a token (below), then roll back |
+| Clerk keys (JWKS) | A Clerk incident: nobody can sign in; the API answers `503 authentication_unavailable` | https://status.clerk.com | Wait; nothing in ASA Golf needs changing |
+
+After recovery, run the monitor once by hand (Actions → "Uptime monitor" → Run workflow) and the production checks in `docs/deployment.md`, "Verify production".
 
 ## Contain
 
@@ -18,7 +40,7 @@ For anything that could expose data, damage data, or take the service down. Spee
   - Clerk: roll the secret key in the Clerk dashboard, then update `CLERK_SECRET_KEY` in the dashboard's Vercel project and redeploy.
   - Vercel: remove the CLI's login (`npx vercel logout`) and revoke tokens in the account settings.
   - GitHub token: revoke it.
-- **Remove a person's access** in Clerk: remove the role, or ban or delete the user. Removing the role takes effect within one token lifetime (60 s); banning stops new sessions.
+- **Remove a person's access** in Clerk: ban or delete the user (every account reads the golf data through the default role, so removing a role only takes away what that role added, such as `admin`). Banning stops new sessions; tokens already issued expire within 60 s.
 
 ## Investigate
 

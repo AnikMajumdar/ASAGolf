@@ -1,9 +1,10 @@
 # ASA Golf: Data Sources and Schema
 
-Status (2026-12-22):
+Status (2026-12-24):
 - **Schema:** Neon is at `c364d60a1537` (load history), applied 2026-12-21 (`docs/runbooks/database-migrations.md`).
 - **Hole-level data:** 2 tournaments, 30 UC Davis rounds, 540 hole scores, 26 team results and 78 team rounds.
 - **Round totals:** 17 historical events (`docs/historical-round-totals.md`).
+- **2023-24, 2025-26, 2026-27:** no data; inventory, gaps and the source decisions they need in `docs/historical-seasons-2023-27.md` (Sprint 8).
 - Table-by-table definitions are in `docs/data-dictionary.md`.
 
 ## Source register
@@ -14,11 +15,12 @@ Every source the project uses or has considered. "Permission" is what allows the
 |---|---|---|---|---|---|---|---|---|---|
 | Official rosters (`ucdavisaggies.com/sports/womens-golf/roster`) | UC Davis Athletics | Player names per season | 2021-22 to 2026-27 (saved in `data/roster/`) | Memberships for players with loaded results | Public pages, saved as JSON with source URLs | Public official site; the identity authority (PM) | Authoritative for identity | The site's player ids change every season; printed name variants need evidenced aliases | 2026-12-18 |
 | Official result PDFs (linked from the schedule and recaps) | UC Davis Athletics (results as published) | Team and individual round totals | 2021-22 (10 events), 2022-23 (7 of 10) | All 17 loaded | Public PDFs, saved byte for byte in `data/raw/ucdavis/` with a download log | Public official documents; approved (historical dataset 2026-12-18; fallback 2026-12-20) | Official; one printed discrepancy (Gunrock 2022) kept as printed | Round totals only; no par for team rounds; none for 2023-24 onward; 3 events recap-only | 2026-12-18 |
-| Official schedules and recaps | UC Davis Athletics | Event list, dates, venues, narrative recaps | 2021-22 to 2026-27 | Event metadata for loaded events | Public pages (`data/raw/ucdavis/schedule/`) | Public official site | Official; recaps are narrative | Recaps are not result documents: no statistics are taken from them | 2026-12-18 |
+| Official schedules and recaps | UC Davis Athletics | Event list, dates, venues, narrative recaps; a results column with the team's standing after each day (and, from 2026-27, its round scores) | 2021-22 to 2026-27 (all six pages saved) | Event metadata for loaded events; the inventory of the seasons without data | Public pages (`data/raw/ucdavis/schedule/`, retrieval record in `retrieved.json`) | Public official site. Using the results column as results is **not approved** (option 4 in `docs/historical-seasons-2023-27.md`) | Official; recaps are narrative | Recaps are not result documents: no statistics are taken from them. The results column has no field scores and no players | 2026-12-24 |
 | Saved Clippd tournament pages | Clippd Limited | Hole-by-hole UC Davis rounds; every team's round totals | Clippd covers 2023-24 onward; 2 events saved (2024-25) | Both saved events loaded | Saved HTML only; no further collection | **Not granted** (Terms §5, §10.3). Collection paused (PM, 2026-12-18); request pending (`docs/clippd-access.md`) | Matched the official recaps for both events, except the Royal Ka'anapali yardage (flagged) | `legacy` course ids in some 2023-24 events; one course discrepancy (231247) | 2026-12-18 |
 | Clippd Partner API | Clippd Limited | Leaderboards, teams, rosters | — | Not used | Bearer key required (401 without) | **None:** no key | — | — | 2026-12-18 |
 | Clippd team and schedule pages | Clippd Limited | Event inventory, current ranking | 2023-24 onward | Used only to list events, before the pause | Saved HTML | Same as Clippd above | — | Not authoritative for rosters | 2026-12-18 |
-| Host-school or conference documents (e.g. Golfstat, bigwest.org) | Host schools, conferences | Possibly results for 2023-24 onward | Unknown | None | Public pages | **Not approved:** a new source needs PM approval | Unknown | Not reviewed | 2026-12-18 (identified only) |
+| Golfstat results (results.golfstat.com) | Golfstat | Team and individual round totals for events scored there | Linked from the official 2025-26 schedule for 1 event; Golfstat-imported events also appear in 2023-24 | None | Public pages | **Not approved:** a new source needs PM approval, after reading its terms | Unknown | Not reviewed | 2026-12-24 (identified only) |
+| Host-school or conference documents (e.g. bigwest.org, the Mountain West from 2026-27) | Host schools, conferences | Possibly results for 2023-24 onward | Unknown | None | Public pages | **Not approved:** a new source needs PM approval | Unknown | Not reviewed | 2026-12-18 (identified only) |
 | University of Hawaiʻi at Mānoa tournament scorecard | Host school | Royal Ka'anapali set-up (yardage) | 2024-25 | None | Not obtained | PM: the primary source for the yardage question | — | The PM does not have it (2026-12-20) | 2026-12-20 |
 
 ## Scope
@@ -196,7 +198,7 @@ Notes:
 ## Open Items
 
 1. Clippd access (ToS §10.3): a Partner API key or written permission is needed before collecting the other 31 completed events. No further collection until then. The request is drafted, with its status log, in `docs/clippd-access.md`; the PM still has to send it.
-2. Rosters for 2023-24, 2025-26 and 2026-27 are listed on the official site but not yet saved in `data/roster/`.
+2. Rosters for 2023-24, 2025-26 and 2026-27 are saved in `data/roster/` (retrieved 2026-12-18); results for those seasons need a source decision (`docs/historical-seasons-2023-27.md`).
 3. 2021-22 and 2022-23 have no Clippd data. Their official result PDFs form the separate round-total dataset (see Historical Round Totals): all 17 events loaded; 3 recap-only events are excluded.
 4. Scorecard cross-check for at least one 2025 event.
 

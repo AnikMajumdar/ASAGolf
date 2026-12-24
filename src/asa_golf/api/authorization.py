@@ -5,8 +5,12 @@ that every route has one. Roles grant permissions (ROLE_PERMISSIONS); a rule nam
 matrix is documented in docs/security.md, and a test checks that the document and this module agree.
 
 - Roles come only from verified token claims (`asa_golf.api.security`). Nothing else a client sends can add a role.
+- Open registration (PM decision, Sprint 8): with ASA_GOLF_OIDC_DEFAULT_ROLE=member, every signed-in account is a
+  `member`, which reads all approved golf data as coaches and analysts do. Administrative routes still need `admin`,
+  which only Clerk's dashboard or backend can set (public metadata); a user cannot change her own roles.
 - Athletes: refused until the project manager approves athlete access (ASA_GOLF_ATHLETE_ACCESS). When enabled, an
-  athlete may read only `own_player` routes, and only for the player id in her verified token.
+  athlete may read only `own_player` routes, and only for the player id in her verified token. With the default
+  `member` role, an athlete's account also reads what every member reads.
 - A query parameter that selects one player's individual data (`player_id`) needs the player permission even on a
   team route, so a parameter cannot widen access.
 - Other schools' players are never stored, so no rule can expose them. Held identities are never players.
@@ -34,10 +38,12 @@ class Permission(StrEnum):
     ADMIN = "admin"  # administrative routes
 
 
+_READER = frozenset({Permission.READ_TEAM, Permission.READ_PLAYERS, Permission.READ_OPERATIONS})
 ROLE_PERMISSIONS: Mapping[str, frozenset[Permission]] = {
     "admin": frozenset({Permission.READ_OPERATIONS, Permission.ADMIN}),
-    "coach": frozenset({Permission.READ_TEAM, Permission.READ_PLAYERS, Permission.READ_OPERATIONS}),
-    "analyst": frozenset({Permission.READ_TEAM, Permission.READ_PLAYERS, Permission.READ_OPERATIONS}),
+    "coach": _READER,
+    "analyst": _READER,
+    "member": _READER,  # the standard registered user
     "athlete": frozenset({Permission.READ_OWN_PLAYER}),
 }
 

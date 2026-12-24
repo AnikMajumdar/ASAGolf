@@ -1,0 +1,107 @@
+name: Database backup
+
+# A daily, encrypted, off-machine copy of the Neon database that proves itself restorable on every run:
+#   1. pg_dump through the read-only backup role (asa_golf_backup; it cannot change anything);
+#   2. a restore into an empty PostgreSQL 18.7 inside the job, compared with the backup's manifest (Alembic revision,
+#      row counts of every table, content fingerprint);
+#   3. AES-256 encryption with gpg, checked by decrypting it again, and a 90-day artifact of the encrypted file only.
+# The repository is public, so any signed-in GitHub user can download its artifacts: nothing unencrypted is uploaded.
+# A failed run is the alert (GitHub emails failed scheduled runs). Set-up, restore and limits:
+# docs/runbooks/backup-and-restore.md, "Automated backups".
+
+on:
+  schedule:
+    - cron: "23 10 * * *"  # every day at 10:23 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Back up, prove the restore, encrypt
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        # The restore target: the same major and minor version as Neon. Never Neon itself.
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: asa_golf_restore_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      PG_BIN: /usr/lib/postgresql/18/bin
+    steps:
+      - name: The backup secrets are configured
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::error::Add the BACKUP_DATABASE_URL and BACKUP_PASSPHRASE repository secrets (docs/runbooks/backup-and-restore.md, 'Automated backups')."
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with:
+          python-version: "3.12"
+      - name: Install dependencies from the lock file
+        run: uv sync --locked
+      - name: Install the PostgreSQL 18 client tools (pg_dump must match the server's major version)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-18
+          "$PG_BIN/pg_dump" --version
+      - name: Back up through the read-only backup role
+        run: uv run python scripts/backup_database.py backup "$RUNNER_TEMP/backup"
+      - name: Restore into an empty PostgreSQL 18.7 and compare with the manifest
+        run: >-
+          uv run python scripts/backup_database.py verify "$RUNNER_TEMP"/backup/manifest_*.json
+          postgresql+psycopg://postgres:postgres@localhost:5432/asa_golf_restore_test
+      - name: Encrypt (AES-256, gpg) and check that the encrypted copy decrypts to the same archive
+        working-directory: ${{ runner.temp }}
+        run: |
+          stamp=$(basename backup/manifest_*.json .json | sed 's/^manifest_//')
+          archive="asa-golf-backup-$stamp.tar"
+          tar -C backup -cf "$archive" .
+          umask 077
+          printf '%s' "$BACKUP_PASSPHRASE" > passphrase
+          gpg --batch --yes --quiet --pinentry-mode loopback --passphrase-file passphrase \
+            --symmetric --cipher-algo AES256 --output "$archive.gpg" "$archive"
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-file passphrase --decrypt "$archive.gpg" | cmp - "$archive"
+          rm -f passphrase "$archive"
+          mkdir upload && mv "$archive.gpg" upload/
+          echo "BACKUP_STAMP=$stamp" >> "$GITHUB_ENV"
+      - name: Summary (counts only, no data)
+        working-directory: ${{ runner.temp }}
+        run: |
+          python3 - backup/manifest_*.json >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, sys
+          m = json.load(open(sys.argv[1]))
+          print(f"### Backup {m['taken_at_utc']}\n")
+          print(f"- Revision `{m['alembic_revision']}`, {sum(m['row_counts'].values())} rows in {len(m['row_counts'])} tables")
+          print(f"- Fingerprint `{m['dataset_fingerprint'][:16]}…`, unchanged during the dump: {m['fingerprint_unchanged_during_dump']}")
+          print("- Restored into PostgreSQL 18.7 and matched the manifest; uploaded encrypted (AES-256) for 90 days")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: asa-golf-backup-${{ env.BACKUP_STAMP }}
+          path: ${{ runner.temp }}/upload/
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error

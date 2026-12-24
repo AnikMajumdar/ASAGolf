@@ -19,6 +19,7 @@ Everything is read at start-up. An invalid value stops start-up with a message t
 | `ASA_GOLF_OIDC_ROLES_CLAIM`, `ASA_GOLF_OIDC_PLAYER_ID_CLAIM` | `roles`, `player_id` | Claims that hold the roles and an athlete's player id |
 | `ASA_GOLF_OIDC_LEEWAY_SECONDS` | `30` | Clock skew allowed (0 to 120) |
 | `ASA_GOLF_OIDC_MAX_TOKEN_LIFETIME_SECONDS` | `900` | Longest accepted token lifetime (30 to 86,400) |
+| `ASA_GOLF_OIDC_DEFAULT_ROLE` | empty | `member`: every signed-in account also has the standard `member` role, so it reads the golf data (open registration; set in production). Empty: an account needs a role in Clerk. Any other value stops start-up; `admin` can never be a default |
 | `ASA_GOLF_ATHLETE_ACCESS` | `disabled` | `enabled` only after the project manager approves the athlete policy |
 | `ASA_GOLF_ALLOWED_HOSTS` | — | Staging: exact host names the API answers, comma-separated |
 | `ASA_GOLF_ALLOW_VERCEL_HOSTS` | `false` | Staging on Vercel: also answer the host names Vercel gives the deployment (`VERCEL_URL`, `VERCEL_BRANCH_URL`, `VERCEL_PROJECT_PRODUCTION_URL`), so preview deployments work without listing each URL |
@@ -55,8 +56,9 @@ The read-only role itself sets `statement_timeout = 10s`, so no query can run lo
 |---|---|
 | `ASA_GOLF_TEST_DATABASE_URL` | A disposable PostgreSQL database whose name contains `test`, for `pytest -m postgres`; Neon hosts are refused |
 | `E2E_DATABASE_URL`, `E2E_API_URL` | The end-to-end tests' database, or an API that is already running (`frontend/playwright.config.ts`) |
+| `E2E_WEB_PORT`, `E2E_API_PORT` | Ports for the end-to-end tests' servers (defaults 3100 and 8765). Locally a server already on a port is reused, even another project's, so choose free ones if those are taken |
 | `E2E_BASE_URL` | The sign-in tests (`npm run e2e:auth`) against a deployed dashboard; with `E2E_API_URL` for its API. Nothing is started |
-| `E2E_COACH_EMAIL`, `E2E_NO_ROLE_EMAIL` | The sign-in tests' Clerk test accounts (defaults: the `+clerk_test` accounts in `docs/security.md`) |
+| `E2E_COACH_EMAIL`, `E2E_NO_ROLE_EMAIL` | The sign-in tests' Clerk test accounts (defaults: the `+clerk_test` accounts in `docs/security.md`). The tests also create and delete temporary accounts (`asa-golf-e2e-…@example.com`) through Clerk's Backend API, with `CLERK_SECRET_KEY` |
 
 ## Health, readiness and status
 
@@ -68,7 +70,7 @@ The read-only role itself sets `statement_timeout = 10s`, so no query can run lo
 | `GET /api/v1/dataset` | `read:operations` | Yes | Data version, recent loads, season coverage |
 | `GET /api/v1/admin/runtime` | `admin` | No | Pool use (`checked_out`, `idle`, `overflow`), rate limits per instance, uptime |
 
-**Do not point an uptime monitor at `/readyz` or `/health`.** Querying the database every few minutes keeps Neon's free compute from suspending (it suspends after 5 idle minutes) and uses up the free compute hours (`docs/hosting-comparison.md`).
+**Do not point a frequent uptime check at `/readyz` or `/health`.** Querying the database every few minutes keeps Neon's free compute from suspending (it suspends after 5 idle minutes) and uses up the free compute hours (`docs/hosting-comparison.md`). The uptime monitor below checks `/livez` every 15 minutes and `/readyz` only twice a day.
 
 ## Logs
 
@@ -85,11 +87,24 @@ Each request writes one JSON line to standard error:
 
 ## Monitoring and alerts
 
-What to watch. The deployment is on Vercel (`docs/deployment.md`). Read the logs with `vercel logs` (linked project, last 30 minutes) or in the Vercel dashboard; Hobby keeps runtime logs for a short time only. No uptime monitor or alert is configured yet:
+**Automated (since 2026-12-24):** the "Uptime monitor" workflow (`.github/workflows/monitor.yml`) runs on GitHub Actions at no cost. A failed run is the alert: GitHub emails failed scheduled runs to the person who last changed the workflow's schedule (GitHub → Settings → Notifications → Actions: keep "Email" on for failed workflows). Each check retries before failing, so a cold start does not raise an alarm.
+
+| Check | How often | Fails when |
+|---|---|---|
+| Dashboard | Every 15 minutes | `/sign-in` does not answer `200` with the ASA Golf page (plain `curl` on `/` gets `404` by design: Clerk answers non-browser requests that way) |
+| API alive | Every 15 minutes | `/api/v1/livez` is not `{"status":"ok"}` |
+| Authentication layer | Every 15 minutes | `/api/v1/seasons` without a token is not `401 not_authenticated` |
+| Sign-in provider | Every 15 minutes | Clerk's published keys (JWKS) cannot be read, so no token could be verified |
+| Database | 08:07 and 20:07 UTC, and every manual run | `/api/v1/readyz` is not `ready` after retries |
+| Backups | Daily (`.github/workflows/backup.yml`) | The dump, the restore check or the encryption fails |
+
+Run either workflow by hand from the Actions tab ("Run workflow"). GitHub disables scheduled workflows in a public repository after 60 days without activity: re-enable them there. An outside monitor (for example a free UptimeRobot account on `/api/v1/livez` and `/sign-in`) adds checks every 5 minutes and is independent of GitHub; it needs an account, so it is optional.
+
+**From the logs (not automated):** read them with `vercel logs` in the project's directory or in the Vercel dashboard (Logs, filter by status); Hobby keeps runtime logs for a short time only, so look soon after a report. Sign-in failures (wrong passwords, lockouts) are in the Clerk dashboard (Users, and each user's sessions); the API logs every refused token as `401`.
 
 | Signal | Where | Warn | Act |
 |---|---|---|---|
-| API down | Uptime monitor on `/livez` | 2 failures in a row | `docs/runbooks/troubleshooting.md` |
+| API or dashboard down | The uptime monitor (above) | Any failed run | `docs/runbooks/incident-response.md`, "Outage" |
 | Error rate | Logs: share of `5xx` | above 1% over 15 min | `docs/runbooks/incident-response.md` |
 | `database_busy` or `database_pool_exhausted` | Logs | any | Check `/admin/runtime`; see "Scaling" |
 | `429` from one user or address | Logs | sustained | Normal under abuse; review the limits if a real user is affected |
@@ -109,8 +124,9 @@ The goal: use the free tiers fully, but never reach a hard stop by surprise. Eac
 | Vercel function invocations: 1,000,000 / month | under 40,000 (dashboard and API) | 750,000 | 900,000 | Paused |
 | Vercel active CPU: 4 CPU-hours / month | under 1 | 3 | 3.6 | Paused |
 | Vercel provisioned memory: 360 GB-hours / month | under 20 | 270 | 324 | Paused |
-| Clerk: 50,000 retained users / app | under 20 | — | — | — |
-| GitHub Actions (public repository) | free | — | — | — |
+| Clerk development instance: 100 users | the club (tens of accounts) | 75 | 90 | New sign-ups refused; delete unused accounts, or move to a production instance (needs a domain) |
+| GitHub Actions (public repository): CI, the uptime monitor (about 2,900 short runs a month) and daily backups | free on public repositories | — | — | — |
+| GitHub artifact storage: encrypted backups (about 40 KB each, 90 kept) | about 4 MB | — | — | — |
 
 Safeguards in place, which work without any provider integration:
 - **Rate limits:** per user and per address (`docs/decisions/ADR-004-rate-limiting.md`). One user cannot push more than about 7 requests a second on average.
@@ -122,7 +138,7 @@ At **warning**: find the cause in the logs (which route, which user or address).
 
 At **critical**, in this order:
 1. Lower the rate limits through the environment (no code change; restart).
-2. Close sign-up in Clerk (`docs/deployment.md`, "Giving people access") or remove the noisiest account.
+2. Close sign-up in Clerk (`docs/deployment.md`, "Accounts and access") or remove the noisiest account.
 3. Take the staging deployment offline until the next month, or ask the project manager to approve an upgrade.
 
 Never let the API run unauthenticated to save resources.

@@ -1,6 +1,6 @@
 # ASA Golf: Deployment, Release and Rollback
 
-Status (2026-12-23): **deployed on Vercel**, with Clerk sign-in (a development instance). Anyone can create an account; only accounts given a role see data. Architecture decision: `docs/decisions/ADR-003-hosting.md`.
+Status (2026-12-24): **deployed on Vercel**, with Clerk sign-in (a development instance). Anyone can create an account, and every account reads the golf data (the API's default `member` role); administrators are set in Clerk. Architecture decision: `docs/decisions/ADR-003-hosting.md`.
 
 | | URL | Vercel project |
 |---|---|---|
@@ -16,7 +16,7 @@ Both projects are on the project owner's Vercel account (Hobby plan), in region 
 | Database | Neon PostgreSQL 18.7, database `neondb` (us-east-2) | Production data. Migrations at `c364d60a1537` (head), applied 2026-12-21 |
 | API | FastAPI app `asa_golf.api.app:app`, through `api/index.py` on Vercel's Python runtime (3.12) | Deployed: `staging` environment (restricted), `oidc` authentication, read-only role |
 | Dashboard | Next.js 16 (`frontend/`) | Deployed: `clerk` mode, every page behind sign-in |
-| Sign-in | Clerk application "ASA Golf", development instance | Open sign-up (roles granted by an admin), `asa-golf-api` JWT template (`docs/security.md`) |
+| Sign-in | Clerk application "ASA Golf", development instance | Open sign-up; every account is a `member`; `admin` set in Clerk; `asa-golf-api` JWT template (`docs/security.md`) |
 | Loaders | `python -m asa_golf.ingest` (saved Clippd pages), `python -m asa_golf.historical.load` (official PDFs) | Run by the database owner, by hand; one at a time; every run recorded |
 | CI | GitHub Actions (`.github/workflows/ci.yml`) | Every push and pull request |
 
@@ -31,7 +31,7 @@ flowchart LR
 ```
 
 - **The browser never calls the API.** Pages fetch it from the dashboard's server, so tokens stay on the server and no CORS is needed.
-- **The API is reachable on the internet** at its own address, but answers nothing without a valid Clerk token that carries a role, except its two probes.
+- **The API is reachable on the internet** at its own address, but answers nothing without a valid Clerk token, except its two probes. Every valid token is a `member` and reads the golf data; administrative routes also need `admin`.
 
 ## Environments
 
@@ -43,7 +43,8 @@ flowchart LR
 | Database role | The read-only role, or the owner's URL as a fallback | The read-only role only; start-up fails if `DATABASE_URL` is set |
 | Rate limits | On by default; may be turned off | Must be on |
 | API docs | Served | Off unless `ASA_GOLF_API_DOCS=true` |
-| Athletes | Off | Off until the project manager approves |
+| Default role for signed-in accounts | None (the local developer is `admin` and `analyst`) | `member` (`ASA_GOLF_OIDC_DEFAULT_ROLE`): every account reads the golf data |
+| Athlete-only mode (`ASA_GOLF_ATHLETE_ACCESS`) | Off | Off; athletes read as members |
 
 `staging` is the API's name for its restricted, deployed mode; Vercel's "Production" deployment runs in it too. There is no public mode. Every variable is described in `docs/operations.md`.
 
@@ -60,6 +61,7 @@ Set for both Production and Preview (`vercel env ls` in each project shows them)
 | `ASA_GOLF_OIDC_ISSUER` | `https://crucial-anteater-8018.clerk.accounts.dev` (the Clerk instance's Frontend API; not a secret) |
 | `ASA_GOLF_OIDC_AUDIENCE` | `asa-golf-api` |
 | `ASA_GOLF_OIDC_JWKS_URL` | `https://crucial-anteater-8018.clerk.accounts.dev/.well-known/jwks.json` |
+| `ASA_GOLF_OIDC_DEFAULT_ROLE` | `member` (open registration: every signed-in account reads the golf data) |
 | `ASA_GOLF_ALLOW_VERCEL_HOSTS` | `true` |
 | `ASA_GOLF_DB_POOL_SIZE`, `ASA_GOLF_DB_MAX_OVERFLOW` | `2`, `1` |
 | `ASA_GOLF_API_DATABASE_URL` | **Secret:** the read-only role on Neon's pooled host (rotated 2026-12-23) |
@@ -111,29 +113,32 @@ npx vercel deploy --yes --meta commit=$SHA --meta branch=main                   
 
 The build itself is checked by Vercel's builders; it can be reproduced offline with `npx vercel build` in a copy of the uploaded files (`.vercelignore` lists what is left out).
 
-## Giving people access
+## Accounts and access
 
-**Sign-up is open** (since 2026-12-23): anyone can create an account at `/sign-up`, with an email address and password or with Google. **A new account sees no golf data**: it has no role, so every page shows "No access" until someone with access to the Clerk application gives it one. Users cannot set their own role (it lives in public metadata, which only Clerk's dashboard and Backend API can write).
+**Registration is open** (PM decision, Sprint 8): anyone can create an account at https://asa-golf-dashboard.vercel.app/sign-up with an email address (verified with a code) and a password of at least 15 characters, or with Google. No invitation is needed.
 
-- **Give an account access:** Clerk dashboard → Users → the user → Metadata → Public: `{"roles": ["coach"]}`. Or with the CLI (`npx clerk apps list` shows the application's id):
+**Every account reads the golf data.** The API gives every signed-in account the standard `member` role (`ASA_GOLF_OIDC_DEFAULT_ROLE=member` in the API's Vercel project): all tournaments, results, players, team and historical pages. Nothing is stored in Clerk for this, so nobody has to approve new accounts. Users cannot give themselves any other role: roles live in Clerk **public** metadata, which only Clerk's dashboard and backend can write.
 
-  ```
-  npx clerk users list --app <ASA Golf app id> --instance dev --email-address <person>@ucdavis.edu --json   # the user's id
-  npx clerk api /users/<user id>/metadata -X PATCH --app <ASA Golf app id> --instance dev -d '{"public_metadata": {"roles": ["coach"]}}'
-  ```
+| Role | Reads the golf data | Administrative routes | How it is given |
+|---|---|---|---|
+| `member` (every account) | Yes | No | Automatically, by the API |
+| `coach`, `analyst` | Yes | No | Public metadata in Clerk (kept for the people who already have it) |
+| `admin` | Yes (as a member) | Yes (`/api/v1/admin/runtime`) | Public metadata in Clerk, by someone with access to the Clerk application |
 
-- **Or invite someone with the role already set** (they get an email with a sign-up link):
+**Administrators.** On 2026-12-24 no account has `admin`; the project manager's own account has `coach`, and the Clerk, Vercel and Neon owner accounts are the administrative control. Sprint 8 changed none of them. To make someone an administrator (or undo it), in the Clerk dashboard → Users → the user → Metadata → Public, set `{"roles": ["admin"]}` (keep any other roles in the list), or with the CLI (`npx clerk apps list` shows the application's id):
 
-  ```
-  npx clerk api /invitations -X POST --app <ASA Golf app id> --instance dev \
-    -d '{"email_address": "<person>@ucdavis.edu", "public_metadata": {"roles": ["coach"]}, "redirect_url": "https://asa-golf-dashboard.vercel.app/sign-up"}'
-  ```
+```
+npx clerk users list --app <ASA Golf app id> --instance dev --email-address <person>@ucdavis.edu --json   # the user's id
+npx clerk api /users/<user id>/metadata -X PATCH --app <ASA Golf app id> --instance dev -d '{"public_metadata": {"roles": ["admin"]}}'
+```
 
-- **Roles:** `coach` or `analyst` see the golf data; `admin` sees only operations. A change takes effect within 60 seconds (the template token's lifetime).
-- **Remove access:** remove the role, or ban or delete the user in Clerk.
-- **Close sign-up again** (invitations only): `npx clerk config patch --app <ASA Golf app id> --instance dev --json '{"auth_access_control":{"sign_up_mode":"restricted"}}' --yes`. The page text in `frontend/src/app/(auth)/layout.tsx` should then say so again.
-- **Abuse:** Clerk challenges suspicious sign-ups (its "Challenge suspicious sign-ups" protection, on by default for new applications; check the Clerk dashboard's Protections page). The development instance allows 100 users; delete unknown accounts if it fills up.
-- **Test accounts:** `asa-golf-coach+clerk_test@example.com` (coach) and `asa-golf-norole+clerk_test@example.com` (no role) exist for the automated tests. `+clerk_test` addresses never receive email, and only development instances accept them.
+A change takes effect within 60 seconds (the template token's lifetime). **Never give a role to a `+clerk_test` address:** on a development instance anyone can sign in to one with the code `424242`.
+
+- **Remove someone's access:** ban or delete the user in Clerk (Users → the user). Removing a role removes only what that role adds.
+- **Close registration again** (invitations only): `npx clerk config patch --app <ASA Golf app id> --instance dev --json '{"auth_access_control":{"sign_up_mode":"restricted"}}' --yes`, and change the sign-in page's text in `frontend/src/app/(auth)/layout.tsx`. To also require a role for reading the data, remove `ASA_GOLF_OIDC_DEFAULT_ROLE` from the API's Vercel project and redeploy.
+- **Invite someone** (an email with a sign-up link): `npx clerk api /invitations -X POST --app <ASA Golf app id> --instance dev -d '{"email_address": "<person>@ucdavis.edu", "redirect_url": "https://asa-golf-dashboard.vercel.app/sign-up"}'`.
+- **Abuse:** Clerk challenges suspicious sign-ups (check the Clerk dashboard's Protections page), and accounts lock after 10 wrong passwords for an hour. The development instance allows 100 users; delete unknown or unused accounts if it fills up, and watch the count (`docs/operations.md`, "Quota safety plan").
+- **Test accounts:** `asa-golf-coach+clerk_test@example.com` (coach) and `asa-golf-norole+clerk_test@example.com` (no role in Clerk) exist for the automated tests. The sign-in tests also create temporary accounts whose addresses start with `asa-golf-e2e-` and delete them; any left by an interrupted run are deleted at the next run.
 
 ## Status of the deployment checklist
 
@@ -142,17 +147,17 @@ The build itself is checked by Vercel's builders; it can be reproduced offline w
 | 1 | Hosting decision | Implemented as two Vercel Hobby projects (ADR-003). **PM:** confirm that Vercel Hobby's "personal or non-commercial use" term covers this tool, or move to Pro |
 | 2 | Read-only Neon role for the API | Done (2026-12-20; `data_load` grant 2026-12-21). Password rotated 2026-12-23 (`docs/security.md`) |
 | 3 | Neon Data API grants removed | Done 2026-12-21. **Owner, Neon console:** turn off the Data API and Neon Auth |
-| 4 | Clerk application: roles in public metadata, `asa-golf-api` JWT template | Done 2026-12-23 (development instance). Sign-up opened the same day. **PM:** give the real users their roles |
+| 4 | Clerk application: roles in public metadata, `asa-golf-api` JWT template | Done 2026-12-23 (development instance). Sign-up opened the same day; since 2026-12-24 every account is a `member` (no role needs granting) |
 | 5 | Dashboard wired to Clerk | Done; tested locally and on the deployment |
-| 6 | Athlete access policy | **PM decision.** Athletes are refused until then |
+| 6 | Athlete access policy | Superseded by open registration: an athlete's account reads what every member reads. The athlete-only mode (her own record) stays off |
 | 7 | Staging settings (hosts, proxies, authorized party) | Done on Vercel (above) |
 | 8 | HTTPS only, HSTS | Vercel's managed TLS; HSTS from the API and the dashboard |
 | 9 | CORS | None needed: the browser never calls the API |
 | 10 | Rate limiting, pool limits, timeouts | Done; per instance on Vercel (`docs/operations.md`) |
 | 11 | API docs off in staging | Done (`/api/v1/docs` answers 404) |
 | 12 | Logs without secrets | Done (JSON access log; `vercel logs`) |
-| 13 | Monitoring: uptime on `/api/v1/livez`, usage alerts at 75% and 90% | **Not set up.** Vercel's usage page for now (`docs/operations.md`) |
-| 14 | Backup and restore | Done: verified backups 2026-12-21 and 2026-12-23 (`docs/runbooks/backup-and-restore.md`). Neon Free keeps only 6 hours of history |
+| 13 | Monitoring: uptime on `/api/v1/livez`, usage alerts at 75% and 90% | Uptime: the "Uptime monitor" workflow (every 15 minutes; database twice a day), since 2026-12-24. Usage: the providers' pages and emails (`docs/operations.md`) |
+| 14 | Backup and restore | Manual: verified backups 2026-12-21, 2026-12-23 and 2026-12-24. Automated: the daily "Database backup" workflow (encrypted, restore-checked, 90 days); **owner:** add its two repository secrets (`docs/runbooks/backup-and-restore.md`). Neon Free keeps only 6 hours of history |
 | 15 | Branch protection on `main` requiring "All required checks" | **Repository admin:** `docs/contributing.md` |
 | 16 | A Clerk production instance (needs a domain the project owns) | Later: the development instance shows a "Development mode" badge and allows 100 users |
 

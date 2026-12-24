@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dateRange, fixed, percent, shortSeason, signed, toPar, tone } from "./format";
+import { dateRange, fixed, percent, reviewDecisions, shortSeason, signed, toPar, tone } from "./format";
 
 describe("format", () => {
   it("writes scores to par the way golf does", () => {
@@ -22,5 +22,15 @@ describe("format", () => {
   it("colours lower-is-better values", () => {
     expect([tone(-1.2), tone(3), tone(0.01), tone(null)]).toEqual(["better", "worse", "neutral", "neutral"]);
     expect(shortSeason("2021-22")).toBe("21–22");
+  });
+
+  it("shows review decisions without their internal codes, and keeps text it cannot read", () => {
+    const note = "rounds_sum_mismatch: keep_as_printed (project manager, 2026-12-18). Printed total 866; rounds add up to 865. | "
+      + "fewer_rounds_than_scheduled_days: accept (project manager, 2026-12-18). Weather shortened it to one round.";
+    expect(reviewDecisions(note)).toEqual([
+      { text: "Printed total 866; rounds add up to 865.", decidedOn: "2026-12-18" },
+      { text: "Weather shortened it to one round.", decidedOn: "2026-12-18" },
+    ]);
+    expect(reviewDecisions("A note in another form.")).toEqual([{ text: "A note in another form.", decidedOn: null }]);
   });
 });
