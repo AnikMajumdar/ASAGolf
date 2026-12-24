@@ -1,0 +1,24 @@
+# The API's Vercel project deploys from the repository root. Upload only what the API needs to build and run:
+# pyproject.toml, uv.lock, .python-version, vercel.json, api/ and src/. Never upload environment files.
+.env
+.env.*
+*.dump
+/.e2e
+/.git
+/.github
+/.venv
+/.vscode
+/.mypy_cache
+/.pytest_cache
+/.ruff_cache
+/alembic
+/alembic.ini
+/coverage.xml
+.coverage
+.coverage.*
+/data
+/docs
+/frontend
+/scripts
+/tests
+**/__pycache__

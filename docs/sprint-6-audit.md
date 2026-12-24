@@ -112,7 +112,7 @@ Sprint 6 was closed by re-checking GitHub, the repository, Neon and every test s
 | PRs #1 to #6 | Merged |
 | PR #7 | GitHub shows "closed, not merged". Its base was `feat/sprint5-api`, so the head never reached that base; when the base branch was deleted after #6 merged, GitHub closed the PR. Its reviewed, CI-green head `f67e030` is on `main` through merge commit `dd2dc03`, whose message records this. No content is missing |
 | Branches of PRs #1 to #7 | Every commit is contained in `main` (`git rev-list main..<branch>` is empty for all seven) |
-| `feat/sprint6-production-readiness` | The 14 Sprint 6 commits plus this closure record. **Not on `main` yet, and no pull request exists:** the GitHub CLI had no login during closure, so the pull request could not be opened. CI on its head is green (run 30, `d49dbb6`) |
+| `feat/sprint6-production-readiness` | The 14 Sprint 6 commits plus this closure record; CI green (runs 30 and 31). **Merged into `main` on 2026-12-23** with a merge commit, at the owner's request and without a pull request (none could be opened: the GitHub CLI had no login). The branch was then deleted |
 
 ### Verification on 2026-12-23
 
@@ -130,9 +130,9 @@ Sprint 6 was closed by re-checking GitHub, the repository, Neon and every test s
 ### Status of Sprint 6
 
 - **Completed and verified:** everything in "What was done", the backups, the password rotation and the checks above.
-- **Completed, awaiting merge:** the Sprint 6 branch. It needs a pull request into `main` (a GitHub login), its CI and a merge with a merge commit.
+- **Merged:** the Sprint 6 branch, into `main` on 2026-12-23 (merge commit, at the owner's request; no pull request).
 - **Awaiting the project manager or an owner login:**
   - Neon console: turn off the Data API and Neon Auth (no console access during closure).
   - GitHub: branch protection on `main` (repository administrator).
   - Hosting approval, Clerk invitations and athlete policy: carried into Sprint 7.
-- **Obsolete branches:** the seven merged branches above can be deleted once the Sprint 6 pull request is merged; their pull requests keep their history.
+- **Obsolete branches:** the seven branches above were deleted on 2026-12-23, each after checking that `main` contains all of its commits; their pull requests keep their history.

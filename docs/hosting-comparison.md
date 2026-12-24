@@ -1,5 +1,7 @@
 # ASA Golf: Hosting Comparison for a Restricted Staging Deployment
 
+> **Update 2026-12-23:** the dashboard and the API now run as two Vercel Hobby projects (`docs/decisions/ADR-003-hosting.md`, `docs/deployment.md`). Vercel's Python runtime now runs FastAPI natively, which removed the main reason for a separate API host below; the Hobby use-terms question remains for the project manager. The rest of this page is the 2026-12-22 research, kept for the alternatives.
+
 Prepared 2026-12-22 from the providers' official documentation (accessed that day; links below). **Nothing has been chosen or provisioned.** Selecting a provider, adding a payment method, and making anything reachable from the internet need the project manager's approval (`docs/sprint-6-audit.md`, "Decisions for the project manager").
 
 Providers change their free tiers often. Recheck every figure on the linked page before deciding. "Unverified" means the figure was not on an official page that could be read.
@@ -46,7 +48,7 @@ Assumptions:
 
 - **Access restriction on Hobby:** the dashboard's own Clerk sign-in (invite-only). Vercel Authentication would admit only the Vercel account's members, not coaches.
 - **Use terms:** whether an internal tool for a university team counts as "non-commercial" is for the project manager (and, if needed, the university) to confirm.
-- **Python:** Vercel can run Python functions, but the API is designed as one long-running process (pool, in-memory rate limits). It belongs on a service host.
+- **Python:** Vercel can run Python functions, but the API is designed as one long-running process (pool, in-memory rate limits). It belongs on a service host. *(2026-12-23: superseded. Vercel runs FastAPI apps natively; the pool and rate limits work per instance, which is acceptable at this scale. See ADR-003.)*
 
 ### Render (API, or both): Free web service
 

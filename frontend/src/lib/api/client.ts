@@ -1,7 +1,9 @@
 /**
  * Server-side client for the ASA Golf API. Pages call it from Server Components, so the browser never talks to the
- * API: the API's local-only guard and its authorization stay in force, and no CORS is needed.
+ * API: the API's network guard and its authorization stay in force, and no CORS is needed.
  */
+import { cache } from "react";
+
 import { accessToken } from "../auth";
 import { ApiError } from "./errors";
 import type { components } from "./schema";
@@ -15,11 +17,19 @@ export type QueryValue = string | number | readonly string[] | null | undefined;
 export type Query = Record<string, QueryValue>;
 
 export const DEFAULT_API_URL = "http://127.0.0.1:8000";
+/** How long a page waits for the API before showing "API unavailable" (ASA_GOLF_API_TIMEOUT_MS). A hosted API that
+ * was idle can take a few seconds to start. */
+export const DEFAULT_TIMEOUT_MS = 15_000;
 
 type TokenSource = () => Promise<string | undefined>;
 
 export function apiBaseUrl(): string {
   return process.env.ASA_GOLF_API_URL || DEFAULT_API_URL;
+}
+
+export function apiTimeoutMs(value: string | undefined = process.env.ASA_GOLF_API_TIMEOUT_MS): number {
+  const ms = Number(value);
+  return Number.isInteger(ms) && ms >= 1_000 && ms <= 60_000 ? ms : DEFAULT_TIMEOUT_MS;
 }
 
 export function buildUrl(path: string, query: Query = {}, base: string = apiBaseUrl()): string {
@@ -44,15 +54,17 @@ export async function apiJson<T>(path: string, query?: Query, fetcher: typeof fe
   if (bearer) headers.authorization = `Bearer ${bearer}`;
   let response: Response;
   try {
-    response = await fetcher(buildUrl(path, query), { cache: "no-store", headers });
-  } catch {
-    throw new ApiError(503, "api_unreachable", "The ASA Golf API could not be reached.");
+    response = await fetcher(buildUrl(path, query), { cache: "no-store", headers, signal: AbortSignal.timeout(apiTimeoutMs()) });
+  } catch (error) {
+    const timedOut = error instanceof DOMException && error.name === "TimeoutError";
+    throw new ApiError(503, "api_unreachable",
+      timedOut ? "The ASA Golf API did not answer in time." : "The ASA Golf API could not be reached.");
   }
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
-    const error = (body as { error?: { code?: string; message?: string } } | null)?.error;
+    const error = (body as { error?: { code?: string; message?: string; request_id?: string } } | null)?.error;
     throw new ApiError(response.status, error?.code ?? "http_error", error?.message ?? `The API answered ${response.status}.`,
-      retryAfter(response));
+      retryAfter(response), error?.request_id ?? response.headers.get("x-request-id") ?? undefined);
   }
   return body as T;
 }
@@ -63,6 +75,5 @@ export async function apiGet<T>(path: string, query?: Query, fetcher: typeof fet
   return apiJson<Envelope<T>>(path, query, fetcher, token);
 }
 
-function defaultToken(): Promise<string | undefined> {
-  return accessToken();
-}
+/** One token per server render: every API call of a page shares it, so Clerk is asked once per page, not per call. */
+const defaultToken: TokenSource = cache(() => accessToken());

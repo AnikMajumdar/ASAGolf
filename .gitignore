@@ -9,3 +9,13 @@ __pycache__/
 coverage.xml
 htmlcov/
 .DS_Store
+
+# Local environment files (never committed; .env.example is the template)
+.env.*
+!.env.example
+# Vercel CLI project links
+.vercel/
+# Database backups and dumps (kept outside the repository; see docs/runbooks/backup-and-restore.md)
+*.dump
+# Editor settings
+.vscode/

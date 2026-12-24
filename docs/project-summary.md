@@ -176,17 +176,13 @@ uv run --env-file .env python -m asa_golf.ingest --backfill --roster data/roster
 1. Clippd access: a Partner API key or written permission (ToS §10.3) is needed before collecting the other 31 completed events. The PM will send the drafted request from an official UC Davis account (status log in `docs/clippd-access.md`). Collection stays paused, and no permission is assumed until Clippd replies in writing. No reply as of 2026-12-20.
 2. Historical round totals: all 17 events with an official PDF are loaded (the PM approved the last three on 2026-12-18; `data/historical/review_decisions.json`). 3 recap-only 2022-23 events need official result documents.
 3. An official hole-by-hole scorecard for one 2025 event, and the Royal Ka'anapali tournament yardage (5,993 stored vs 6,013 in the recap). PM decision: the host school's (University of Hawaiʻi at Mānoa) official tournament scorecard is the primary source; the value stays flagged and unchanged until it confirms the set-up (`docs/validation-2025.md`). The PM does not have it (2026-12-20). Official PDFs cannot fill the 2023-24 to 2025-26 gap (coverage audit in `docs/data-sources.md`).
-4. Before sharing the API: the checklist in `docs/deployment.md`. Done in Sprint 6:
-   - migration `c364d60a1537` and its grant applied (2026-12-21, after a verified backup);
-   - the Neon Data API grants revoked;
-   - staging mode, authorization, rate limits and CI scans.
-   Open, all for the project manager (`docs/sprint-6-audit.md`):
-   - the Clerk application;
-   - the hosting decision;
+4. Deployment (Sprint 7, 2026-12-23): the dashboard and the API run on Vercel with Clerk sign-in (`docs/deployment.md`, `docs/sprint-7-mvp.md`). Done before it: migration `c364d60a1537` and its grant, the Neon Data API grants revoked, staging mode, authorization, rate limits, CI scans (Sprint 6); the read-only role's password rotated and a verified backup (2026-12-23). Open, for the project manager or an owner:
+   - confirm Vercel Hobby's use terms (or move to Pro);
+   - give the real users their roles in Clerk (sign-up is open since 2026-12-23; new accounts see no data);
    - athlete access;
-   - turning off the Neon Data API and Neon Auth;
-   - rotating the read-only role's password;
-   - branch protection.
+   - turning off the Neon Data API and Neon Auth (console);
+   - branch protection on `main`;
+   - a Clerk production instance, which needs a domain the project owns.
 5. A true field scoring average per round (tournament-level aggregate) needs a schema change; it would replace the team-score proxy.
 6. Mixed-effects models once there is enough data (see `docs/analytics.md`).
 7. `.gitignore` covers `.venv`, caches, `.env`, `.e2e/` (local SQLite test databases) and coverage output.

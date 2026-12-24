@@ -1,6 +1,6 @@
 import { ApiError } from "./api";
 
-export type LoadError = { status: number; code: string; message: string; retryAfter?: number };
+export type LoadError = { status: number; code: string; message: string; retryAfter?: number; requestId?: string };
 export type Loaded<T> = { ok: true; data: T } | { ok: false; error: LoadError };
 
 /** Runs a page's API calls; an API failure becomes a value the page renders as an error state. */
@@ -9,7 +9,8 @@ export async function attempt<T>(work: () => Promise<T>): Promise<Loaded<T>> {
     return { ok: true, data: await work() };
   } catch (error) {
     if (error instanceof ApiError) {
-      return { ok: false, error: { status: error.status, code: error.code, message: error.message, retryAfter: error.retryAfter } };
+      return { ok: false, error: { status: error.status, code: error.code, message: error.message, retryAfter: error.retryAfter,
+        requestId: error.requestId } };
     }
     throw error;
   }

@@ -12,10 +12,11 @@ For anything that could expose data, damage data, or take the service down. Spee
 
 ## Contain
 
-- **Take staging offline** (suspend the service on the host) if data may be exposed. Never "fix" an incident by disabling authentication.
+- **Take the deployment offline** if data may be exposed: remove the production domains from both Vercel projects, or delete the deployments (`docs/deployment.md`, "Rollback"). Never "fix" an incident by disabling authentication.
 - **Rotate a leaked secret first**, before cleaning up:
-  - Neon role: reset its password in the console, then update the host's secret store and local `.env`.
-  - Clerk: roll the key.
+  - Neon role: reset its password in the console (or with SQL as in `docs/security.md`, "Password rotation"), then update the API's Vercel variable `ASA_GOLF_API_DATABASE_URL`, redeploy, and update local `.env`.
+  - Clerk: roll the secret key in the Clerk dashboard, then update `CLERK_SECRET_KEY` in the dashboard's Vercel project and redeploy.
+  - Vercel: remove the CLI's login (`npx vercel logout`) and revoke tokens in the account settings.
   - GitHub token: revoke it.
 - **Remove a person's access** in Clerk: remove the role, or ban or delete the user. Removing the role takes effect within one token lifetime (60 s); banning stops new sessions.
 

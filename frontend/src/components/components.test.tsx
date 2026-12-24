@@ -23,22 +23,41 @@ describe("estimates", () => {
 });
 
 describe("states", () => {
-  it("tells the user how to start an unreachable API", () => {
-    render(<ApiErrorState status={503} code="api_unreachable" message="The ASA Golf API could not be reached." />);
+  it("tells a local developer how to start an unreachable API", () => {
+    render(<ApiErrorState status={503} code="api_unreachable" message="The ASA Golf API could not be reached." mode="none" />);
     expect(screen.getByRole("alert")).toHaveTextContent("API unavailable");
     expect(screen.getByRole("alert")).toHaveTextContent("python -m asa_golf.api");
   });
 
+  it("never shows commands or internal messages on a deployed dashboard", () => {
+    const { rerender } = render(<ApiErrorState status={503} code="api_unreachable" message="The ASA Golf API could not be reached." mode="clerk" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("reload the page in a few seconds");
+    expect(screen.getByRole("alert")).not.toHaveTextContent("uv run");
+    rerender(<ApiErrorState status={500} code="internal_error" message="an unexpected error occurred" requestId="abc123" mode="clerk" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("The data could not be loaded.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Reference abc123");
+    expect(screen.getByRole("alert")).not.toHaveTextContent("internal_error");
+  });
+
+  it("sends a signed-out user back to sign-in, and names the missing role", () => {
+    const { rerender } = render(<ApiErrorState status={401} code="not_signed_in" message="Sign in to see this page." mode="clerk" />);
+    expect(screen.getByRole("link", { name: "Sign in again" })).toHaveAttribute("href", "/sign-in");
+    rerender(<ApiErrorState status={403} code="forbidden" message="this route needs the read:team permission" mode="clerk" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("coach or analyst role");
+    rerender(<ApiErrorState status={503} code="sign_in_not_configured" message="Sign-in is not configured on this dashboard." mode="clerk" />);
+    expect(screen.getByRole("alert")).toHaveTextContent("Sign-in is not configured");
+  });
+
   it("shows other API errors with their code", () => {
-    render(<ApiErrorState status={422} code="unknown_parameter" message="unknown query parameter: seson" />);
+    render(<ApiErrorState status={422} code="unknown_parameter" message="unknown query parameter: seson" mode="none" />);
     expect(screen.getByRole("alert")).toHaveTextContent("Error 422");
     expect(screen.getByRole("alert")).toHaveTextContent("unknown_parameter");
   });
 
   it("explains sign-in, access and rate-limit problems", () => {
-    const { rerender } = render(<ApiErrorState status={401} code="invalid_token" message="the access token is invalid or has expired" />);
+    const { rerender } = render(<ApiErrorState status={401} code="invalid_token" message="the access token is invalid or has expired" mode="none" />);
     expect(screen.getByRole("alert")).toHaveTextContent("Sign-in required");
-    rerender(<ApiErrorState status={403} code="forbidden" message="athlete access to the API is not enabled yet" />);
+    rerender(<ApiErrorState status={403} code="forbidden" message="athlete access to the API is not enabled yet" mode="none" />);
     expect(screen.getByRole("alert")).toHaveTextContent("No access");
     expect(screen.getByRole("alert")).toHaveTextContent("athlete access to the API is not enabled yet");
     rerender(<ApiErrorState status={429} code="rate_limited" message="too many requests" retryAfter={20} />);

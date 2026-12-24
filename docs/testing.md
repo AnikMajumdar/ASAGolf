@@ -16,6 +16,7 @@ Tests are part of every change: CI runs all of them on every push and pull reque
 | PostgreSQL integration | `tests/test_postgres.py` (marker `postgres`) | PostgreSQL 18.7 | Migrations up, check, down, up; constraints; read-only transactions; the documented read-only role (privileges, timeout, no writes); the Data API revocation; load history; one load at a time; time-zone-independent fingerprints |
 | Dashboard: unit and component | `frontend/src/**/*.test.ts(x)` (Vitest) | jsdom | Formatting, estimates and intervals, the API client (tokens, errors, Retry-After), access logic, the auth seam, error states |
 | End to end, full stack | `frontend/e2e/*.spec.ts` (Playwright) | Production build + real API + PostgreSQL through the read-only role | Navigation, filters in the URL, figures equal to the API's, data notes, held identities, not-found pages, the account panel, no sideways scrolling at three screen sizes |
+| End to end, sign-in | `frontend/e2e-auth/*.spec.ts` (Playwright, `npm run e2e:auth`) | Real Clerk development instance; the API in `oidc` mode; locally (production build) or against the deployment (`E2E_BASE_URL`, `E2E_API_URL`) | Signed-out visitors are sent to sign-in; the API refuses requests without a valid token; a coach signs in, reads team, tournament and player pages, and signs out; an account without a role sees no data; no secret key, API token, database URL or API address reaches the browser |
 | Load | `scripts/load/api-load.js` (k6) | Local controlled environment only | Latency percentiles, throughput, pool use, rate-limit enforcement, database outage and recovery (`docs/performance.md`) |
 
 ## Running them
@@ -26,7 +27,10 @@ ASA_GOLF_TEST_DATABASE_URL=postgresql+psycopg://postgres:<pw>@127.0.0.1:5432/asa
   uv run pytest -q --cov                                            # everything, with coverage, as CI does
 cd frontend && npm run test:coverage                                # dashboard unit tests
 cd frontend && npm run e2e                                          # end to end on a SQLite copy (builds first)
+cd frontend && npm run e2e:auth                                     # sign-in, with the Clerk keys in frontend/.env.local
 ```
+
+The sign-in suite needs the network and the Clerk development keys, so CI does not run it (it would need the Clerk secret key as a repository secret). Run it before every release, locally and against the deployment (`docs/deployment.md`, "Deploying").
 
 As CI runs the end-to-end tests (PostgreSQL, the read-only role):
 

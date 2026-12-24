@@ -1,16 +1,16 @@
 # ASA Golf: Security
 
-Status on 2026-12-22. Every control below is implemented and tested in this repository unless the status says otherwise. Nothing is deployed: the API and dashboard run on a developer's machine.
+Status on 2026-12-23. Every control below is implemented and tested in this repository unless the status says otherwise. The API and dashboard are deployed on Vercel for invited staff (`docs/deployment.md`).
 
 | Area | Status |
 |---|---|
-| Authentication (Clerk tokens, verified by the API) | Implemented and tested with a local test identity provider. **Not externally configured:** the Clerk application does not exist yet (set-up steps below) |
+| Authentication (Clerk tokens, verified by the API) | **Live** since 2026-12-23 on a Clerk development instance. Tested with a local test identity provider, and with real Clerk sign-in and tokens locally and on the deployment (`npm run e2e:auth`) |
 | Authorization (roles, deny by default) | Implemented and tested for every route and role |
 | Athlete access | **Off** until the project manager approves the athlete data policy |
 | Read-only database role for the API | Applied on Neon (2026-12-20); `data_load` grant added 2026-12-21; password rotated 2026-12-23 |
 | Neon Data API grants on application tables | **Revoked on Neon 2026-12-21** (they allowed writes); turning the Data API and Neon Auth off in the console is still to do |
 | Rate limiting, connection pool limits, request timeouts | Implemented and tested |
-| Staging network rules (allowed hosts, trusted proxies, HTTPS) | Implemented and tested; **not deployed** |
+| Staging network rules (allowed hosts, trusted proxies, HTTPS) | Implemented, tested and **deployed on Vercel** |
 | Secret scanning, dependency scanning | In CI |
 
 ## Threat model
@@ -23,7 +23,7 @@ What is protected:
 
 | Threat | Controls | Tested in |
 |---|---|---|
-| Anyone on the internet reads data | Every data route needs a verified token and a role permission; staging refuses to start without `oidc`; Clerk sign-up restricted to invitations | `tests/test_api_access.py` |
+| Anyone on the internet reads data | Every data route needs a verified token and a role permission; staging refuses to start without `oidc`; roles only from public metadata, which only an admin can set: anyone may create an account (open sign-up since 2026-12-23), but it reads nothing | `tests/test_api_access.py`, `frontend/e2e-auth` |
 | A signed-in user reads more than her role allows (an athlete reading another athlete) | Central rules, deny by default, the athlete's player id only from her verified token, the `player_id` filter needs `read:players` | `tests/test_api_access.py` |
 | Forged, altered, expired or replayed tokens | Signature against Clerk's published keys (RS256/ES256 only), issuer, audience, expiry, lifetime at most 15 minutes, optional `azp` | `tests/test_api_auth.py`, `tests/test_api_access.py` |
 | A removed role keeps working | Roles are read from each token; tokens live at most `ASA_GOLF_OIDC_MAX_TOKEN_LIFETIME_SECONDS` (Clerk template: 60 s) | `tests/test_api_access.py` |
@@ -48,7 +48,7 @@ Token checks (PyJWT):
 - **Signature:** checked against Clerk's published key, chosen by the token's `kid`. Only `RS256` and `ES256` are accepted; HMAC-signed and unsigned tokens are refused, so knowing the public key cannot forge a token. The token's `alg` must match the key's algorithm.
 - **Claims:** `exp`, `iat`, `iss`, `aud` and `sub` are required; issuer and audience must match exactly; `nbf` is checked when present. Clock leeway is 30 seconds (`ASA_GOLF_OIDC_LEEWAY_SECONDS`).
 - **Lifetime:** `exp - iat` must be at most `ASA_GOLF_OIDC_MAX_TOKEN_LIFETIME_SECONDS` (default 900). This bounds how long a token outlives a role change.
-- **Authorized party:** when `ASA_GOLF_OIDC_AUTHORIZED_PARTIES` lists origins, `azp` must be one of them (Clerk puts the requesting origin in every template token). Set it to the dashboard's origin in staging.
+- **Authorized party:** when `ASA_GOLF_OIDC_AUTHORIZED_PARTIES` lists origins, `azp` must be one of them. **Leave it empty for this dashboard:** Clerk puts the requesting origin in tokens a browser obtains, but the dashboard's server mints its tokens through Clerk's Backend API, and those carry no `azp` (verified on 2026-12-23 by decoding a template token's claims). The audience `asa-golf-api` already ties the token to this API.
 - **Keys and rotation:** the key set (JWKS) is fetched over HTTPS only, with a 5-second timeout, and cached for 5 minutes. A token signed with an unknown key id causes a re-fetch, so a new key works at once; a withdrawn key stops working within 5 minutes.
 - **Identity:** `sub` (the Clerk user id), the roles claim (`ASA_GOLF_OIDC_ROLES_CLAIM`, default `roles`), and the player-id claim (`ASA_GOLF_OIDC_PLAYER_ID_CLAIM`, default `player_id`) come only from the verified token. Unknown roles are ignored; role names are exact and lower-case.
 
@@ -62,31 +62,35 @@ Token checks (PyJWT):
 
 Error messages are generic and never say which check failed.
 
-### Clerk set-up (not done yet; needs the project manager)
+### Clerk set-up (done 2026-12-23)
 
-The API never needs Clerk's secret key (`sk_…`): it checks signatures against Clerk's published keys. The dashboard will need the secret key on its server once it is wired to Clerk; it goes in the dashboard host's secret store, never in this repository, chat, or CI logs.
+The API never needs Clerk's secret key (`sk_…`): it checks signatures against Clerk's published keys. The dashboard's server needs it to mint the API token; it is a Vercel sensitive variable of the dashboard project and, locally, in the git-ignored `frontend/.env.local` (`clerk env pull`). Never in this repository, chat or CI logs.
 
-1. **Application:** create it in the Clerk dashboard. A development instance is enough for local and staging use; a production instance needs a domain the project owns.
-2. **Sign-ups:** restrict them so only invited people can join, then invite the coaches and analysts.
+What exists, created with the Clerk CLI under the account that owns the project's Clerk applications:
+
+1. **Application:** "ASA Golf" (`clerk apps list` shows its id), **development** instance, Frontend API `https://crucial-anteater-8018.clerk.accounts.dev`. A production instance needs a domain the project owns; until then the sign-in form shows "Development mode", and Clerk allows 100 users.
+2. **Sign-ups:** `sign_up_mode: public` since 2026-12-23 (it was `restricted`, invitations only): anyone can create an account, and it sees no data until an admin sets its role (`docs/deployment.md`, "Giving people access"). Clerk's "Challenge suspicious sign-ups" protection is on by default for new applications (not readable through the CLI; the Clerk dashboard's Protections page shows it). Sign-in: email code, password (15 characters at least, checked against known breaches) or Google. Accounts lock after 10 failed attempts.
 3. **Roles:** set each user's **public** metadata (only Clerk's dashboard and backend API can write it), e.g. `{"roles": ["coach"]}`. Never use unsafe metadata, which users can edit themselves. Athletes, once approved: `{"roles": ["athlete"], "player_id": 12}`, where 12 is her `player_id` in the API.
-4. **JWT template** named `asa-golf-api`, token lifetime 60 seconds, default signing key:
+4. **JWT template** `asa-golf-api`: RS256, lifetime 60 seconds, clock skew 5 seconds, default signing key:
 
    ```json
    {"aud": "asa-golf-api", "roles": "{{user.public_metadata.roles}}", "player_id": "{{user.public_metadata.player_id}}"}
    ```
 
-5. **API settings** (the Frontend API URL is on Clerk's API keys page; it is not a secret):
+   A token minted from it carries `aud`, `exp`, `iat`, `iss`, `jti`, `nbf`, `sub`, `roles` and `player_id` (null unless set), and no `azp`.
+5. **Test accounts** for the automated sign-in tests: `asa-golf-coach+clerk_test@example.com` (`{"roles": ["coach"]}`) and `asa-golf-norole+clerk_test@example.com` (no role). `+clerk_test` addresses receive no email; only development instances accept them.
+6. **API settings** (on Vercel: `docs/deployment.md`):
 
 | Variable | Value |
 |---|---|
 | `ASA_GOLF_AUTH_MODE` | `oidc` |
-| `ASA_GOLF_OIDC_ISSUER` | The Frontend API URL, e.g. `https://<instance>.clerk.accounts.dev`, exactly as shown, without a trailing slash |
+| `ASA_GOLF_OIDC_ISSUER` | `https://crucial-anteater-8018.clerk.accounts.dev`, exactly as the tokens' `iss`, without a trailing slash |
 | `ASA_GOLF_OIDC_AUDIENCE` | `asa-golf-api` |
-| `ASA_GOLF_OIDC_JWKS_URL` | The Frontend API URL followed by `/.well-known/jwks.json` |
-| `ASA_GOLF_OIDC_AUTHORIZED_PARTIES` | The dashboard's origin, e.g. `https://asa-golf-staging.example.edu` |
+| `ASA_GOLF_OIDC_JWKS_URL` | `https://crucial-anteater-8018.clerk.accounts.dev/.well-known/jwks.json` |
+| `ASA_GOLF_OIDC_AUTHORIZED_PARTIES` | Not set (see "Authorized party" above) |
 | `ASA_GOLF_OIDC_ROLES_CLAIM`, `ASA_GOLF_OIDC_PLAYER_ID_CLAIM` | `roles` and `player_id` (the defaults) |
 
-6. **Dashboard:** wire Clerk's Next.js SDK into the token seam (`frontend/src/lib/auth.ts`), as described in `frontend/README.md`. It signs users in and sends `getToken({ template: "asa-golf-api" })` as `Authorization: Bearer <token>`. The API reads tokens only from that header, never from cookies.
+7. **Dashboard:** `ASA_GOLF_DASHBOARD_AUTH=clerk` with both keys. `frontend/src/proxy.ts` sends anyone not signed in to `/sign-in`; the token seam (`frontend/src/lib/auth.ts`) asks Clerk once per page render for `getToken({ template: "asa-golf-api" })` and sends it as `Authorization: Bearer <token>` from the server. The API reads tokens only from that header, never from cookies. Without both keys the dashboard shows "sign-in is not configured" and never starts Clerk's keyless mode.
 
 Data held by Clerk: the dashboard users' accounts (name, email). No golf data goes to Clerk.
 
@@ -238,7 +242,7 @@ REVOKE USAGE ON SCHEMA public FROM authenticated;
 |---|---|---|
 | `DATABASE_URL` (owner) | The database owner's local `.env` (git-ignored); a password manager | In the API's environment, CI, the repository, logs |
 | `ASA_GOLF_API_DATABASE_URL` (read-only role) | Local `.env`; the API host's secret store | In the repository, logs, responses |
-| Clerk secret key (`sk_…`) | The dashboard host's secret store (when wired) | Anywhere in the API, the repository, chat or CI logs |
+| Clerk secret key (`sk_…`) | The dashboard's Vercel project (sensitive variable); locally `frontend/.env.local` (git-ignored) | Anywhere in the API, the repository, chat or CI logs |
 | Clerk publishable key, Frontend API URL | Configuration (not secret) | — |
 
 - **Scanning:** CI fails if a credential is committed. `scripts/check_secrets.sh` checks the project's own patterns (Neon passwords and hosts, URLs with passwords, GitHub tokens), and gitleaks scans the full history (`.gitleaks.toml`).
@@ -281,11 +285,12 @@ Token buckets per user (authenticated routes) and per client address (unauthenti
 
 ## Known limitations
 
-- **Clerk:** the Clerk application does not exist yet. Live sign-in has never been tested; only tokens from the test identity provider have.
+- **Clerk:** a development instance ("Development mode" badge, 100 users at most, Clerk's shared Google credentials). A production instance needs a domain the project owns.
+- **Vercel Hobby:** the plan's terms allow "personal or non-commercial use"; the project manager has to confirm that this tool qualifies, or move to Pro. Deployment Protection covers only deployment URLs, not the production domains, so the API's own checks are what protect it.
 - **Athletes:** athlete access stays off until the project manager approves what an athlete may see.
-- **Rate limits** are kept in each instance's memory. With several instances each enforces its share (`ASA_GOLF_RATE_LIMIT_INSTANCES`); a shared store would be needed for exact global limits (ADR-004).
+- **Rate limits** are kept in each instance's memory. With several instances each enforces its share (`ASA_GOLF_RATE_LIMIT_INSTANCES`); a shared store would be needed for exact global limits (ADR-004). On Vercel, instances start and stop on demand, so a limit applies per running instance.
 - **Neon console:** the Data API and Neon Auth are still enabled there (their grants are revoked).
 - **Read-only role password:** rotated on 2026-12-23. Rotate it again whenever someone who held it leaves, and after any suspected leak.
 - **Repository:** it is public. It holds no secrets and no data beyond official public results, but it means every pushed mistake is public at once.
 - **Branch protection:** `main` has none (repository settings; `docs/contributing.md`).
-- **Defences:** there is no web application firewall and no bot protection beyond rate limits; staging relies on Clerk's invitation-only sign-up and the API's checks.
+- **Defences:** there is no web application firewall and no bot protection beyond rate limits; staging relies on the API's role checks (anyone can create an account) and Clerk's sign-up protections.

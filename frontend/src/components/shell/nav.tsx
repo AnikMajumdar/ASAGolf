@@ -73,7 +73,7 @@ export function BrandMark({ className, id = "brand" }: { className?: string; id?
   );
 }
 
-export function Sidebar({ status }: { status: ReactNode }) {
+export function Sidebar({ status, account }: { status: ReactNode; account?: ReactNode }) {
   return (
     <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-line bg-ink-950/50 px-4 py-6 backdrop-blur-xl lg:flex">
       <Link href="/" className="flex items-center gap-3 px-2">
@@ -86,17 +86,21 @@ export function Sidebar({ status }: { status: ReactNode }) {
       <nav aria-label="Main" className="mt-9 flex flex-col gap-0.5">
         <Suspense fallback={<SidebarLinks items={NAV} />}><AllowedSidebarLinks /></Suspense>
       </nav>
-      <div className="mt-auto">{status}</div>
+      <div className="mt-auto flex flex-col gap-3">
+        {account ? <div className="px-2">{account}</div> : null}
+        {status}
+      </div>
     </aside>
   );
 }
 
-export function MobileNav() {
+export function MobileNav({ account }: { account?: ReactNode }) {
   return (
     <div className="sticky top-0 z-20 border-b border-line bg-ink-950/80 backdrop-blur-xl lg:hidden">
       <div className="flex items-center gap-3 px-5 pt-3">
         <BrandMark className="h-7 w-7" id="brand-mobile" />
         <span className="text-[14px] font-semibold tracking-tight">ASA Golf</span>
+        {account ? <div className="ml-auto">{account}</div> : null}
       </div>
       <nav aria-label="Main" className="flex gap-1 overflow-x-auto px-4 py-2.5">
         <Suspense fallback={<MobileLinks items={NAV} />}><AllowedMobileLinks /></Suspense>

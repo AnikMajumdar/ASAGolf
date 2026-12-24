@@ -1,0 +1,13 @@
+# The dashboard's Vercel project deploys from frontend/. Never upload environment files or local build output;
+# Vercel's environment variables supply the configuration.
+.env
+.env.*
+/.next
+/node_modules
+/coverage
+/test-results
+/playwright-report
+/playwright-report-auth
+/e2e
+/e2e-auth
+*.tsbuildinfo

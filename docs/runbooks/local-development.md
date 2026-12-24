@@ -36,6 +36,19 @@ cd frontend && npm run dev                                 # dashboard: http://l
 - **Local mode:** the API answers this machine only, and treats every request as the local developer (`admin` and `analyst`).
 - **Rate limits** apply locally too. If you script many requests, set `ASA_GOLF_RATE_LIMIT_ENABLED=false`.
 
+### With Clerk sign-in, as deployed
+
+Needs access to the Clerk application (`docs/security.md`). Put its development keys in `frontend/.env.local` (git-ignored) with `clerk env pull --app <ASA Golf app id> --file frontend/.env.local` (`clerk apps list` shows the id), then:
+
+```
+ISSUER=https://crucial-anteater-8018.clerk.accounts.dev
+ASA_GOLF_AUTH_MODE=oidc ASA_GOLF_OIDC_ISSUER=$ISSUER ASA_GOLF_OIDC_AUDIENCE=asa-golf-api \
+  ASA_GOLF_OIDC_JWKS_URL=$ISSUER/.well-known/jwks.json uv run --env-file .env python -m asa_golf.api
+cd frontend && npm run build && ASA_GOLF_DASHBOARD_AUTH=clerk npm run start   # build and run with the same mode
+```
+
+Sign in with an account that has a role, or let the tests do it: `npm run e2e:auth` (`docs/testing.md`).
+
 ## Test
 
 ```

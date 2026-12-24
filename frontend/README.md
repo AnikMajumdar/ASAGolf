@@ -1,6 +1,6 @@
 # ASA Golf dashboard
 
-The first ASA Golf dashboard: **Overview**, **Players**, **Tournaments** and **Historical results** for UC Davis women's golf, on the real project data served by the local API.
+The ASA Golf dashboard: **Overview**, **Players**, **Tournaments** and **Historical results** for UC Davis women's golf, on the real project data served by the API. Deployed at https://asa-golf-dashboard.vercel.app (invited users only; `../docs/deployment.md`).
 
 - **Stack:** Next.js 16 (App Router, Cache Components), TypeScript, Tailwind CSS v4 and Recharts.
 - **Design system:** `../docs/design-system.md`.
@@ -23,7 +23,8 @@ npm run dev                                              # http://localhost:3000
 
 - **API address:** set `ASA_GOLF_API_URL` (see `.env.example`) when the API is not on `http://127.0.0.1:8000`, for example `ASA_GOLF_API_URL=http://127.0.0.1:8765 npm run dev`.
 - **Server only:** the variable is read by the server only and is never sent to the browser.
-- **No browser access to the API:** the dashboard's pages fetch the API on the server, so the browser never calls it. Its local-only guard therefore stays on, no CORS is needed, and the dashboard cannot bypass the API's authorization.
+- **No browser access to the API:** the dashboard's pages fetch the API on the server, so the browser never calls it. The API's network guard stays on, no CORS is needed, tokens never reach the browser, and the dashboard cannot bypass the API's authorization.
+- **Timeout:** a page waits `ASA_GOLF_API_TIMEOUT_MS` (15 s) for the API, then shows "API unavailable".
 - **No direct database access:** the dashboard never touches the database.
 
 ## Scripts
@@ -37,6 +38,7 @@ npm run dev                                              # http://localhost:3000
 | `npm test` | Vitest unit and component tests |
 | `npm run test:coverage` | The same, with coverage (`src/lib` must stay at 80% of lines or more) |
 | `npm run e2e` | Playwright end-to-end tests (see below) |
+| `npm run e2e:auth` | Sign-in tests with real Clerk (needs the keys in `.env.local`; see below) |
 | `npm run gen:api` | Regenerates `src/lib/api/schema.d.ts` from `src/lib/api/openapi.json` |
 
 ## API types
@@ -54,11 +56,14 @@ CI regenerates both and fails if they differ from the committed files.
 
 | Path | Contents |
 |---|---|
-| `src/app/` | Routes: `/`, `/players`, `/players/[playerId]`, `/tournaments`, `/tournaments/[tournamentId]`, `/historical`, `/historical/[eventId]`. Each has a `loading.tsx` skeleton |
+| `src/app/(dashboard)/` | Routes with the dashboard shell: `/`, `/players`, `/players/[playerId]`, `/tournaments`, `/tournaments/[tournamentId]`, `/historical`, `/historical/[eventId]`. Each has a `loading.tsx` skeleton |
+| `src/app/(auth)/` | `/sign-in` and `/sign-up`, without the shell |
+| `src/proxy.ts` | Next.js proxy: in `clerk` mode, every page except sign-in and sign-up needs a signed-in user |
 | `src/components/ui/` | Design-system primitives: card, stat, badge, table, states, page header |
 | `src/components/charts/` | Recharts components (client components) |
 | `src/components/shell/` | Navigation (only the sections `/me` allows), account and data status |
 | `src/lib/api/` | Typed server-side API client (sends the access token; keeps `Retry-After`) |
+| `src/lib/auth-mode.ts` | The sign-in mode and whether Clerk's keys are present (no Clerk import) |
 | `src/lib/auth.ts` | The token seam: the one place that supplies the user's access token |
 | `src/lib/access.ts` | Which sections a viewer's permissions open, and how to describe the viewer |
 | `src/lib/` | Formatting, page loading, timeline helpers |
@@ -97,16 +102,25 @@ CI regenerates both and fails if they differ from the committed files.
 ## Sign-in (Clerk)
 
 The dashboard's server sends the signed-in user's token to the API; the browser never calls the API.
-- **Mode:** `ASA_GOLF_DASHBOARD_AUTH` chooses how. `none` (default) sends no token, for the API's local mode.
-- **`clerk`** is prepared, but fails closed (every page asks for sign-in) until Clerk is wired in.
-- **The seam:** `src/lib/auth.ts` is the only file that supplies the token.
 
-Wiring Clerk, once the project manager has created the Clerk application (`../docs/security.md`, "Clerk set-up"):
-1. `npm install @clerk/nextjs`.
-2. Set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (configuration) and `CLERK_SECRET_KEY` (a secret: the host's secret store and a git-ignored `.env.local`, never this repository).
-3. Wrap the root layout in `<ClerkProvider>`. Add `src/proxy.ts` with `clerkMiddleware()`, protecting every route except Clerk's own sign-in pages.
-4. In `accessToken()` (`src/lib/auth.ts`), for the `clerk` mode: `const { getToken } = await auth(); return (await getToken({ template: CLERK_TEMPLATE })) ?? undefined;` with `auth` from `@clerk/nextjs/server`. Keep the rule that a missing token is an error, never a request without one.
-5. Set `ASA_GOLF_DASHBOARD_AUTH=clerk`, and add a sign-in page and a sign-out button.
-6. Test with an invited test account for each role. The API's tests already cover every role's access (`../tests/test_api_access.py`).
+| `ASA_GOLF_DASHBOARD_AUTH` | Behaviour |
+|---|---|
+| `none` (default) | No sign-in, no token: for local development against the API's local mode. Clerk is never loaded |
+| `clerk` | `src/proxy.ts` sends anyone not signed in to `/sign-in`. Each page render asks Clerk once for the user's `asa-golf-api` template token and sends it to the API. Needs `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and `CLERK_SECRET_KEY`; without them every page says "sign-in is not configured" |
 
-Do not render `<ClerkProvider>` without keys: in development Clerk would then create a temporary instance through its servers ("keyless mode"), an external request the project has not approved.
+- **Same mode for build and run:** the layouts read the mode while prerendering, so set it for `npm run build` too (Vercel does).
+- **Keys:** `clerk env pull --app <ASA Golf app id> --file .env.local` (`clerk apps list` shows the id) writes the development keys to the git-ignored `.env.local`. The secret key never goes in the repository, chat or CI logs.
+- **Keyless mode:** Clerk is never started without keys (in development Clerk would otherwise create a temporary application through its servers, an external request the project has not approved).
+- **Accounts and roles:** anyone can sign up; only an admin can give an account a role (public metadata), and without one it sees no data (`../docs/security.md`, "Clerk set-up").
+- **Error states:** a deployed dashboard never shows commands or internal messages: "Your session has ended" (sign in again), "No access" (no role), "API unavailable" (reload), with the API's request id as a reference.
+
+### Sign-in tests
+
+`npm run e2e:auth` (`playwright.auth.config.ts`, `e2e-auth/`) signs in through the real Clerk development instance with its test accounts (`+clerk_test` addresses, which receive no email):
+
+```
+npm run e2e:auth                                                     # local: API in oidc mode + a clerk-mode production build
+E2E_BASE_URL=https://asa-golf-dashboard.vercel.app E2E_API_URL=https://asa-golf-api.vercel.app npm run e2e:auth   # the deployment
+```
+
+Locally the API reads `../.e2e/asa.db`, or `E2E_DATABASE_URL`. CI does not run this suite: it needs the network and the Clerk secret key.

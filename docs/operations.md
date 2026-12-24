@@ -15,13 +15,14 @@ Everything is read at start-up. An invalid value stops start-up with a message t
 | `DATABASE_URL` | — | The database owner (secret). Used by migrations, loaders and backups. The local API falls back to it; staging refuses to start if it is set |
 | `ASA_GOLF_AUTH_MODE` | `local` | `local` or `oidc` (required in staging) |
 | `ASA_GOLF_OIDC_ISSUER`, `ASA_GOLF_OIDC_AUDIENCE`, `ASA_GOLF_OIDC_JWKS_URL` | — | Clerk's issuer, `asa-golf-api`, and the JWKS URL (https) |
-| `ASA_GOLF_OIDC_AUTHORIZED_PARTIES` | empty | Allowed `azp` origins, comma-separated; set to the dashboard's origin in staging |
+| `ASA_GOLF_OIDC_AUTHORIZED_PARTIES` | empty | Allowed `azp` origins, comma-separated. **Leave empty with this dashboard:** its server mints the tokens through Clerk's Backend API, and those carry no `azp` (verified 2026-12-23), so any value refuses every request |
 | `ASA_GOLF_OIDC_ROLES_CLAIM`, `ASA_GOLF_OIDC_PLAYER_ID_CLAIM` | `roles`, `player_id` | Claims that hold the roles and an athlete's player id |
 | `ASA_GOLF_OIDC_LEEWAY_SECONDS` | `30` | Clock skew allowed (0 to 120) |
 | `ASA_GOLF_OIDC_MAX_TOKEN_LIFETIME_SECONDS` | `900` | Longest accepted token lifetime (30 to 86,400) |
 | `ASA_GOLF_ATHLETE_ACCESS` | `disabled` | `enabled` only after the project manager approves the athlete policy |
 | `ASA_GOLF_ALLOWED_HOSTS` | — | Staging: exact host names the API answers, comma-separated |
-| `ASA_GOLF_TRUSTED_PROXIES` | empty | Staging: proxy addresses or networks whose `X-Forwarded-For` is trusted |
+| `ASA_GOLF_ALLOW_VERCEL_HOSTS` | `false` | Staging on Vercel: also answer the host names Vercel gives the deployment (`VERCEL_URL`, `VERCEL_BRANCH_URL`, `VERCEL_PROJECT_PRODUCTION_URL`), so preview deployments work without listing each URL |
+| `ASA_GOLF_TRUSTED_PROXIES` | empty | Staging: proxy addresses or networks whose `X-Forwarded-For` is trusted. Leave empty on Vercel (see "Proxies and client addresses") |
 | `ASA_GOLF_API_DOCS` | on locally, off in staging | Serve `/api/v1/docs` and `/api/v1/openapi.json` |
 | `ASA_GOLF_RATE_LIMIT_ENABLED` | `true` | Required in staging |
 | `ASA_GOLF_RATE_LIMIT_INSTANCES` | `1` | Instances behind the load balancer; each enforces its share of every limit |
@@ -30,7 +31,7 @@ Everything is read at start-up. An invalid value stops start-up with a message t
 | `ASA_GOLF_RATE_LIMIT_ADMIN` | `30/60s:10` | Per user: `/admin/*` |
 | `ASA_GOLF_RATE_LIMIT_UNAUTHENTICATED` | `60/60s:20` | Per client address: probes and requests without a token |
 | `ASA_GOLF_RATE_LIMIT_AUTH_FAILURE` | `10/60s:5` | Per client address: rejected tokens |
-| `ASA_GOLF_DB_POOL_SIZE`, `ASA_GOLF_DB_MAX_OVERFLOW` | `5`, `5` | Connections per instance; the sum must stay below the role's limit (10) divided by the instances |
+| `ASA_GOLF_DB_POOL_SIZE`, `ASA_GOLF_DB_MAX_OVERFLOW` | `5`, `5` | Connections per instance; the sum must stay below the role's limit (10) divided by the instances. Vercel runs several instances on demand: `2` and `1` there |
 | `ASA_GOLF_DB_POOL_TIMEOUT_SECONDS` | `10` | Wait for a free connection, then `503 database_busy` |
 | `ASA_GOLF_DB_POOL_RECYCLE_SECONDS` | `300` | Replace connections older than this |
 | `ASA_GOLF_DB_CONNECT_TIMEOUT_SECONDS` | `10` | Give up connecting after this |
@@ -43,7 +44,10 @@ The read-only role itself sets `statement_timeout = 10s`, so no query can run lo
 | Variable | Default | Meaning |
 |---|---|---|
 | `ASA_GOLF_API_URL` | `http://127.0.0.1:8000` | Where the dashboard's server reaches the API. Read on the server only |
-| `ASA_GOLF_DASHBOARD_AUTH` | `none` | `none` (local) or `clerk` (fails closed until Clerk is wired; `frontend/README.md`) |
+| `ASA_GOLF_DASHBOARD_AUTH` | `none` | `none` (local development against the API's local mode) or `clerk` (sign-in required on every page). Set it for the build too: layouts read it while prerendering |
+| `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | — | Clerk's publishable key (`pk_…`). Public: it is in the browser's code |
+| `CLERK_SECRET_KEY` | — | Clerk's secret key (`sk_…`, **secret**). The dashboard's server uses it to mint the API token. Without both keys, `clerk` mode shows "sign-in is not configured" |
+| `ASA_GOLF_API_TIMEOUT_MS` | `15000` | How long a page waits for the API (1,000 to 60,000) before showing "API unavailable" |
 
 ### Tests and tools
 
@@ -51,6 +55,8 @@ The read-only role itself sets `statement_timeout = 10s`, so no query can run lo
 |---|---|
 | `ASA_GOLF_TEST_DATABASE_URL` | A disposable PostgreSQL database whose name contains `test`, for `pytest -m postgres`; Neon hosts are refused |
 | `E2E_DATABASE_URL`, `E2E_API_URL` | The end-to-end tests' database, or an API that is already running (`frontend/playwright.config.ts`) |
+| `E2E_BASE_URL` | The sign-in tests (`npm run e2e:auth`) against a deployed dashboard; with `E2E_API_URL` for its API. Nothing is started |
+| `E2E_COACH_EMAIL`, `E2E_NO_ROLE_EMAIL` | The sign-in tests' Clerk test accounts (defaults: the `+clerk_test` accounts in `docs/security.md`) |
 
 ## Health, readiness and status
 
@@ -79,7 +85,7 @@ Each request writes one JSON line to standard error:
 
 ## Monitoring and alerts
 
-What to watch, once deployed (none of it is configured yet; it depends on the host):
+What to watch. The deployment is on Vercel (`docs/deployment.md`). Read the logs with `vercel logs` (linked project, last 30 minutes) or in the Vercel dashboard; Hobby keeps runtime logs for a short time only. No uptime monitor or alert is configured yet:
 
 | Signal | Where | Warn | Act |
 |---|---|---|---|
@@ -91,31 +97,32 @@ What to watch, once deployed (none of it is configured yet; it depends on the ho
 
 ## Quota safety plan
 
-The goal: use the free tiers fully, but never reach a hard stop by surprise. Each provider emails at its own thresholds where it can (Render does; set up the others). This project's thresholds are **warning at 75%** and **critical at 90%** of any monthly allowance. Check the usage pages weekly during staging.
+The goal: use the free tiers fully, but never reach a hard stop by surprise. Each provider emails at its own thresholds where it can. This project's thresholds are **warning at 75%** and **critical at 90%** of any monthly allowance. Check the usage pages (Vercel: the team's Usage tab; Neon: the project's Usage page) weekly. The Vercel figures are the Hobby plan's included usage, shared by both projects (https://vercel.com/docs/plans/hobby, read 2026-12-23).
 
 | Allowance (free) | Expected use | Warning (75%) | Critical (90%) | When exhausted |
 |---|---|---|---|---|
 | Neon compute: 100 CU-hours / month | 10 to 30 | 75 | 90 | Suspension of the compute (unverified for compute; documented for network transfer) |
 | Neon network transfer: 5 GB / month | under 1 GB | 3.75 GB | 4.5 GB | Compute suspended, `402`, until next month |
 | Neon storage: 1 GB | 10 MB | 750 MB | 900 MB | Writes fail |
-| Render instance hours: 750 / month | under 300 if it sleeps | 560 | 675 | Every free service suspended until next month |
-| Render bandwidth: 5 GB / month | under 1 GB | 3.75 GB | 4.5 GB | Billed, or suspended without a payment method |
-| Vercel data transfer: 100 GB / month | 1 to 2 GB | 75 GB | 90 GB | Feature paused up to 30 days |
-| Vercel function invocations: 1,000,000 / month | under 20,000 | 750,000 | 900,000 | Paused |
+| Vercel fast data transfer: 100 GB / month | 1 to 2 GB | 75 GB | 90 GB | Feature paused, usually for 30 days |
+| Vercel fast origin transfer: 10 GB / month | under 1 GB | 7.5 GB | 9 GB | Paused |
+| Vercel function invocations: 1,000,000 / month | under 40,000 (dashboard and API) | 750,000 | 900,000 | Paused |
+| Vercel active CPU: 4 CPU-hours / month | under 1 | 3 | 3.6 | Paused |
+| Vercel provisioned memory: 360 GB-hours / month | under 20 | 270 | 324 | Paused |
 | Clerk: 50,000 retained users / app | under 20 | — | — | — |
 | GitHub Actions (public repository) | free | — | — | — |
 
 Safeguards in place, which work without any provider integration:
 - **Rate limits:** per user and per address (`docs/decisions/ADR-004-rate-limiting.md`). One user cannot push more than about 7 requests a second on average.
 - **Database:** a bounded pool (10 connections), a 10 s statement timeout, and readiness checks cached for 2 s.
-- **Idle time:** probes that never touch the database, so Neon can suspend and Render can sleep.
+- **Idle time:** probes that never touch the database, so Neon can suspend; Vercel functions cost nothing while idle.
 - **Responses:** small (about 10 KB per API response), no media, and `no-store`, so nothing is cached by mistake.
 
 At **warning**: find the cause in the logs (which route, which user or address).
 
 At **critical**, in this order:
 1. Lower the rate limits through the environment (no code change; restart).
-2. Pause invitations or remove the noisiest account in Clerk.
+2. Close sign-up in Clerk (`docs/deployment.md`, "Giving people access") or remove the noisiest account.
 3. Take the staging deployment offline until the next month, or ask the project manager to approve an upgrade.
 
 Never let the API run unauthenticated to save resources.
@@ -123,7 +130,8 @@ Never let the API run unauthenticated to save resources.
 ## Scaling
 
 - **One instance** answers about 200 requests a second (`docs/performance.md`); staging needs a few a second.
-- **More instances**, if ever needed:
+- **On Vercel** the API runs as a function: instances start on demand (on 2026-12-23 the first `/readyz` after deployment took 1.6 s, including the first connection to Neon; later probes about 0.2 s) and each instance keeps its own pool and rate-limit buckets. The pool is 2 + 1 there, so up to three concurrent instances stay within the read-only role's 10 connections; Neon's pooler sits in front in any case.
+- **More instances** on a host with a fixed count, if ever needed:
   - Use the host's own load balancer.
   - Set `ASA_GOLF_RATE_LIMIT_INSTANCES` to the instance count, so each instance enforces its share of each limit.
   - Divide the pool so that instances × (pool size + overflow) stays below the read-only role's limit of 10. For example, 2 instances × (3 + 2).
@@ -132,7 +140,9 @@ Never let the API run unauthenticated to save resources.
 
 ## Proxies and client addresses (staging)
 
-Behind a host's proxy, every request arrives from the proxy's address.
+**On Vercel: leave `ASA_GOLF_TRUSTED_PROXIES` empty.** Vercel's Python runtime runs the app behind a local uvicorn that already takes the client's address from the `X-Forwarded-For` header Vercel's edge sets, so the API receives the real address. Verified on 2026-12-23: the `client` field of the deployed API's logs showed the caller's public address, never a loopback one. Requests from the dashboard come from the dashboard's server, so per-user limits (the token's `sub`) are the ones that matter for signed-in use.
+
+On another host, behind its proxy, every request arrives from the proxy's address.
 1. Leave `ASA_GOLF_TRUSTED_PROXIES` empty at first. Every unauthenticated request then counts against one shared budget (the proxy's address); signed-in users are limited per user, so they are unaffected.
 2. From the host's documentation, or by logging the `client` field during a smoke test, find the proxy's address range.
 3. Set it, and confirm that the `client` field shows real addresses.

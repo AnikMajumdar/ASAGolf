@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "fastapi",
+  "regions": [
+    "cle1"
+  ],
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 30,
+      "excludeFiles": "{alembic/**,data/**,docs/**,frontend/**,scripts/**,tests/**,.e2e/**}"
+    }
+  }
+}
