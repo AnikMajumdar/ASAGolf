@@ -1,14 +1,15 @@
 # ASA Golf: Security
 
-Status on 2026-12-23. Every control below is implemented and tested in this repository unless the status says otherwise. The API and dashboard are deployed on Vercel for invited staff (`docs/deployment.md`).
+Status on 2026-12-24. Every control below is implemented and tested in this repository unless the status says otherwise. The API and dashboard are deployed on Vercel for the UC Davis Women's Golf club, with open registration (`docs/deployment.md`).
 
 | Area | Status |
 |---|---|
 | Authentication (Clerk tokens, verified by the API) | **Live** since 2026-12-23 on a Clerk development instance. Tested with a local test identity provider, and with real Clerk sign-in and tokens locally and on the deployment (`npm run e2e:auth`) |
-| Authorization (roles, deny by default) | Implemented and tested for every route and role |
+| Authorization (roles, deny by default) | Implemented and tested for every route and role. Since Sprint 8 every signed-in account has the standard `member` role (open registration, PM decision); `admin` is granted only in Clerk |
 | Athlete access | **Off** until the project manager approves the athlete data policy |
-| Read-only database role for the API | Applied on Neon (2026-12-20); `data_load` grant added 2026-12-21; password rotated 2026-12-23 |
-| Neon Data API grants on application tables | **Revoked on Neon 2026-12-21** (they allowed writes); turning the Data API and Neon Auth off in the console is still to do |
+| Read-only database role for the API | Applied on Neon (2026-12-20); `data_load` grant added 2026-12-21; password rotated 2026-12-23; re-verified 2026-12-24 |
+| Read-only backup role | Created on Neon 2026-12-24 for the automated backups; verified (reads 22 of 22 tables, writes none) |
+| Neon Data API grants on application tables | **Revoked on Neon 2026-12-21** (they allowed writes). On 2026-12-24 both services still answered (the Data API with `401`, Neon Auth with open email sign-up and no accounts); turning them off in the console is still to do ("Neon Data API grants" below) |
 | Rate limiting, connection pool limits, request timeouts | Implemented and tested |
 | Staging network rules (allowed hosts, trusted proxies, HTTPS) | Implemented, tested and **deployed on Vercel** |
 | Secret scanning, dependency scanning | In CI |
@@ -23,7 +24,8 @@ What is protected:
 
 | Threat | Controls | Tested in |
 |---|---|---|
-| Anyone on the internet reads data | Every data route needs a verified token and a role permission; staging refuses to start without `oidc`; roles only from public metadata, which only an admin can set: anyone may create an account (open sign-up since 2026-12-23), but it reads nothing | `tests/test_api_access.py`, `frontend/e2e-auth` |
+| Anyone on the internet reads data without an account | Every data route needs a verified token; staging refuses to start without `oidc`. Anyone may create an account (open sign-up, PM decision), and every account reads the golf data: that is the approved policy, so sign-in is what keeps out anonymous access and crawlers, and it lets an admin ban an account | `tests/test_api_access.py`, `frontend/e2e-auth` |
+| A signed-in user makes herself an administrator | `admin` comes only from Clerk public metadata, which users cannot write (the sign-in tests try, from the user's own browser); unsafe metadata, headers and parameters are never read for roles; the default role can only be `member` (start-up fails otherwise) | `tests/test_api_access.py`, `tests/test_api_auth.py`, `frontend/e2e-auth` |
 | A signed-in user reads more than her role allows (an athlete reading another athlete) | Central rules, deny by default, the athlete's player id only from her verified token, the `player_id` filter needs `read:players` | `tests/test_api_access.py` |
 | Forged, altered, expired or replayed tokens | Signature against Clerk's published keys (RS256/ES256 only), issuer, audience, expiry, lifetime at most 15 minutes, optional `azp` | `tests/test_api_auth.py`, `tests/test_api_access.py` |
 | A removed role keeps working | Roles are read from each token; tokens live at most `ASA_GOLF_OIDC_MAX_TOKEN_LIFETIME_SECONDS` (Clerk template: 60 s) | `tests/test_api_access.py` |
@@ -69,8 +71,8 @@ The API never needs Clerk's secret key (`sk_…`): it checks signatures against 
 What exists, created with the Clerk CLI under the account that owns the project's Clerk applications:
 
 1. **Application:** "ASA Golf" (`clerk apps list` shows its id), **development** instance, Frontend API `https://crucial-anteater-8018.clerk.accounts.dev`. A production instance needs a domain the project owns; until then the sign-in form shows "Development mode", and Clerk allows 100 users.
-2. **Sign-ups:** `sign_up_mode: public` since 2026-12-23 (it was `restricted`, invitations only): anyone can create an account, and it sees no data until an admin sets its role (`docs/deployment.md`, "Giving people access"). Clerk's "Challenge suspicious sign-ups" protection is on by default for new applications (not readable through the CLI; the Clerk dashboard's Protections page shows it). Sign-in: email code, password (15 characters at least, checked against known breaches) or Google. Accounts lock after 10 failed attempts.
-3. **Roles:** set each user's **public** metadata (only Clerk's dashboard and backend API can write it), e.g. `{"roles": ["coach"]}`. Never use unsafe metadata, which users can edit themselves. Athletes, once approved: `{"roles": ["athlete"], "player_id": 12}`, where 12 is her `player_id` in the API.
+2. **Sign-ups:** `sign_up_mode: public` since 2026-12-23 (it was `restricted`, invitations only): anyone can create an account. Since Sprint 8 (2026-12-24) the API gives every signed-in account the `member` role (`ASA_GOLF_OIDC_DEFAULT_ROLE=member`), so a new account reads the golf data at once (`docs/deployment.md`, "Accounts and access"). Clerk's "Challenge suspicious sign-ups" protection is on by default for new applications (not readable through the CLI; the Clerk dashboard's Protections page shows it). Sign-in: email code, password (15 characters at least, checked against known breaches) or Google. Accounts lock after 10 failed attempts.
+3. **Roles:** every account is a `member` through the API's default role. Other roles are set in each user's **public** metadata (only Clerk's dashboard and backend API can write it), e.g. `{"roles": ["admin"]}`. Never use unsafe metadata, which users can edit themselves. **Never give a `+clerk_test` account a role:** on a development instance anyone can sign in to such an address with the code `424242`, and the two test accounts are named in this public repository. Athletes, once approved: `{"roles": ["athlete"], "player_id": 12}`, where 12 is her `player_id` in the API.
 4. **JWT template** `asa-golf-api`: RS256, lifetime 60 seconds, clock skew 5 seconds, default signing key:
 
    ```json
@@ -100,10 +102,11 @@ Data held by Clerk: the dashboard users' accounts (name, email). No golf data go
 
 | Role | Permissions | Who |
 |---|---|---|
+| `member` | `read:team`, `read:players`, `read:operations` | Every signed-in account (the API's default role, `ASA_GOLF_OIDC_DEFAULT_ROLE=member`): the standard registered user |
 | `coach` | `read:team`, `read:players`, `read:operations` | Coaching staff |
 | `analyst` | `read:team`, `read:players`, `read:operations` | Project analysts. Same access as coaches: separating them is a policy change for the project manager |
-| `admin` | `read:operations`, `admin` | Whoever operates the service. No golf data unless the person also has `coach` or `analyst` |
-| `athlete` | `read:own_player` | **Off** until approved. Then only her own record (her `player_id` claim) on the routes marked **own** |
+| `admin` | `read:operations`, `admin` | Whoever operates the service; with the default role an admin also reads the golf data. Granted only in Clerk |
+| `athlete` | `read:own_player` | **Off** until approved. Then only her own record (her `player_id` claim) on the routes marked **own**. With the default role an athlete's account reads what every member reads |
 
 - **Deny by default:** a route without a rule answers `403`, and a test checks that every route has a rule.
 - **Roles only from verified claims:** headers, query parameters and anything else the client sends never add a role. A token's roles are the union of its known roles.
@@ -115,6 +118,7 @@ Data held by Clerk: the dashboard users' accounts (name, email). No golf data go
 
 Every route has exactly one rule (`asa_golf/api/authorization.py`, `ROUTE_RULES`); a route without one is refused. `tests/test_api_access.py` checks that this table and the code agree, and calls every route as every role.
 
+- **member** is the role every signed-in account has when the default role is on (production); **no role** is a token without any known role while it is off.
 - **yes**: allowed. **no**: `403 forbidden`. **own**: an athlete's own player record only (her verified `player_id` claim), and only once athlete access is enabled (`ASA_GOLF_ATHLETE_ACCESS`, off until the project manager approves the athlete policy). While it is off, the athlete column is **no** everywhere except `public` and `authenticated` routes.
 - **Player filter `players`**: the `player_id` query parameter selects one player's individual data, so it also needs `read:players`.
 - Without a valid token (oidc mode), every route except `public` ones answers `401`.
@@ -157,6 +161,7 @@ Two roles, two connection strings:
 |---|---|---|---|
 | `neondb_owner` | Migrations, loaders, backups (by hand, by the database owner) | `DATABASE_URL` | Owner of the tables |
 | `asa_golf_api_readonly` | The API | `ASA_GOLF_API_DATABASE_URL` | `SELECT` on the application tables, nothing else |
+| `asa_golf_backup` | The backup workflow (`.github/workflows/backup.yml`) | `BACKUP_DATABASE_URL` (a GitHub Actions secret) | `SELECT` on every table and sequence in `public`, nothing else |
 
 The `staging` environment refuses to start when `DATABASE_URL` is in the API's environment, so the owner's credentials can never reach the running API.
 
@@ -213,6 +218,23 @@ Verified on Neon on 2026-12-21: the role reads 21 of 22 tables (not `alembic_ver
 
 - **Afterwards:** check that the new URL connects on the pooled and direct hosts and the old one is refused, then update every place that holds it (`.env` with mode 600, and the API host's secret store).
 
+### The backup role (created on Neon 2026-12-24)
+
+Read-only, like the API's role, but it also reads `alembic_version` (a backup must record the schema revision) and sequences. Run as the database owner, with the password set as in "Password rotation" below so that it never appears in `pg_stat_statements`:
+
+```sql
+CREATE ROLE asa_golf_backup WITH LOGIN NOINHERIT CONNECTION LIMIT 3;
+ALTER ROLE asa_golf_backup SET default_transaction_read_only = on;
+ALTER ROLE asa_golf_backup SET statement_timeout = '5min';
+GRANT CONNECT ON DATABASE neondb TO asa_golf_backup;
+GRANT USAGE ON SCHEMA public TO asa_golf_backup;
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO asa_golf_backup;
+GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO asa_golf_backup;
+-- then the password, through pg_temp.asa_set_..._password(%s) as below
+```
+
+Verified on 2026-12-24: it reads 22 of 22 tables, writes none, cannot create in `public`, belongs to no role, and `neon_auth` refuses it; an `UPDATE` and a `CREATE TABLE` fail. Each new table needs `GRANT SELECT ON <table> TO asa_golf_backup;`. To rotate its password, follow "Password rotation" with this role's name, then update the `BACKUP_DATABASE_URL` secret.
+
 ### Neon Data API grants (revoked 2026-12-21)
 
 <!-- data-api-revocation -->
@@ -243,6 +265,8 @@ REVOKE USAGE ON SCHEMA public FROM authenticated;
 | `DATABASE_URL` (owner) | The database owner's local `.env` (git-ignored); a password manager | In the API's environment, CI, the repository, logs |
 | `ASA_GOLF_API_DATABASE_URL` (read-only role) | Local `.env`; the API host's secret store | In the repository, logs, responses |
 | Clerk secret key (`sk_…`) | The dashboard's Vercel project (sensitive variable); locally `frontend/.env.local` (git-ignored) | Anywhere in the API, the repository, chat or CI logs |
+| `BACKUP_DATABASE_URL` (backup role) | A GitHub Actions secret; the owner's local `.env` | In the repository, logs |
+| `BACKUP_PASSPHRASE` (encrypts the backups) | A GitHub Actions secret; a password manager; the owner's local `.env` | In the repository, logs. Losing every copy makes the automated backups unreadable |
 | Clerk publishable key, Frontend API URL | Configuration (not secret) | — |
 
 - **Scanning:** CI fails if a credential is committed. `scripts/check_secrets.sh` checks the project's own patterns (Neon passwords and hosts, URLs with passwords, GitHub tokens), and gitleaks scans the full history (`.gitleaks.toml`).
@@ -289,8 +313,9 @@ Token buckets per user (authenticated routes) and per client address (unauthenti
 - **Vercel Hobby:** the plan's terms allow "personal or non-commercial use"; the project manager has to confirm that this tool qualifies, or move to Pro. Deployment Protection covers only deployment URLs, not the production domains, so the API's own checks are what protect it.
 - **Athletes:** athlete access stays off until the project manager approves what an athlete may see.
 - **Rate limits** are kept in each instance's memory. With several instances each enforces its share (`ASA_GOLF_RATE_LIMIT_INSTANCES`); a shared store would be needed for exact global limits (ADR-004). On Vercel, instances start and stop on demand, so a limit applies per running instance.
-- **Neon console:** the Data API and Neon Auth are still enabled there (their grants are revoked).
+- **Neon console:** the Data API and Neon Auth are still enabled there (their grants are revoked; re-checked 2026-12-24: no golf table is reachable through them, but Neon Auth would accept sign-ups that add rows to its own schema).
+- **Open registration:** every account reads the golf data, so the data is as private as the effort of creating an account. The development instance's `+clerk_test` addresses need no real email, which makes throwaway accounts easy; a Clerk production instance (a domain) removes that.
 - **Read-only role password:** rotated on 2026-12-23. Rotate it again whenever someone who held it leaves, and after any suspected leak.
 - **Repository:** it is public. It holds no secrets and no data beyond official public results, but it means every pushed mistake is public at once.
 - **Branch protection:** `main` has none (repository settings; `docs/contributing.md`).
-- **Defences:** there is no web application firewall and no bot protection beyond rate limits; staging relies on the API's role checks (anyone can create an account) and Clerk's sign-up protections.
+- **Defences:** there is no web application firewall and no bot protection beyond rate limits and Clerk's sign-up protections (CAPTCHA cannot be turned on in a development instance).
