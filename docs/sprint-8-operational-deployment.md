@@ -1,6 +1,6 @@
 # Sprint 8: Final Operational Deployment
 
-Started 2026-12-24. Sprint 8's aim: turn the deployed MVP into a product that any member of the UC Davis Women's Golf club can open, register for and use without a developer. Sprint 7's report is `docs/sprint-7-mvp.md`.
+2026-12-24. Sprint 8's aim: turn the deployed MVP into a product that any member of the UC Davis Women's Golf club can open, register for and use without a developer. Sprint 7's report is `docs/sprint-7-mvp.md`.
 
 **Status words used below.** *Completed*: built and committed. *Tested*: covered by checks that pass. *Deployed*: running in production and checked there. *Awaiting external access*: needs an account or a decision this sprint cannot reach. *Blocked*: cannot proceed without that.
 
@@ -173,6 +173,39 @@ Review as a club member (desktop and phone screenshots of every page): internal 
 
 Production results are in section 9.
 
+## 9. Phase 7: release and production verification (2026-12-24)
+
+| Step | Result |
+|---|---|
+| Work committed | Eight commits on `feat/sprint8-operational-deployment` (`06abb55` to `2951f7e`) |
+| Review | An independent code review of the whole branch: no security or logic problem (no path to `admin`, no default role other than `member`, test clean-up cannot touch real accounts, only encrypted files uploaded, no shell injection). Its one finding, four lines of stale documentation, is fixed in `2951f7e` |
+| Pull request | None could be opened (section 2) |
+| Merge | `6fe4461` into `main`, a merge commit (parents `dc6a995` and `2951f7e`); `main`'s tree is identical to the reviewed branch head |
+| CI | Branch: runs 37, 38 and 39 green; `main`: run 40 green (all five jobs, "All required checks" included) |
+| Branches | `feat/sprint8-operational-deployment` deleted after checking that `main` contains it; `main` is the only branch |
+| Deployment | Previews built from `main` and checked (API probes; sign-in and sign-up pages with the new text), then promoted, API first |
+| **Production commit** | Both production domains serve **`6fe44611e80f90246be392dfe1345d988e846350`** (`meta.commit`, branch `main`), deployed 18:51 UTC |
+| Schedules | "Database backup" and "Uptime monitor" registered and active on `main` |
+
+**Production tests (2026-12-24, after promotion):**
+
+| Area | Check | Result |
+|---|---|---|
+| Availability | Dashboard `/sign-in`, API `/livez` | 200, 200 |
+| Database | `/readyz` | 200 `ready` |
+| Production build | Both Vercel builds | READY |
+| Authentication and registration | The 14 real-Clerk tests against the production URLs (the list in section 8) | **14 passed** |
+| Default role | A new account and the account without a role read the data as `member`; Clerk holds no role for them | Passed |
+| Privilege escalation | Public metadata not writable from the user's browser; unsafe metadata, headers and parameters ignored; `/admin/runtime` 403 for members | Passed |
+| Administrators | A temporary `admin` account read the data and `/admin/runtime` (200), then was deleted | Passed |
+| Data loading | Overview, tournaments, players and historical pages render real data for a coach and for a member | Passed |
+| Secrets in the browser | No secret key, API token, database URL or API host in any response | Passed |
+| CORS | A cross-origin preflight gets no CORS grant (405, no `Access-Control-Allow-Origin`) | As designed: the browser never calls the API |
+| Headers | HSTS, `nosniff`, `X-Frame-Options: DENY`, no-referrer, CSP, `no-store` on the API; HSTS, frame and robots headers on the dashboard | Present |
+| API documentation | `/docs`, `/openapi.json`, `/redoc` | 404 |
+| Rate limits | A burst from one address on one instance: `X-RateLimit-Remaining` 19 to 0, then `429` with `Retry-After: 1` | Passed (limits are per instance: a parallel burst spread over instances was not limited, as documented) |
+| Clerk afterwards | 3 accounts with unchanged roles; no temporary account left | Passed |
+
 ## 10. Hosting costs and free-tier limits
 
 **Cost today: $0 a month.** No subscription, upgrade or paid service was added in Sprint 8. If a free allowance runs out, the service pauses or refuses (it is never billed); the thresholds and the response plan are in `docs/operations.md`, "Quota safety plan".
@@ -213,3 +246,43 @@ For the project manager, once section 9 shows production verified:
 2. **Watch the first week:** the account count in Clerk (the development instance allows 100), the monitor's emails, and Vercel's usage page.
 3. **Do the owner tasks** in section 11 (backup secrets first, then Neon, branch protection and the Hobby confirmation).
 4. **Name an administrator** and give them `docs/administrator-guide.md`. Making their account `admin` is optional (`docs/deployment.md`, "Accounts and access").
+
+## 13. Final report
+
+Status words as at the top: *Completed*, *Tested*, *Deployed*, *Awaiting external access*, *Blocked*.
+
+| # | Item | Result | Status |
+|---|---|---|---|
+| 1 | Executive summary | Section 14 | — |
+| 2 | Final repository state | `main` is the only branch; Sprint 6, 7 and 8 are on it as merge commits; the working tree is clean | Completed |
+| 3 | Final `main` commit | The Sprint 8 merge `6fe4461`, followed only by this report's closing documentation commit (`git log 6fe4461..main` lists documentation only) | Completed |
+| 4 | Pull requests and merge commits | No pull request could be opened (section 2). Merge commits: Sprint 6 `0dc4079`, Sprint 7 `dc6a995`, Sprint 8 `6fe4461`. PR #7's "closed" record is explained in section 1 | Completed (exception recorded) |
+| 5 | Deleted branches | `feat/sprint8-operational-deployment`, after verification (the Sprint 6 and 7 branches were deleted in Sprint 7) | Completed |
+| 6 | CI and tests | CI runs 37 to 40 green; backend 429 passed (95% coverage); dashboard 35 unit and 15 end-to-end; real-Clerk 14 locally and 14 in production (sections 8 and 9) | Tested |
+| 7 | Production dashboard | https://asa-golf-dashboard.vercel.app | Deployed, tested |
+| 8 | Production API | https://asa-golf-api.vercel.app/api/v1 | Deployed, tested |
+| 9 | Production commit | Both projects: `6fe44611e80f90246be392dfe1345d988e846350` (`main`) | Deployed, verified |
+| 10 | Registration and authorization tests | Open registration, default `member` role, administrators, no escalation, expired and forged tokens, a wrong password, password reset, session persistence: all passed in production (section 9). The 10-attempt lockout is Clerk's setting (verified in its configuration, not triggered) | Tested, deployed |
+| 11 | Historical data, three seasons | Inventoried from official sources; **no results loaded**: no approved source has them (section 5) | Completed (inventory); **Blocked** (results: the project manager's source decisions) |
+| 12 | Data quality and provenance | Existing data unchanged (fingerprint `99b77c01…`); saved pages with SHA-256 and retrieval records; nothing estimated | Completed |
+| 13 | Database security audit | Read-only API role verified; new read-only backup role; Data API and Neon Auth still on but expose no table (section 3.2) | Completed; console steps **awaiting external access** |
+| 14 | Backup and restoration | Automated, encrypted, restore-checked daily backups built; restoration tested twice on 2026-12-24 (section 3.3) | Completed, tested; **awaiting external access** (two repository secrets) |
+| 15 | Monitoring | Uptime monitor active on `main` since 18:48 UTC (section 3.4); every check passed against production by hand. Its first scheduled run had not started by 19:05 UTC (GitHub can delay a new schedule's first run): confirm a green run under Actions → "Uptime monitor" | Deployed; first scheduled run to be confirmed |
+| 16 | README and documentation | README, member and administrator guides, runbooks (correction, outage, backups), security, operations, deployment, index | Completed |
+| 17 | Hosting costs and free-tier limits | $0 a month; limits and Vercel Hobby evaluation (section 10) | Completed; Hobby terms **awaiting** the project manager's confirmation |
+| 18 | Known limitations | Section 11 | Completed |
+| 19 | Club rollout instructions | Section 12, `docs/club-guide.md` | Completed |
+| 20 | Operational readiness | Section 14 | — |
+
+## 14. Operational readiness assessment
+
+**ASA Golf is ready for the club to use now.** Any club member can open https://asa-golf-dashboard.vercel.app, register without an invitation, sign in and read every season of verified results the project holds, on a computer or a phone; this was verified in production as a brand-new account. Administrative access cannot be gained by registering. The service costs nothing, runs the reviewed `main`, is checked every 15 minutes, and has a tested way to back up and restore its data.
+
+It is **not yet complete** in four respects, none of which needs more engineering, and each of which has written instructions:
+
+1. **Backups are not yet automatic:** the repository owner must add two secrets (minutes). Until then, the manual procedure and Neon's 6-hour history are the only protection.
+2. **The newest seasons have no results:** 2023-24, 2025-26 and 2026-27 stay "no data" until the project manager sends the Clippd request or approves another official source.
+3. **Owner-only settings:** turn off Neon's Data API and Neon Auth; protect `main`; confirm Vercel Hobby's non-commercial terms.
+4. **Growth limit:** the Clerk development instance allows 100 accounts and labels itself "Development mode"; a club-owned domain and a Clerk production instance remove both.
+
+Sprint 8 is the last planned engineering sprint. What remains is operation (section 12 and `docs/administrator-guide.md`), the owner tasks above, and data loads once a source is approved, with the existing loaders and runbooks.
