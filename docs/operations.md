@@ -56,8 +56,9 @@ The read-only role itself sets `statement_timeout = 10s`, so no query can run lo
 |---|---|
 | `ASA_GOLF_TEST_DATABASE_URL` | A disposable PostgreSQL database whose name contains `test`, for `pytest -m postgres`; Neon hosts are refused |
 | `E2E_DATABASE_URL`, `E2E_API_URL` | The end-to-end tests' database, or an API that is already running (`frontend/playwright.config.ts`) |
+| `E2E_WEB_PORT`, `E2E_API_PORT` | Ports for the end-to-end tests' servers (defaults 3100 and 8765). Locally a server already on a port is reused, even another project's, so choose free ones if those are taken |
 | `E2E_BASE_URL` | The sign-in tests (`npm run e2e:auth`) against a deployed dashboard; with `E2E_API_URL` for its API. Nothing is started |
-| `E2E_COACH_EMAIL`, `E2E_NO_ROLE_EMAIL` | The sign-in tests' Clerk test accounts (defaults: the `+clerk_test` accounts in `docs/security.md`) |
+| `E2E_COACH_EMAIL`, `E2E_NO_ROLE_EMAIL` | The sign-in tests' Clerk test accounts (defaults: the `+clerk_test` accounts in `docs/security.md`). The tests also create and delete temporary accounts (`asa-golf-e2e-…@example.com`) through Clerk's Backend API, with `CLERK_SECRET_KEY` |
 
 ## Health, readiness and status
 

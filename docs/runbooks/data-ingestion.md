@@ -45,3 +45,17 @@ After a load:
 - **"another load is running":** wait, or check `python -m asa_golf.loads` for a `running` row from a process that no longer exists; the next load resolves it.
 - **`LoadHistoryMissing`:** apply the migrations first (`docs/runbooks/database-migrations.md`).
 - **The data changed outside a loader** (a manual fix): the next load records `drift` and the change. Run any loader once after a manual change.
+
+## Correcting data
+
+When someone reports a wrong figure (the dashboard shows a reference number with every error; ask for the page and the event):
+
+1. **Check the source first.** Open the event's source document (`source_document`: URL, saved file, SHA-256) and compare. ASA Golf shows what the official source prints; if the source itself is wrong, the value stays as printed and the discrepancy is recorded (`docs/historical-round-totals.md`, `docs/data-sources.md`, "Known Source Discrepancies"), never silently corrected.
+2. **If ASA Golf differs from the source,** fix the cause, never the row by hand:
+   - a parsing or validation bug: fix the code with a test, then reload the event;
+   - a decision about how to read a source (a held name, a printed discrepancy): change `data/historical/review_decisions.json` (decided by the project manager, with its justification), then run the loader again; it updates rows in place;
+   - a wrong roster identity: fix `data/roster/` with evidence (aliases only with a source).
+3. **Take a backup before any change on Neon** (`docs/runbooks/backup-and-restore.md`), and load on a local copy first.
+4. **Remove an event entirely** only with the project manager's approval: `docs/deployment.md`, "Rollback", "Data loads".
+5. **Verify:** the load is recorded (`python -m asa_golf.loads`), `/api/v1/dataset` shows the new data version, and the page shows the corrected value.
+6. **If a manual SQL fix was unavoidable,** run a loader once afterwards so the load history records the change as drift.

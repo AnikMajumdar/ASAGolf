@@ -1,6 +1,6 @@
 # ASA Golf dashboard
 
-The ASA Golf dashboard: **Overview**, **Players**, **Tournaments** and **Historical results** for UC Davis women's golf, on the real project data served by the API. Deployed at https://asa-golf-dashboard.vercel.app (invited users only; `../docs/deployment.md`).
+The ASA Golf dashboard: **Overview**, **Players**, **Tournaments** and **Historical results** for UC Davis women's golf, on the real project data served by the API. Deployed at https://asa-golf-dashboard.vercel.app for the UC Davis Women's Golf club: anyone can register, and every account reads the data (`../docs/deployment.md`, `../docs/club-guide.md`).
 
 - **Stack:** Next.js 16 (App Router, Cache Components), TypeScript, Tailwind CSS v4 and Recharts.
 - **Design system:** `../docs/design-system.md`.
@@ -112,7 +112,7 @@ The dashboard's server sends the signed-in user's token to the API; the browser 
 - **Keys:** `clerk env pull --app <ASA Golf app id> --file .env.local` (`clerk apps list` shows the id) writes the development keys to the git-ignored `.env.local`. The secret key never goes in the repository, chat or CI logs.
 - **Keyless mode:** Clerk is never started without keys (in development Clerk would otherwise create a temporary application through its servers, an external request the project has not approved).
 - **Accounts and roles:** anyone can sign up; only an admin can give an account a role (public metadata), and without one it sees no data (`../docs/security.md`, "Clerk set-up").
-- **Error states:** a deployed dashboard never shows commands or internal messages: "Your session has ended" (sign in again), "No access" (no role), "API unavailable" (reload), with the API's request id as a reference.
+- **Error states:** a deployed dashboard never shows commands or internal messages: "Your session has ended" (sign in again), "No access" (the account may not open that view), "API unavailable" (reload), with the API's request id as a reference.
 
 ### Sign-in tests
 

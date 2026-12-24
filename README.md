@@ -1,10 +1,10 @@
 # ASA Golf
 
-Performance analytics for **UC Davis Women's Golf**. ASA Golf loads official tournament results, computes team and player analytics with honest uncertainty, and shows them to coaching staff in a sign-in-protected dashboard.
+Performance analytics for **UC Davis Women's Golf**. ASA Golf loads official tournament results, computes team and player analytics with honest uncertainty, and shows them to the club's members in a sign-in-protected dashboard.
 
-- **Dashboard:** https://asa-golf-dashboard.vercel.app (anyone can create an account; the data needs a role the project manager grants)
+- **Dashboard:** https://asa-golf-dashboard.vercel.app (anyone can create an account; every account reads the golf data)
 - **API:** https://asa-golf-api.vercel.app/api/v1 (needs a token; there is nothing public to browse)
-- **Status:** an MVP, deployed for UC Davis staff (`docs/sprint-7-mvp.md`)
+- **Status:** in operation for the UC Davis Women's Golf club (`docs/sprint-8-operational-deployment.md`). Members: `docs/club-guide.md`; administrators: `docs/administrator-guide.md`
 
 ## Contents
 
@@ -39,7 +39,7 @@ Rules that shape everything in this repository:
 
 - Give coaches a trustworthy, current view of team and player performance.
 - Keep every figure traceable to an official source, with its sample size and uncertainty.
-- Restrict access to authorized staff; treat individual analytics about student-athletes as private.
+- Open to every club member who registers, but never public: sign-in on every page, no search indexing, administrative functions only for administrators.
 - Run within free tiers, with documented procedures that someone new to the project can follow.
 
 ## 3. Features
@@ -49,8 +49,9 @@ Rules that shape everything in this repository:
 - **Historical results:** the 2021-22 and 2022-23 official result PDFs (round totals), with data-quality notes.
 - **Players:** scoring average, score to par and trends per player, in both datasets.
 - **Analytics with uncertainty:** every statistic carries its sample size and a status. Intervals appear only when there is enough data (`docs/analytics.md`).
-- **Access control:** sign-in with Clerk (open sign-up); roles (`coach`, `analyst`, `admin`, and `athlete`, which stays off until approved) decide what each person can read; the API denies by default.
-- **Data in the database (2026-12-23):** 17 events from 2021-22 and 2022-23 (round totals) and 2 events from 2024-25 (hole by hole). 2023-24, 2025-26 and 2026-27 have no data yet (`docs/data-sources.md`).
+- **Access control:** open registration with Clerk. Every signed-in account is a `member` and reads all the golf data; `admin` (set only in Clerk) adds the operational routes; the API denies by default and users cannot change their own roles.
+- **Data in the database (2026-12-24):** 17 events from 2021-22 and 2022-23 (round totals) and 2 events from 2024-25 (hole by hole). 2023-24, 2025-26 and 2026-27 have no data yet: no approved source has their results (`docs/historical-seasons-2023-27.md`).
+- **Operations:** daily encrypted backups that prove their own restore, and an uptime monitor, both on GitHub Actions (`docs/runbooks/backup-and-restore.md`, `docs/operations.md`).
 
 ## 4. Technology stack
 
@@ -77,7 +78,7 @@ flowchart LR
   API["FastAPI API<br/>read-only · /api/v1"]
   WEB["Next.js dashboard<br/>(server-side calls only)"]
   CK["Clerk<br/>(sign-in)"]
-  U["Coach's browser"]
+  U["Club member's browser"]
   S1 --> L
   S2 --> L
   S3 --> L
@@ -108,7 +109,8 @@ More views (authentication, entities, ingestion, deployment) are in `docs/archit
 | `alembic/` | Database migrations |
 | `frontend/` | The dashboard (`frontend/README.md`) |
 | `data/` | Committed sources: rosters, saved pages, official PDFs, review decisions |
-| `scripts/` | OpenAPI export, test-database builder, backups, benchmark, load test, secret check |
+| `scripts/` | OpenAPI export, test-database builder, backups, season inventory, benchmark, load test, secret check |
+| `.github/workflows/` | CI on every push and pull request; the daily database backup; the uptime monitor |
 | `tests/` | Backend tests: unit, API, authorization, operations, PostgreSQL |
 | `docs/` | Documentation; start at `docs/index.md` |
 
@@ -180,7 +182,7 @@ uv run ruff check . && uv run mypy && bash scripts/check_secrets.sh      # lint,
 uv run pytest -q                                                         # backend (PostgreSQL tests skip without a test database)
 cd frontend && npm run lint && npm run typecheck && npm run test:coverage   # dashboard lint, types, unit tests
 cd frontend && npm run e2e                                               # end to end: production build + real API (builds first)
-cd frontend && npm run e2e:auth                                          # sign-in tests with real Clerk (needs the Clerk keys)
+cd frontend && npm run e2e:auth                                          # sign-in, registration and access with real Clerk (needs the Clerk keys)
 ```
 
 - **PostgreSQL tests:** set `ASA_GOLF_TEST_DATABASE_URL` to a disposable local database whose name contains `test` (never Neon).
@@ -191,9 +193,9 @@ cd frontend && npm run e2e:auth                                          # sign-
 
 - **Base path:** `/api/v1`, read-only (`GET` only), JSON. Data routes answer an envelope `{"data": …, "meta": …}` with the data version and filters.
 - **Routes:** seasons, tournaments (team results, scorecards, holes, segments), team (results, timeline, scoring, segments), players (summary, trends, scoring), historical events and players, plus `/me`, `/dataset`, `/health` and the probes `/livez` and `/readyz`.
-- **Authentication:** `Authorization: Bearer <token>` with a Clerk token from the `asa-golf-api` template; locally, no token (local mode). Each route needs a permission that the token's roles grant; the full matrix is in `docs/security.md`.
+- **Authentication:** `Authorization: Bearer <token>` with a Clerk token from the `asa-golf-api` template; locally, no token (local mode). Each route needs a permission that the caller's roles grant (in production every signed-in account is a `member`); the full matrix is in `docs/security.md`.
 - **Errors:** `{"error": {"code", "message", "request_id"}}`; `401`, `403`, `404`, `422`, `429` (with `Retry-After`) and `503`.
-- **Reference:** `docs/api/api-contract.md` (v1.3), the interactive docs at `/api/v1/docs` when running locally, and the OpenAPI document in `frontend/src/lib/api/openapi.json`. Analytics methods: `docs/analytics.md`.
+- **Reference:** `docs/api/api-contract.md` (v1.4), the interactive docs at `/api/v1/docs` when running locally, and the OpenAPI document in `frontend/src/lib/api/openapi.json`. Analytics methods: `docs/analytics.md`.
 
 ## 13. Deployment
 
@@ -204,7 +206,10 @@ npx vercel deploy --yes                          # API preview, from the reposit
 (cd frontend && npx vercel deploy --yes)         # dashboard preview
 ```
 
-The step-by-step procedure (configuration, checks, promotion, rollback, giving people access) is in `docs/deployment.md`; the hosting decision is `docs/decisions/ADR-003-hosting.md`.
+The step-by-step procedure (configuration, checks, promotion, rollback, accounts and administrators) is in `docs/deployment.md`; the hosting decision is `docs/decisions/ADR-003-hosting.md`.
+
+- **Operating it:** monitoring, logs and quotas in `docs/operations.md`; backups in `docs/runbooks/backup-and-restore.md`; outages and incidents in `docs/runbooks/incident-response.md`.
+- **Costs:** $0 a month on the free plans of Vercel (Hobby), Neon, Clerk and GitHub; their limits are in `docs/sprint-8-operational-deployment.md`.
 
 ## 14. Contributing
 
