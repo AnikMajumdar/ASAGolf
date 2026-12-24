@@ -1,19 +1,25 @@
 import { clerk, setupClerkTestingToken } from "@clerk/testing/playwright";
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 
-import { AUTH_API_URL } from "../playwright.auth.config";
+import { AUTH_API_URL, DEFAULT_ROLES } from "../playwright.auth.config";
 import { createUser, deleteUser, findUser, strongPassword, uniqueEmail } from "./clerk-backend";
 
 /**
- * Sign-in, registration and access with real Clerk (a development instance) and the API in oidc mode with the default
- * "member" role. Fixed test identities: the coach has public metadata {"roles": ["coach"]}; the other account has no
- * role in Clerk, so it reads the data as every new account does. Temporary accounts are created and deleted here
- * (`clerk-backend.ts`). "+clerk_test" addresses never receive email and accept the code 424242.
+ * Sign-in, registration and access with real Clerk (a development instance) and the API in oidc mode with its default
+ * roles (E2E_DEFAULT_ROLES: "member", or "member,admin" while everyone is an administrator). Fixed test identities:
+ * the coach has public metadata {"roles": ["coach"]}; the other account has no role in Clerk, so it reads the data as
+ * every new account does. Temporary accounts are created and deleted here (`clerk-backend.ts`). "+clerk_test"
+ * addresses never receive email and accept the code 424242.
  */
 const COACH = process.env.E2E_COACH_EMAIL ?? "asa-golf-coach+clerk_test@example.com";
 const NO_ROLE = process.env.E2E_NO_ROLE_EMAIL ?? "asa-golf-norole+clerk_test@example.com";
 const TEST_CODE = "424242";
 const OPEN_ACCESS_TEXT = "Anyone can create an account";
+/** What every signed-in account is given by the API, sorted as /me reports it, and the role the account panel then
+ * shows (the most specific one: admin when everyone is an administrator). */
+const DEFAULTS = DEFAULT_ROLES.split(",").map((role) => role.trim().toLowerCase()).filter(Boolean).sort();
+const EVERYONE_ADMIN = DEFAULTS.includes("admin");
+const SHOWN_ROLE = EVERYONE_ADMIN ? "admin" : "member";
 
 async function signIn(page: Page, emailAddress: string) {
   await setupClerkTestingToken({ page });
@@ -107,10 +113,10 @@ test("a coach signs in, reads the team's results, and signs out", async ({ page 
   await expect(page).toHaveURL(/\/sign-in/);
 });
 
-test("an account with no role in Clerk reads the golf data as a member", async ({ page }) => {
+test("an account with no role in Clerk reads the golf data with the default roles", async ({ page }) => {
   await signIn(page, NO_ROLE);
   await expectTeamOverview(page);
-  await expect(page.getByTestId("viewer-status")).toContainText("member");
+  await expect(page.getByTestId("viewer-status")).toContainText(SHOWN_ROLE);
   await page.goto("/historical");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await expect(page.getByRole("table").first()).toBeVisible();
@@ -135,7 +141,7 @@ test.describe.serial("a new club member", () => {
     await requestAndEnterTestCode(page, () => page.getByRole("button", { name: "Continue", exact: true }).click());
     await page.waitForURL((url) => !url.pathname.startsWith("/sign-up"), { timeout: 30_000 });
     await expectTeamOverview(page);
-    await expect(page.getByTestId("viewer-status")).toContainText("member");
+    await expect(page.getByTestId("viewer-status")).toContainText(SHOWN_ROLE);
 
     const user = await findUser(email);
     expect(user?.public_metadata.roles).toBeUndefined();  // the API, not Clerk, gives the default role
@@ -145,7 +151,7 @@ test.describe.serial("a new club member", () => {
     await signIn(page, email);
     await expectTeamOverview(page);
     await page.reload();
-    await expect(page.getByTestId("viewer-status")).toContainText("member");
+    await expect(page.getByTestId("viewer-status")).toContainText(SHOWN_ROLE);
     const second = await context.newPage();
     await second.goto("/players");
     await expect(second.getByRole("heading", { level: 1, name: "Players" })).toBeVisible();
@@ -183,29 +189,30 @@ test.describe.serial("a new club member", () => {
     await expectTeamOverview(page);
   });
 
-  test("cannot give herself a role or reach administrative routes", async ({ page, request }) => {
+  test("cannot give herself a role beyond the defaults", async ({ page, request }) => {
     await signIn(page, email);
     await expectTeamOverview(page);
     await page.waitForFunction(() => Boolean((window as unknown as { Clerk?: { user?: object | null } }).Clerk?.user));
     await page.evaluate(async () => {
       type User = { update(p: object): Promise<unknown>; reload(): Promise<unknown> };
       const user = (window as unknown as { Clerk: { user: User } }).Clerk.user;
-      await user.update({ publicMetadata: { roles: ["admin"] } }).catch(() => undefined);  // not writable by users
-      await user.update({ unsafeMetadata: { roles: ["admin"] } });  // writable, but never read for roles
+      await user.update({ publicMetadata: { roles: ["admin", "coach"] } }).catch(() => undefined);  // not writable by users
+      await user.update({ unsafeMetadata: { roles: ["admin", "coach"] } });  // writable, but never read for roles
       await user.reload();
     });
     expect((await findUser(email))?.public_metadata.roles).toBeUndefined();
 
     const token = await browserToken(page);
     const me = await (await api(request, "/me", token)).json();
-    expect(me.roles).toEqual(["member"]);
-    expect(me.permissions).not.toContain("admin");
-    expect((await api(request, "/admin/runtime", token)).status()).toBe(403);
+    expect(me.roles).toEqual(DEFAULTS);  // nothing she wrote herself (no coach; admin only if everyone has it)
     expect((await api(request, "/seasons", token)).status()).toBe(200);
+    const adminStatus = EVERYONE_ADMIN ? 200 : 403;
+    expect((await api(request, "/admin/runtime", token)).status()).toBe(adminStatus);
+    // Headers never add a role (query parameters neither: tests/test_api_access.py; an unknown one is refused with 422).
     const withHeader = await request.get(`${AUTH_API_URL}/api/v1/admin/runtime`, {
-      headers: { authorization: `Bearer ${token}`, "x-roles": "admin" }, params: { role: "admin" },
+      headers: { authorization: `Bearer ${token}`, "x-roles": "admin", "x-role": "coach" },
     });
-    expect(withHeader.status()).toBe(403);
+    expect(withHeader.status()).toBe(adminStatus);
   });
 
   test("is refused once her API token expires", async ({ page, request }) => {

@@ -5,7 +5,7 @@ Status on 2026-12-24. Every control below is implemented and tested in this repo
 | Area | Status |
 |---|---|
 | Authentication (Clerk tokens, verified by the API) | **Live** since 2026-12-23 on a Clerk development instance. Tested with a local test identity provider, and with real Clerk sign-in and tokens locally and on the deployment (`npm run e2e:auth`) |
-| Authorization (roles, deny by default) | Implemented and tested for every route and role. Since Sprint 8 every signed-in account has the standard `member` role (open registration, PM decision); `admin` is granted only in Clerk |
+| Authorization (roles, deny by default) | Implemented and tested for every route and role. Since Sprint 8 every signed-in account has the standard `member` role (open registration, PM decision). **Since 2026-12-24 every account is also `admin`** (the PM's temporary decision; `ASA_GOLF_OIDC_DEFAULT_ROLE=member,admin`) |
 | Athlete access | **Off** until the project manager approves the athlete data policy |
 | Read-only database role for the API | Applied on Neon (2026-12-20); `data_load` grant added 2026-12-21; password rotated 2026-12-23; re-verified 2026-12-24 |
 | Read-only backup role | Created on Neon 2026-12-24 for the automated backups; verified (reads 22 of 22 tables, writes none) |
@@ -25,7 +25,7 @@ What is protected:
 | Threat | Controls | Tested in |
 |---|---|---|
 | Anyone on the internet reads data without an account | Every data route needs a verified token; staging refuses to start without `oidc`. Anyone may create an account (open sign-up, PM decision), and every account reads the golf data: that is the approved policy, so sign-in is what keeps out anonymous access and crawlers, and it lets an admin ban an account | `tests/test_api_access.py`, `frontend/e2e-auth` |
-| A signed-in user makes herself an administrator | `admin` comes only from Clerk public metadata, which users cannot write (the sign-in tests try, from the user's own browser); unsafe metadata, headers and parameters are never read for roles; the default role can only be `member` (start-up fails otherwise) | `tests/test_api_access.py`, `tests/test_api_auth.py`, `frontend/e2e-auth` |
+| A signed-in user gives herself a role | Roles come only from Clerk public metadata, which users cannot write (the sign-in tests try, from the user's own browser), and from the API's default roles; unsafe metadata, headers and parameters are never read for roles. The default roles can only be `member`, or `member,admin` by the project manager's decision (start-up fails otherwise). **While `admin` is a default (since 2026-12-24) every account is an administrator by design**; administration is then read-only status, and must be closed before any administrative feature is added | `tests/test_api_access.py`, `tests/test_api_auth.py`, `frontend/e2e-auth` |
 | A signed-in user reads more than her role allows (an athlete reading another athlete) | Central rules, deny by default, the athlete's player id only from her verified token, the `player_id` filter needs `read:players` | `tests/test_api_access.py` |
 | Forged, altered, expired or replayed tokens | Signature against Clerk's published keys (RS256/ES256 only), issuer, audience, expiry, lifetime at most 15 minutes, optional `azp` | `tests/test_api_auth.py`, `tests/test_api_access.py` |
 | A removed role keeps working | Roles are read from each token; tokens live at most `ASA_GOLF_OIDC_MAX_TOKEN_LIFETIME_SECONDS` (Clerk template: 60 s) | `tests/test_api_access.py` |
@@ -105,7 +105,7 @@ Data held by Clerk: the dashboard users' accounts (name, email). No golf data go
 | `member` | `read:team`, `read:players`, `read:operations` | Every signed-in account (the API's default role, `ASA_GOLF_OIDC_DEFAULT_ROLE=member`): the standard registered user |
 | `coach` | `read:team`, `read:players`, `read:operations` | Coaching staff |
 | `analyst` | `read:team`, `read:players`, `read:operations` | Project analysts. Same access as coaches: separating them is a policy change for the project manager |
-| `admin` | `read:operations`, `admin` | Whoever operates the service; with the default role an admin also reads the golf data. Granted only in Clerk |
+| `admin` | `read:operations`, `admin` | Whoever operates the service; with the default role an admin also reads the golf data. Granted in Clerk, or to every account through the default roles (on since 2026-12-24, temporarily) |
 | `athlete` | `read:own_player` | **Off** until approved. Then only her own record (her `player_id` claim) on the routes marked **own**. With the default role an athlete's account reads what every member reads |
 
 - **Deny by default:** a route without a rule answers `403`, and a test checks that every route has a rule.
@@ -317,6 +317,7 @@ Token buckets per user (authenticated routes) and per client address (unauthenti
 - **Athletes:** athlete access stays off until the project manager approves what an athlete may see.
 - **Rate limits** are kept in each instance's memory. With several instances each enforces its share (`ASA_GOLF_RATE_LIMIT_INSTANCES`); a shared store would be needed for exact global limits (ADR-004). On Vercel, instances start and stop on demand, so a limit applies per running instance.
 - **Neon console:** the Data API and Neon Auth are still enabled there (their grants are revoked; re-checked 2026-12-24: no golf table is reachable through them, but Neon Auth would accept sign-ups that add rows to its own schema).
+- **Everyone is an administrator** (since 2026-12-24, the project manager's temporary decision): today that only opens `/api/v1/admin/runtime` (read-only status, no secrets). Set the default roles back to `member` before adding anything administrative (`docs/deployment.md`, "Accounts and access").
 - **Open registration:** every account reads the golf data, so the data is as private as the effort of creating an account. The development instance's `+clerk_test` addresses need no real email, which makes throwaway accounts easy; a Clerk production instance (a domain) removes that.
 - **Read-only role password:** rotated on 2026-12-23. Rotate it again whenever someone who held it leaves, and after any suspected leak.
 - **Repository:** it is public. It holds no secrets and no data beyond official public results, but it means every pushed mistake is public at once.

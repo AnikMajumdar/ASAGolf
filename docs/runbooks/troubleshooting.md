@@ -12,7 +12,7 @@
 | `401 not_authenticated` / `invalid_token` | No token; expired; wrong issuer, audience or `azp`; token lifetime above the maximum | Compare the token's claims with `docs/security.md`; check the Clerk template's lifetime (60 s) |
 | `403 forbidden` "no role" | As above: the default role is off | As above |
 | `403 forbidden` "athlete access … not enabled" | An athlete account while the default role is off | Turn the default role on (as above) |
-| `403 forbidden` on `/admin/runtime` | The account is not an `admin` | Expected for members; admins are set in Clerk (`docs/deployment.md`, "Accounts and access") |
+| `403 forbidden` on `/admin/runtime` | The account is not an `admin` | Expected for members once the default roles are back to `member` (today every account is an admin); admins are then set in Clerk (`docs/deployment.md`, "Accounts and access") |
 | `429 rate_limited` | Limit reached; `Retry-After` gives the wait | Wait; if a real user hits it in normal use, review the limits (`docs/operations.md`) |
 | `503 authentication_unavailable` | Clerk's keys could not be fetched | Check `ASA_GOLF_OIDC_JWKS_URL` and the network |
 | `503 database_busy` | All pool connections in use for 10 s | Check `/api/v1/admin/runtime`; see `docs/operations.md`, "Scaling" |

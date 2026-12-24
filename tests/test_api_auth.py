@@ -110,7 +110,7 @@ def test_settings_fail_closed():
             AuthSettings.from_env(broken)
 
 
-def test_the_default_role_can_only_be_the_standard_member_role():
+def test_the_default_roles_are_member_and_optionally_admin():
     full = {"ASA_GOLF_AUTH_MODE": "oidc", "ASA_GOLF_OIDC_ISSUER": ISSUER, "ASA_GOLF_OIDC_AUDIENCE": AUDIENCE,
             "ASA_GOLF_OIDC_JWKS_URL": "https://idp.example.edu/keys"}
 
@@ -120,11 +120,13 @@ def test_the_default_role_can_only_be_the_standard_member_role():
         return oidc.default_roles
 
     assert default_roles("") == () and default_roles(" Member ") == ("member",)
-    for refused in ("admin", "coach", "member,admin", "athlete"):
+    assert default_roles("member, Admin") == ("member", "admin") and default_roles("admin,member,admin") == ("admin", "member")
+    for refused in ("admin", "coach", "member,coach", "athlete", "member,superuser"):
         with pytest.raises(ValueError, match="ASA_GOLF_OIDC_DEFAULT_ROLE"):
             default_roles(refused)
     with pytest.raises(ValueError):
         OidcSettings(ISSUER, AUDIENCE, "https://idp.example.edu/keys", default_roles=("admin",))
+    assert OidcSettings(ISSUER, AUDIENCE, "https://idp.example.edu/keys", default_roles=("member", "admin")).default_roles
 
 
 def test_a_misconfigured_oidc_mode_stops_the_app_from_starting(monkeypatch):

@@ -1,6 +1,6 @@
 # ASA Golf: Deployment, Release and Rollback
 
-Status (2026-12-24): **deployed on Vercel**, with Clerk sign-in (a development instance). Anyone can create an account, and every account reads the golf data (the API's default `member` role); administrators are set in Clerk. Architecture decision: `docs/decisions/ADR-003-hosting.md`.
+Status (2026-12-24): **deployed on Vercel**, with Clerk sign-in (a development instance). Anyone can create an account, and every account reads the golf data (the API's default `member` role). **For now every account is also an administrator** (the project manager's decision, 2026-12-24; "Accounts and access"). Architecture decision: `docs/decisions/ADR-003-hosting.md`.
 
 | | URL | Vercel project |
 |---|---|---|
@@ -31,7 +31,7 @@ flowchart LR
 ```
 
 - **The browser never calls the API.** Pages fetch it from the dashboard's server, so tokens stay on the server and no CORS is needed.
-- **The API is reachable on the internet** at its own address, but answers nothing without a valid Clerk token, except its two probes. Every valid token is a `member` and reads the golf data; administrative routes also need `admin`.
+- **The API is reachable on the internet** at its own address, but answers nothing without a valid Clerk token, except its two probes. Every valid token is a `member` and reads the golf data; administrative routes also need `admin`, which every account has for now.
 
 ## Environments
 
@@ -43,7 +43,7 @@ flowchart LR
 | Database role | The read-only role, or the owner's URL as a fallback | The read-only role only; start-up fails if `DATABASE_URL` is set |
 | Rate limits | On by default; may be turned off | Must be on |
 | API docs | Served | Off unless `ASA_GOLF_API_DOCS=true` |
-| Default role for signed-in accounts | None (the local developer is `admin` and `analyst`) | `member` (`ASA_GOLF_OIDC_DEFAULT_ROLE`): every account reads the golf data |
+| Default roles for signed-in accounts | None (the local developer is `admin` and `analyst`) | `member,admin` (`ASA_GOLF_OIDC_DEFAULT_ROLE`): every account reads the golf data and, for now, is an administrator |
 | Athlete-only mode (`ASA_GOLF_ATHLETE_ACCESS`) | Off | Off; athletes read as members |
 
 `staging` is the API's name for its restricted, deployed mode; Vercel's "Production" deployment runs in it too. There is no public mode. Every variable is described in `docs/operations.md`.
@@ -61,7 +61,7 @@ Set for both Production and Preview (`vercel env ls` in each project shows them)
 | `ASA_GOLF_OIDC_ISSUER` | `https://crucial-anteater-8018.clerk.accounts.dev` (the Clerk instance's Frontend API; not a secret) |
 | `ASA_GOLF_OIDC_AUDIENCE` | `asa-golf-api` |
 | `ASA_GOLF_OIDC_JWKS_URL` | `https://crucial-anteater-8018.clerk.accounts.dev/.well-known/jwks.json` |
-| `ASA_GOLF_OIDC_DEFAULT_ROLE` | `member` (open registration: every signed-in account reads the golf data) |
+| `ASA_GOLF_OIDC_DEFAULT_ROLE` | `member,admin` since 2026-12-24: every signed-in account reads the golf data and is an administrator (the project manager's temporary decision). `member` ends the administrator part |
 | `ASA_GOLF_ALLOW_VERCEL_HOSTS` | `true` |
 | `ASA_GOLF_DB_POOL_SIZE`, `ASA_GOLF_DB_MAX_OVERFLOW` | `2`, `1` |
 | `ASA_GOLF_API_DATABASE_URL` | **Secret:** the read-only role on Neon's pooled host (rotated 2026-12-23) |
@@ -117,15 +117,17 @@ The build itself is checked by Vercel's builders; it can be reproduced offline w
 
 **Registration is open** (PM decision, Sprint 8): anyone can create an account at https://asa-golf-dashboard.vercel.app/sign-up with an email address (verified with a code) and a password of at least 15 characters, or with Google. No invitation is needed.
 
-**Every account reads the golf data.** The API gives every signed-in account the standard `member` role (`ASA_GOLF_OIDC_DEFAULT_ROLE=member` in the API's Vercel project): all tournaments, results, players, team and historical pages. Nothing is stored in Clerk for this, so nobody has to approve new accounts. Users cannot give themselves any other role: roles live in Clerk **public** metadata, which only Clerk's dashboard and backend can write.
+**Every account reads the golf data.** The API gives every signed-in account the standard `member` role (`ASA_GOLF_OIDC_DEFAULT_ROLE` in the API's Vercel project; `member,admin` for now): all tournaments, results, players, team and historical pages. Nothing is stored in Clerk for this, so nobody has to approve new accounts. Users cannot give themselves any other role: roles live in Clerk **public** metadata, which only Clerk's dashboard and backend can write.
 
 | Role | Reads the golf data | Administrative routes | How it is given |
 |---|---|---|---|
 | `member` (every account) | Yes | No | Automatically, by the API |
 | `coach`, `analyst` | Yes | No | Public metadata in Clerk (kept for the people who already have it) |
-| `admin` | Yes (as a member) | Yes (`/api/v1/admin/runtime`) | Public metadata in Clerk, by someone with access to the Clerk application |
+| `admin` | Yes (as a member) | Yes (`/api/v1/admin/runtime`) | **Every account for now**, from the API's default roles; otherwise public metadata in Clerk, set by someone with access to the Clerk application |
 
-**Administrators.** On 2026-12-24 no account has `admin`; the project manager's own account has `coach`, and the Clerk, Vercel and Neon owner accounts are the administrative control. Sprint 8 changed none of them. To make someone an administrator (or undo it), in the Clerk dashboard → Users → the user → Metadata → Public, set `{"roles": ["admin"]}` (keep any other roles in the list), or with the CLI (`npx clerk apps list` shows the application's id):
+**Everyone is an administrator for now** (the project manager's decision, 2026-12-24): the API's default roles are `member,admin`, so every account, including each new registration, is an administrator. Today that adds one read-only page of the API's own status (`/api/v1/admin/runtime`: version, connection pool, rate limits; no secrets and no changes). Any administrative feature added later would be open to every account, so **end this first**: set `ASA_GOLF_OIDC_DEFAULT_ROLE` back to `member` in the API's Vercel project (`printf '%s' 'member' | npx vercel env add ASA_GOLF_OIDC_DEFAULT_ROLE production --yes --no-sensitive --force`, and the same for `preview`), then redeploy the API.
+
+**Administrators in Clerk.** No account holds `admin` in Clerk; the project manager's own account has `coach`, and the Clerk, Vercel and Neon owner accounts are the administrative control. To make one person an administrator once the default is back to `member` (or undo it), in the Clerk dashboard → Users → the user → Metadata → Public, set `{"roles": ["admin"]}` (keep any other roles in the list), or with the CLI (`npx clerk apps list` shows the application's id):
 
 ```
 npx clerk users list --app <ASA Golf app id> --instance dev --email-address <person>@ucdavis.edu --json   # the user's id

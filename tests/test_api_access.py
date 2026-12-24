@@ -174,6 +174,17 @@ def test_with_the_default_role_every_signed_in_account_reads_the_data_but_not_ad
         assert client.get("/api/v1/seasons", headers=bearer(token(lifetime=3600, roles=None))).status_code == 401
 
 
+def test_the_project_manager_can_make_every_signed_in_account_an_administrator():
+    oidc = OidcSettings(OIDC.issuer, OIDC.audience, OIDC.jwks_url, default_roles=("member", "admin"))
+    with TestClient(make_app(athlete_access=False, oidc=oidc), **LOCAL) as client:
+        new_account = bearer(token(roles=None, sub="user_new"))
+        me = client.get("/api/v1/me", headers=new_account).json()
+        assert me["roles"] == ["admin", "member"] and "admin" in me["permissions"]
+        for route in sorted(MATRIX):
+            assert client.get(url(route), headers=new_account).status_code not in (401, 403), route
+        assert client.get("/api/v1/seasons", headers=bearer(token(lifetime=3600, roles=None))).status_code == 401
+
+
 def test_the_authorized_party_is_checked_when_configured():
     oidc = OidcSettings(OIDC.issuer, OIDC.audience, OIDC.jwks_url, authorized_parties=("https://dashboard.example.edu",))
     with TestClient(make_app(oidc=oidc), **LOCAL) as client:

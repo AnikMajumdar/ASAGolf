@@ -71,7 +71,7 @@ The project manager was asked once, together, about the four points below and wa
 | How Sprint 8 reaches `main` | Merged directly with a merge commit, after an independent code review and green CI on the branch; then deployed from `main` | No pull request can be opened from this environment (the GitHub CLI has no login and the connected GitHub tools are read-only). In the same situation in Sprint 7 the owner chose a direct merge; leaving it unmerged would keep new accounts without data. An exception to `docs/contributing.md`, like Sprint 7's |
 | Was the Clippd request sent? | Treated as **not sent** | Nothing records it. The development agent sends no external correspondence |
 | New data sources | **None approved**: nothing collected | Every route needs the project manager's approval (`docs/historical-seasons-2023-27.md`) |
-| Vercel Hobby's non-commercial term | **Unconfirmed**: stays on Hobby; escalated (section 10) | Depends on facts only the project manager knows |
+| Vercel Hobby's non-commercial term | **Unconfirmed**: stays on Hobby; escalated (section 10) | Depends on facts only the project manager knows. **Confirmed by the project manager later that day** (section 15) |
 
 ## 3. Phase 1: production infrastructure and security
 
@@ -217,7 +217,7 @@ Production results are in section 9.
 | Clerk | Free, development instance, $0 | **100 accounts at most**, a "Development mode" label, and Clerk's statement that development instances are not meant for production | A production instance is free up to 50,000 monthly retained users, but needs a domain the club controls (a UC Davis subdomain, or a purchased domain: a yearly cost) |
 | GitHub | Free, public repository | CI, the monitor and the backups use Actions at no cost on a public repository. Scheduled workflows stop after 60 days without repository activity; backups are kept 90 days | — |
 
-**Vercel Hobby and non-commercial use (Phase 1.1, acceptance F).** Vercel's Terms of Service (updated 2026-10-19, §4) allow the Hobby plan "for your personal or non-commercial use" only, and Vercel "may shut down and terminate projects or deployments using the Hobby plan without notice". The current documentation no longer defines "commercial". Evaluation for the club: ASA Golf charges nothing, carries no advertising, sells nothing and is not hosted for payment, which is consistent with non-commercial use. It would **not** qualify if anyone is paid to build, run or host it (for example a paid student or staff role whose duties include it), if it carries sponsorship, or if it is operated as a service of a university department rather than for the club. **Status: not confirmed.** The project manager must confirm those facts; if any of them holds, the compliant options are Vercel Pro ($20 a month at least, which needs approval) or a hosting arrangement the university provides. The platform-dependent risk (shutdown without notice) is mitigated by the daily backups and the documented redeploy procedure.
+**Vercel Hobby and non-commercial use (Phase 1.1, acceptance F).** Vercel's Terms of Service (updated 2026-10-19, §4) allow the Hobby plan "for your personal or non-commercial use" only, and Vercel "may shut down and terminate projects or deployments using the Hobby plan without notice". The current documentation no longer defines "commercial". Evaluation for the club: ASA Golf charges nothing, carries no advertising, sells nothing and is not hosted for payment, which is consistent with non-commercial use. It would **not** qualify if anyone is paid to build, run or host it (for example a paid student or staff role whose duties include it), if it carries sponsorship, or if it is operated as a service of a university department rather than for the club. **Status: confirmed by the project manager on 2026-12-24** ("Vercel hobby is perfect"; everything stays on free tiers). If any of the facts above changes, the compliant options are Vercel Pro ($20 a month at least, which needs approval) or a hosting arrangement the university provides. The platform-dependent risk (shutdown without notice) is mitigated by the daily backups and the documented redeploy procedure.
 
 ## 11. Known limitations and unresolved issues
 
@@ -227,7 +227,8 @@ Production results are in section 9.
 | Clerk development instance | 100 accounts at most; "Development mode" label; relaxed security posture; `+clerk_test` addresses sign in with a fixed code | Project manager: a domain, then a Clerk production instance |
 | Neon Data API and Neon Auth still on | Unneeded attack surface (no golf data reachable) | Owner: console steps in `docs/security.md` |
 | Backup secrets not set | Automated backups fail until they are set (manual backups still work) | Repository owner: two secrets (`docs/runbooks/backup-and-restore.md`) |
-| Vercel Hobby terms unconfirmed | Compliance risk; possible shutdown without notice | Project manager: confirm (section 10) |
+| Every account is an administrator (section 15) | Anyone who registers can read the API's runtime status; any administrative feature added later would be open to all | Project manager: set the default roles back to `member` when the club needs chosen administrators, and always before adding administrative features |
+| Vercel Hobby can be shut down without notice (Terms §4) | Downtime until redeployed elsewhere | Accepted (free tiers, PM decision); backups and the redeploy procedure limit the damage |
 | No branch protection on `main`; Sprint 8 merged without a pull request | Changes can reach `main` untested | Repository owner: branch protection (`docs/contributing.md`); future changes through pull requests |
 | Open registration | The data is as private as creating an account; anyone can read it after signing up | Accepted by the project manager's decision |
 | Sign-in tests not in CI | They need the Clerk secret key as a repository secret | Run them before each release (`docs/deployment.md`) |
@@ -269,7 +270,7 @@ Status words as at the top: *Completed*, *Tested*, *Deployed*, *Awaiting externa
 | 14 | Backup and restoration | Automated, encrypted, restore-checked daily backups built; restoration tested twice on 2026-12-24 (section 3.3) | Completed, tested; **awaiting external access** (two repository secrets) |
 | 15 | Monitoring | Uptime monitor active on `main` since 18:48 UTC (section 3.4); every check passed against production by hand. Its first scheduled run had not started by 19:05 UTC (GitHub can delay a new schedule's first run): confirm a green run under Actions → "Uptime monitor" | Deployed; first scheduled run to be confirmed |
 | 16 | README and documentation | README, member and administrator guides, runbooks (correction, outage, backups), security, operations, deployment, index | Completed |
-| 17 | Hosting costs and free-tier limits | $0 a month; limits and Vercel Hobby evaluation (section 10) | Completed; Hobby terms **awaiting** the project manager's confirmation |
+| 17 | Hosting costs and free-tier limits | $0 a month; limits and Vercel Hobby evaluation (section 10); the project manager confirmed Hobby and free tiers on 2026-12-24 | Completed |
 | 18 | Known limitations | Section 11 | Completed |
 | 19 | Club rollout instructions | Section 12, `docs/club-guide.md` | Completed |
 | 20 | Operational readiness | Section 14 | — |
@@ -282,7 +283,7 @@ It is **not yet complete** in four respects, none of which needs more engineerin
 
 1. **Backups are not yet automatic:** the repository owner must add two secrets (minutes). Until then, the manual procedure and Neon's 6-hour history are the only protection.
 2. **The newest seasons have no results:** 2023-24, 2025-26 and 2026-27 stay "no data" until the project manager sends the Clippd request or approves another official source.
-3. **Owner-only settings:** turn off Neon's Data API and Neon Auth; protect `main`; confirm Vercel Hobby's non-commercial terms.
+3. **Owner-only settings:** turn off Neon's Data API and Neon Auth; protect `main`. (Vercel Hobby was confirmed by the project manager.)
 4. **Growth limit:** the Clerk development instance allows 100 accounts and labels itself "Development mode"; a club-owned domain and a Clerk production instance remove both.
 
 Sprint 8 is the last planned engineering sprint. What remains is operation (section 12 and `docs/administrator-guide.md`), the owner tasks above, and data loads once a source is approved, with the existing loaders and runbooks.

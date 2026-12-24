@@ -11,7 +11,8 @@ Two modes, chosen with ASA_GOLF_AUTH_MODE (see docs/security.md):
   within that time; and, when configured, its authorized party (`azp`) must be an allowed origin. Roles and the
   athlete's player id come only from these verified claims, never from anything else the client sends. With
   ASA_GOLF_OIDC_DEFAULT_ROLE=member, every verified token also carries the standard `member` role (open
-  registration); `admin` can never be a default.
+  registration). `member,admin` makes every signed-in account an administrator too: only by the project manager's
+  explicit decision, and `admin` is never a default without `member`.
 """
 
 import os
@@ -29,7 +30,7 @@ from .errors import ApiError
 AuthMode = Literal["local", "oidc"]
 ROLES = ("admin", "coach", "analyst", "athlete", "member")
 ROLE_ALIASES = {"player": "athlete"}  # the athlete role's name before Sprint 6
-DEFAULT_ROLE_CHOICES = ("member",)  # the only role ASA_GOLF_OIDC_DEFAULT_ROLE may give every signed-in account
+DEFAULT_ROLE_CHOICES = ("member", "admin")  # the roles ASA_GOLF_OIDC_DEFAULT_ROLE may give every signed-in account
 # Asymmetric algorithms only: with an HMAC algorithm, anyone holding the provider's public key could sign tokens.
 ALGORITHMS = ("RS256", "ES256")
 REQUIRED_CLAIMS = ("exp", "iat", "iss", "aud", "sub")
@@ -59,6 +60,13 @@ class AuthError(ApiError):
         super().__init__(status_code, code, message, headers)
 
 
+def check_default_roles(roles: tuple[str, ...], name: str) -> None:
+    """Default roles are `member`, optionally with `admin`. `admin` alone would leave accounts without the golf data,
+    so it is refused, as is any other role."""
+    if set(roles) - set(DEFAULT_ROLE_CHOICES) or ("admin" in roles and "member" not in roles):
+        raise ValueError(f"{name} must be empty, member, or member,admin")
+
+
 @dataclass(frozen=True)
 class OidcSettings:
     issuer: str
@@ -72,8 +80,7 @@ class OidcSettings:
     default_roles: tuple[str, ...] = ()  # added to every verified token's own roles
 
     def __post_init__(self) -> None:
-        if set(self.default_roles) - set(DEFAULT_ROLE_CHOICES):
-            raise ValueError(f"the default role can only be {' or '.join(DEFAULT_ROLE_CHOICES)}")
+        check_default_roles(self.default_roles, "the default roles")
 
 
 @dataclass(frozen=True)
@@ -98,9 +105,8 @@ class AuthSettings:
         parties = read_list(env, "ASA_GOLF_OIDC_AUTHORIZED_PARTIES")
         if any(not party.startswith("https://") and not party.startswith("http://localhost") for party in parties):
             raise ValueError("ASA_GOLF_OIDC_AUTHORIZED_PARTIES must list origins such as https://dashboard.example.edu")
-        default_role = read_text(env, "ASA_GOLF_OIDC_DEFAULT_ROLE").lower()
-        if default_role and default_role not in DEFAULT_ROLE_CHOICES:
-            raise ValueError(f"ASA_GOLF_OIDC_DEFAULT_ROLE must be empty or {' or '.join(DEFAULT_ROLE_CHOICES)}")
+        default_roles = tuple(dict.fromkeys(role.lower() for role in read_list(env, "ASA_GOLF_OIDC_DEFAULT_ROLE")))
+        check_default_roles(default_roles, "ASA_GOLF_OIDC_DEFAULT_ROLE")
         return cls("oidc", OidcSettings(
             issuer=read_text(env, "ASA_GOLF_OIDC_ISSUER"), audience=read_text(env, "ASA_GOLF_OIDC_AUDIENCE"),
             jwks_url=read_text(env, "ASA_GOLF_OIDC_JWKS_URL"),
@@ -110,7 +116,7 @@ class AuthSettings:
             max_token_lifetime_seconds=read_int(env, "ASA_GOLF_OIDC_MAX_TOKEN_LIFETIME_SECONDS",
                                                 DEFAULT_MAX_TOKEN_LIFETIME_SECONDS, 30, 86_400),
             player_id_claim=read_text(env, "ASA_GOLF_OIDC_PLAYER_ID_CLAIM") or "player_id",
-            default_roles=(default_role,) if default_role else (),
+            default_roles=default_roles,
         ))
 
 

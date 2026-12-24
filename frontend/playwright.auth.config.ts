@@ -20,6 +20,9 @@ const API_PORT = 8766;
 const WEB_PORT = 3200;
 const deployed = process.env.E2E_BASE_URL;
 export const AUTH_API_URL = process.env.E2E_API_URL ?? `http://127.0.0.1:${API_PORT}`;
+/** The API's default roles (ASA_GOLF_OIDC_DEFAULT_ROLE): the local API gets them, and the tests expect them. Against a
+ * deployment, set E2E_DEFAULT_ROLES to the deployment's value (production: member,admin since 2026-12-24). */
+export const DEFAULT_ROLES = process.env.E2E_DEFAULT_ROLES ?? "member";
 const database = process.env.E2E_DATABASE_URL ?? `sqlite:///${path.resolve(process.cwd(), "../.e2e/asa.db")}`;
 
 /** Clerk's Frontend API (the token issuer) is encoded in the publishable key: pk_test_<base64("<host>$")>. */
@@ -51,7 +54,7 @@ export default defineConfig({
         ASA_GOLF_OIDC_ISSUER: clerkIssuer(),
         ASA_GOLF_OIDC_AUDIENCE: "asa-golf-api",
         ASA_GOLF_OIDC_JWKS_URL: `${clerkIssuer()}/.well-known/jwks.json`,
-        ASA_GOLF_OIDC_DEFAULT_ROLE: "member",
+        ASA_GOLF_OIDC_DEFAULT_ROLE: DEFAULT_ROLES,
       },
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,

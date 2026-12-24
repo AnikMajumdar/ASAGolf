@@ -19,7 +19,7 @@ Everything is read at start-up. An invalid value stops start-up with a message t
 | `ASA_GOLF_OIDC_ROLES_CLAIM`, `ASA_GOLF_OIDC_PLAYER_ID_CLAIM` | `roles`, `player_id` | Claims that hold the roles and an athlete's player id |
 | `ASA_GOLF_OIDC_LEEWAY_SECONDS` | `30` | Clock skew allowed (0 to 120) |
 | `ASA_GOLF_OIDC_MAX_TOKEN_LIFETIME_SECONDS` | `900` | Longest accepted token lifetime (30 to 86,400) |
-| `ASA_GOLF_OIDC_DEFAULT_ROLE` | empty | `member`: every signed-in account also has the standard `member` role, so it reads the golf data (open registration; set in production). Empty: an account needs a role in Clerk. Any other value stops start-up; `admin` can never be a default |
+| `ASA_GOLF_OIDC_DEFAULT_ROLE` | empty | Roles every signed-in account has on top of its own. `member`: it reads the golf data (open registration). `member,admin`: it is also an administrator (production since 2026-12-24, the project manager's temporary decision). Empty: an account needs a role in Clerk. Any other value stops start-up; `admin` is never a default without `member` |
 | `ASA_GOLF_ATHLETE_ACCESS` | `disabled` | `enabled` only after the project manager approves the athlete policy |
 | `ASA_GOLF_ALLOWED_HOSTS` | — | Staging: exact host names the API answers, comma-separated |
 | `ASA_GOLF_ALLOW_VERCEL_HOSTS` | `false` | Staging on Vercel: also answer the host names Vercel gives the deployment (`VERCEL_URL`, `VERCEL_BRANCH_URL`, `VERCEL_PROJECT_PRODUCTION_URL`), so preview deployments work without listing each URL |
@@ -58,6 +58,7 @@ The read-only role itself sets `statement_timeout = 10s`, so no query can run lo
 | `E2E_DATABASE_URL`, `E2E_API_URL` | The end-to-end tests' database, or an API that is already running (`frontend/playwright.config.ts`) |
 | `E2E_WEB_PORT`, `E2E_API_PORT` | Ports for the end-to-end tests' servers (defaults 3100 and 8765). Locally a server already on a port is reused, even another project's, so choose free ones if those are taken |
 | `E2E_BASE_URL` | The sign-in tests (`npm run e2e:auth`) against a deployed dashboard; with `E2E_API_URL` for its API. Nothing is started |
+| `E2E_DEFAULT_ROLES` | The API's default roles that the sign-in tests expect (and give the local API): `member` (default), or `member,admin` against production while everyone is an administrator |
 | `E2E_COACH_EMAIL`, `E2E_NO_ROLE_EMAIL` | The sign-in tests' Clerk test accounts (defaults: the `+clerk_test` accounts in `docs/security.md`). The tests also create and delete temporary accounts (`asa-golf-e2e-…@example.com`) through Clerk's Backend API, with `CLERK_SECRET_KEY` |
 
 ## Health, readiness and status

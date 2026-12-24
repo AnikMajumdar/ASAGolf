@@ -27,7 +27,7 @@ All on free plans, owned by the project manager. Whoever administers ASA Golf ne
 
 - **Anyone can register** and read the golf data; nobody needs approving. Members cannot give themselves more access.
 - **Remove someone:** Clerk → Users → the person → Ban (reversible) or Delete.
-- **Make someone an administrator** (or undo it): `docs/deployment.md`, "Accounts and access". Administrators can see the service's technical status; there is nothing else to administer in the dashboard itself.
+- **Administrators:** for now **every account is an administrator** (the project manager's decision, 2026-12-24). Administrators can see the service's technical status; there is nothing else to administer in the dashboard itself. To go back to administrators chosen one by one, follow `docs/deployment.md`, "Accounts and access", before anything administrative is added.
 - **Close registration** (for example during abuse): the same section.
 - **Spam accounts:** delete them in Clerk; if many appear, close registration temporarily.
 

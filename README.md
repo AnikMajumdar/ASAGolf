@@ -49,7 +49,7 @@ Rules that shape everything in this repository:
 - **Historical results:** the 2021-22 and 2022-23 official result PDFs (round totals), with data-quality notes.
 - **Players:** scoring average, score to par and trends per player, in both datasets.
 - **Analytics with uncertainty:** every statistic carries its sample size and a status. Intervals appear only when there is enough data (`docs/analytics.md`).
-- **Access control:** open registration with Clerk. Every signed-in account is a `member` and reads all the golf data; `admin` (set only in Clerk) adds the operational routes; the API denies by default and users cannot change their own roles.
+- **Access control:** open registration with Clerk. Every signed-in account is a `member` and reads all the golf data; `admin` adds the operational routes (for now every account has it, by the project manager's decision); the API denies by default and users cannot change their own roles.
 - **Data in the database (2026-12-24):** 17 events from 2021-22 and 2022-23 (round totals) and 2 events from 2024-25 (hole by hole). 2023-24, 2025-26 and 2026-27 have no data yet: no approved source has their results (`docs/historical-seasons-2023-27.md`).
 - **Operations:** daily encrypted backups that prove their own restore, and an uptime monitor, both on GitHub Actions (`docs/runbooks/backup-and-restore.md`, `docs/operations.md`).
 

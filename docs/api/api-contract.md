@@ -95,6 +95,7 @@ Filter values:
 
 - **Open registration:** a new role, `member` (the standard registered user), reads what `coach` and `analyst` read: `read:team`, `read:players`, `read:operations`. With `ASA_GOLF_OIDC_DEFAULT_ROLE=member`, every verified token carries it on top of its own roles, so a new account reads the golf data without anyone granting a role. `admin` can never be the default.
 - **`/me`:** `roles` may now include `member`. No route, parameter or response shape changed.
+- **Default roles (2026-12-24):** `ASA_GOLF_OIDC_DEFAULT_ROLE` may also be `member,admin`, which makes every signed-in account an administrator (production, by the project manager's temporary decision). `admin` is never a default without `member`.
 
 ### What changed in v1.3 (2026-12-22, Sprint 6)
 

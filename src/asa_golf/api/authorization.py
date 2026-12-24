@@ -6,8 +6,9 @@ matrix is documented in docs/security.md, and a test checks that the document an
 
 - Roles come only from verified token claims (`asa_golf.api.security`). Nothing else a client sends can add a role.
 - Open registration (PM decision, Sprint 8): with ASA_GOLF_OIDC_DEFAULT_ROLE=member, every signed-in account is a
-  `member`, which reads all approved golf data as coaches and analysts do. Administrative routes still need `admin`,
-  which only Clerk's dashboard or backend can set (public metadata); a user cannot change her own roles.
+  `member`, which reads all approved golf data as coaches and analysts do. Administrative routes need `admin`, which
+  only Clerk's dashboard or backend can set (public metadata), or which the project manager may give everyone for a
+  time with ASA_GOLF_OIDC_DEFAULT_ROLE=member,admin. A user cannot change her own roles.
 - Athletes: refused until the project manager approves athlete access (ASA_GOLF_ATHLETE_ACCESS). When enabled, an
   athlete may read only `own_player` routes, and only for the player id in her verified token. With the default
   `member` role, an athlete's account also reads what every member reads.
